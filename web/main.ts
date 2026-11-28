@@ -36,6 +36,7 @@ import {
   loadVault,
   onVaultChange,
   openFolder,
+  leaveVault,
   openSample,
   render as requestRender,
   quickAddLine,
@@ -233,6 +234,7 @@ function tabbar(hc: number): string {
         })
         .join('') +
       '<button class="btn" data-act="rescan" data-more-item>Check for changes</button>' +
+      '<button class="btn" data-act="switch-vault" data-more-item>Change folder or service…</button>' +
       (fsaSupported() ? '<button class="btn" data-act="open" data-more-item>Open another folder…</button>' : '') +
       `${themeControl()}<button class="btn" data-act="more-close">Close</button></div></div>`
     : '';
@@ -264,6 +266,7 @@ function shell(): string {
     `<span class="hdr-menu-wrap"><button class="btn" data-act="hdr-menu" aria-haspopup="menu" aria-expanded="${hdrMenuOpen}" aria-label="Folder actions" title="Check for changes, open another folder">⋯</button>` +
     (hdrMenuOpen
       ? '<div class="nav-menu hdr-menu" role="menu"><button role="menuitem" data-act="rescan"><span>Check for changes</span><span class="muted small">read the folder again</span></button>' +
+        '<button role="menuitem" data-act="switch-vault"><span>Change folder or service…</span><span class="muted small">back to the first screen</span></button>' +
         (fsaSupported() ? '<button role="menuitem" data-act="open"><span>Open another folder…</span></button>' : '') +
         '</div>'
       : '') +
@@ -490,6 +493,11 @@ app.addEventListener('click', (e) => {
 
     const act = target.closest<HTMLElement>('[data-act]')?.dataset.act;
     switch (act) {
+      case 'switch-vault':
+        return void (async () => {
+          await notes.flush();
+          leaveVault();
+        })();
       case 'open':
         return void openFolder();
       case 'reopen':

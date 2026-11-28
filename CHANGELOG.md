@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.18.0] - 2026-11-28
+
+### Added
+- **A way out of the open folder or service.** **Change folder or service…** (in the ⋯ menu on a wide screen, in More on a phone) goes back to the first screen, where you can open another folder, Dropbox, OneDrive or the sample vault. Before, only "Open another folder…" existed, and only where the browser can open folders, so a phone could not leave Dropbox for another service. Nothing is closed, deleted or signed out.
+
 ## [2.17.0] - 2026-11-28
 
 ### Added

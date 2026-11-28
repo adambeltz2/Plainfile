@@ -193,6 +193,26 @@ export async function loadVault(storage: VaultStorage, name: string, demo: boole
   render();
 }
 
+/** Leaves the open folder or service and goes back to the first screen, where another can be chosen. Nothing is closed on disk or signed out. */
+export function leaveVault(): void {
+  Object.assign(state, {
+    storage: undefined,
+    index: undefined,
+    name: '',
+    demo: false,
+    screen: 'home',
+    selected: undefined,
+    context: undefined,
+    log: undefined,
+    modal: undefined,
+    renames: [],
+    error: '',
+    busy: '',
+  });
+  for (const fn of vaultChangeHooks) fn();
+  render();
+}
+
 export async function openFolder(): Promise<void> {
   try {
     const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
