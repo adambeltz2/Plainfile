@@ -1,6 +1,6 @@
 import { authorizeUrl, challengeFor, exchangeCode, randomString, TokenSource, type Tokens } from '../src/dropbox-auth';
 import { DropboxStorage } from '../src/dropbox-storage';
-import { errorMessage, loadVault, render, state } from './store';
+import { errorMessage, loadVault, render, setLastService, state } from './store';
 import { esc } from './util';
 
 /**
@@ -92,9 +92,16 @@ export async function startConnect(): Promise<void> {
 }
 
 async function open(saved: Saved): Promise<void> {
+  setLastService('dropbox');
   const src = new TokenSource(saved.appKey, saved.tokens, (tokens) => store({ ...saved, tokens }));
   const root = saved.root.replace(/^\/+|\/+$/g, '');
   await loadVault(new DropboxStorage({ getToken: src.getToken, root }), root ? `Dropbox: ${root}` : 'Dropbox', false);
+}
+
+/** Reopens the saved sign-in without asking, for a reload that finds this service was the one open. */
+export async function resume(): Promise<void> {
+  const saved = load();
+  if (saved) await open(saved);
 }
 
 /** Call once at start: finishes a sign-in if Dropbox has just sent the user back. Returns true if it took over. */

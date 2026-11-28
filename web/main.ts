@@ -36,6 +36,7 @@ import {
   loadVault,
   onVaultChange,
   openFolder,
+  lastService,
   leaveVault,
   openSample,
   render as requestRender,
@@ -836,6 +837,9 @@ requestRender();
 void (async () => {
   if (await onedriveUi.finishConnect()) return;
   if (await cloudUi.finishConnect()) return;
+  const last = lastService();
+  if (last === 'dropbox') return void (await cloudUi.resume());
+  if (last === 'onedrive') return void (await onedriveUi.resume());
   await resumeSaved();
 })();
 
