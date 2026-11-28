@@ -105,11 +105,18 @@ test('a later visit offers to open OneDrive again without signing in, and Sign o
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.locator('.nav')).toBeVisible();
 
+  await page.goto('/'); // a reload reopens the service that was open, without signing in again
+  await expect(page.locator('.task', { hasText: 'Task one' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Folder actions' }).click();
+  await page.getByRole('menuitem', { name: /Change folder or service/ }).click();
+  await expect(page.getByRole('button', { name: 'Open OneDrive' })).toBeVisible(); // leaving is remembered: no automatic reopen
   await page.goto('/');
   await page.getByRole('button', { name: 'Open OneDrive' }).click();
   await expect(page.locator('.task', { hasText: 'Task one' })).toBeVisible();
 
-  await page.goto('/');
+  await page.getByRole('button', { name: 'Folder actions' }).click();
+  await page.getByRole('menuitem', { name: /Change folder or service/ }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Connect OneDrive' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('plainfile:onedrive'))).toBeNull();
@@ -124,6 +131,8 @@ test('the built-in app ID is used when none is typed; a refused or mismatched si
   await expect(page.locator('.nav')).toBeVisible();
   expect(new URLSearchParams(tokenBodies[0]).get('client_id')).toBe('ci-test-client');
   await page.goto('/');
+  await page.getByRole('button', { name: 'Folder actions' }).click();
+  await page.getByRole('menuitem', { name: /Change folder or service/ }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('button', { name: 'Connect OneDrive' }).click();
   await ownId(page, 'DENY');
@@ -149,8 +158,7 @@ test('when Microsoft ends the sign-in (a browser sign-in lasts a day), it says s
     s.tokens.expiresAt = 1;
     localStorage.setItem('plainfile:onedrive', JSON.stringify(s));
   });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Open OneDrive' }).click();
+  await page.goto('/'); // the reload tries to reopen it, and is told the sign-in has ended
   await expect(page.locator('.notice.err')).toContainText('sign-in has expired');
   await expect(page.getByRole('button', { name: 'Connect OneDrive' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('plainfile:onedrive'))).toBeNull();

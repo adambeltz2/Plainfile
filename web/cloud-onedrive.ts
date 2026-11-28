@@ -1,6 +1,6 @@
 import { authorizeUrl, challengeFor, exchangeCode, ONEDRIVE_TOKENS, randomString, signInExpired, TokenSource, type Tokens } from '../src/onedrive-auth';
 import { OneDriveStorage } from '../src/onedrive-storage';
-import { errorMessage, loadVault, render, state } from './store';
+import { errorMessage, loadVault, render, setLastService, state } from './store';
 import { esc } from './util';
 
 /**
@@ -96,6 +96,7 @@ export async function startConnect(): Promise<void> {
 }
 
 async function open(saved: Saved): Promise<void> {
+  setLastService('onedrive');
   const src = new TokenSource(saved.clientId, saved.tokens, (tokens) => store({ ...saved, tokens }), undefined, undefined, ONEDRIVE_TOKENS);
   const getToken = async (refresh?: boolean): Promise<string> => {
     try {
@@ -110,6 +111,12 @@ async function open(saved: Saved): Promise<void> {
   const root = saved.root.replace(/^\/+|\/+$/g, '');
   await loadVault(new OneDriveStorage({ getToken, root }), root ? `OneDrive: ${root}` : 'OneDrive', false);
   if (!state.index) render(); // back on the first screen: show Connect if the sign-in was forgotten
+}
+
+/** Reopens the saved sign-in without asking, for a reload that finds this service was the one open. */
+export async function resume(): Promise<void> {
+  const saved = load();
+  if (saved) await open(saved);
 }
 
 /** Call once at start, before Dropbox's: finishes a OneDrive sign-in if Microsoft has just sent the user back. Returns true if it took over. */

@@ -193,8 +193,27 @@ export async function loadVault(storage: VaultStorage, name: string, demo: boole
   render();
 }
 
+/** Which service was open last (`dropbox` or `onedrive`), so a reload reopens it. Empty after leaving or opening a folder. */
+const LAST_KEY = 'plainfile:last-service';
+export function setLastService(v: 'dropbox' | 'onedrive' | ''): void {
+  try {
+    if (v) localStorage.setItem(LAST_KEY, v);
+    else localStorage.removeItem(LAST_KEY);
+  } catch {
+    /* it is just not remembered */
+  }
+}
+export function lastService(): string {
+  try {
+    return localStorage.getItem(LAST_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 /** Leaves the open folder or service and goes back to the first screen, where another can be chosen. Nothing is closed on disk or signed out. */
 export function leaveVault(): void {
+  setLastService('');
   Object.assign(state, {
     storage: undefined,
     index: undefined,
@@ -214,6 +233,7 @@ export function leaveVault(): void {
 }
 
 export async function openFolder(): Promise<void> {
+  setLastService('');
   try {
     const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
     await saveHandle(handle);

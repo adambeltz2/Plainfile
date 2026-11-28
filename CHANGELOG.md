@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.20.0] - 2026-11-28
+
+### Changed
+- **Reloading reopens Dropbox or OneDrive.** If a service was the one open, a reload or a new visit opens it again without a click (the sign-in is already saved). **Change folder or service…** and opening a folder clear that, so you land on the first screen next time.
+
 ## [2.19.1] - 2026-11-28
 
 ### Added
