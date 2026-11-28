@@ -627,7 +627,8 @@ test('a file name that differs from the title is flagged with a one-click Rename
   await expect(page.locator('#note-banner')).not.toContainText('differs from the title');
   await (await noteItem(page, 'Pricing research')).click();
   await (await noteItem(page, '1234567')).click();
-  await expect(page.locator('#note-banner')).not.toContainText('differs from the title'); // kept for this visit
+  await expect(page.locator('#note-banner')).not.toContainText('differs from the title'); // kept
+  expect(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('plainfile.keepnames:')))).toBe(true); // and remembered in this browser
 });
 
 test('Rename the file to the title opens Rename with that name ready', async ({ page }) => {
