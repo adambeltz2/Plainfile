@@ -6,7 +6,12 @@ export interface HealthReport {
   duplicates: { name: string; paths: string[] }[];
   orphans: string[];
   untyped: string[];
-  missingEmbeds: { from: string; line: number; target: string }[];
+  missingEmbeds: {
+    from: string;
+    line: number;
+    target: string;
+    /** The one unused file with the same name, when a file was moved or renamed outside the app. */ suggestionPath?: string;
+  }[];
   unusedAttachments: string[];
 }
 
@@ -102,5 +107,19 @@ export function checkHealth(index: VaultIndex, opts: { suggestions?: boolean } =
 
   for (const [name, paths] of byName) if (paths.length > 1) r.duplicates.push({ name, paths });
   for (const f of [...index.files].sort()) if (ATTACHMENT.test(f) && !usedFiles.has(f)) r.unusedAttachments.push(f);
+  // A missing picture or file that has moved: exactly one unused attachment with the same file name is the likely new home.
+  const base = (p: string): string => (p.split('/').pop() ?? p).toLowerCase();
+  for (const m of r.missingEmbeds) {
+    const same = r.unusedAttachments.filter((p) => base(p) === base(decodeURIComponentSafe(m.target)));
+    if (same.length === 1) m.suggestionPath = same[0];
+  }
   return r;
+}
+
+function decodeURIComponentSafe(v: string): string {
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return v;
+  }
 }

@@ -202,6 +202,16 @@ test.describe('search', () => {
 });
 
 test.describe('vault health', () => {
+  test('a picture moved outside the app: Missing images offers to point the link at it, editing only the address', async ({ page }) => {
+    const text = 'Intro\n\n![Flow](../_attachments/flow.drawio.svg)  \n';
+    const dir = await openVault(page, { 'notes/a.md': text, 'moved/flow.drawio.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>' });
+    await nav(page, /^Vault health/).click();
+    await page.getByRole('button', { name: /^Missing images/ }).click();
+    await page.getByRole('button', { name: 'Point to moved/flow.drawio.svg' }).click();
+    await expect(page.locator('.diff .add')).toContainText('![Flow](../moved/flow.drawio.svg)');
+    expect(await readFile(page, dir, 'notes/a.md')).toBe(text.replace('../_attachments/flow.drawio.svg', '../moved/flow.drawio.svg'));
+  });
+
   test('lists problems and fixes a broken link by editing only the link text', async ({ page }) => {
     const text = 'Intro\nSee [[pricing-reserach|the research]] now.  \n';
     const dir = await openVault(page, { 'a.md': text, 'pricing-research.md': 'x' });

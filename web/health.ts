@@ -86,9 +86,19 @@ function sections(): Section[] {
     {
       id: 'embeds',
       name: 'Missing images',
-      help: 'Images and files a note refers to that are not in the folder.',
+      help: 'Images and files a note refers to that are not in the folder. If the file was moved or renamed outside the app and one unused file has the same name, a fix points the link at it.',
       count: r.missingEmbeds.length,
-      items: r.missingEmbeds.map((m) => item(esc(m.target), `${esc(m.from)}:${m.line}`, openBtn(m.from, m.line))).join(''),
+      items: r.missingEmbeds
+        .map((m) =>
+          item(
+            esc(m.target),
+            `${esc(m.from)}:${m.line}`,
+            (m.suggestionPath
+              ? `<button class="btn small primary" data-fixmd-from="${esc(m.from)}" data-fixmd-line="${m.line}" data-fixmd-old="${esc(m.target)}" data-fixmd-to="${esc(m.suggestionPath)}">Point to ${esc(m.suggestionPath)}</button>`
+              : '') + openBtn(m.from, m.line),
+          ),
+        )
+        .join(''),
     },
     {
       id: 'attachments',
