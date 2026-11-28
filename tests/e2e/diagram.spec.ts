@@ -71,3 +71,17 @@ test('dropping a .drawio.svg saves it with its own name and links it, with the E
   expect((await listFiles(page, dir)).filter((f) => f.startsWith('_attachments/'))).toEqual(['_attachments/flow2.drawio.svg']);
   await expect.poll(() => readFileOrEmpty(page, dir, 'notes/Plain.md'), { timeout: 5000 }).toContain('![](../_attachments/flow2.drawio.svg)');
 });
+
+test('![[name.png]] and ![[flow.drawio.svg]] on their own line show as pictures, found by name; ![[a note]] stays text', async ({ page }) => {
+  await openVault(page, {
+    'notes/Wiki.md': '# Wiki\n\n![[flow.drawio.svg|Flow chart]]\n\n![[logo.svg]]\n\n![[Other note]]\n',
+    '_attachments/flow.drawio.svg': svg('#000000'),
+    '_attachments/logo.svg': svg('#444444'),
+    'Other note.md': '# Other\n',
+  });
+  await nav(page, 'Notes').click();
+  await page.locator('.note-item', { hasText: /^Wiki$/ }).click();
+  await expect(page.locator('.cm-img-el')).toHaveCount(2);
+  await expect(page.locator('.cm-img-edit')).toHaveCount(1); // only the draw.io one
+  await expect(page.locator('.cm-content')).toContainText('Other note'); // drawn as text, not a picture
+});

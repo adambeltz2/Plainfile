@@ -74,6 +74,8 @@ const imageOptions = Facet.define<
 const imageEpochs = new WeakMap<EditorView, number>();
 const refreshImages = StateEffect.define<null>();
 const IMAGE_LINE = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/;
+/** `![[photo.png]]` or `![[flow.drawio.svg|Flow]]` on a line of its own: a picture too, found by name like a link. Only picture files; `![[a note]]` stays text. */
+const WIKI_IMAGE_LINE = /^\s*!\[\[([^\]|]+\.(?:png|jpe?g|gif|webp|svg|avif|bmp))(?:\|([^\]]*))?\]\]\s*$/i;
 
 /** An image on a line of its own, shown in place of its markdown until the cursor is on that line. */
 class ImageWidget extends WidgetType {
@@ -250,7 +252,8 @@ function build(view: EditorView): { all: DecorationSet; atomic: DecorationSet } 
       continue;
     }
     const isActive = active.has(n);
-    const image = !isActive ? IMAGE_LINE.exec(text) : null;
+    const wiki = !isActive ? WIKI_IMAGE_LINE.exec(text) : null;
+    const image = !isActive ? (IMAGE_LINE.exec(text) ?? (wiki ? ([wiki[0], wiki[2] ?? '', wiki[1]] as unknown as RegExpExecArray) : null)) : null;
     if (image && line.to > line.from) {
       const r = Decoration.replace({ widget: new ImageWidget(image[2] ?? '', image[1] ?? '', imageEpochs.get(view) ?? 0) }).range(line.from, line.to);
       items.push(r);

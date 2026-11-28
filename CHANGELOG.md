@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.19.0] - 2026-11-28
+
+### Added
+- **`![[picture.png]]` shows as a picture.** A wiki-style embed of a picture file (`png`, `jpg`, `gif`, `webp`, `svg`, `avif`, `bmp`, including a `.drawio.svg` diagram) on a line of its own is drawn in the note, found by its name like a link, with `|text` as its description. `![[a note]]` stays as text.
+
 ## [2.18.1] - 2026-11-28
 
 ### Changed
