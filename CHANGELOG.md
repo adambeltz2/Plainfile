@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.19.1] - 2026-11-28
+
+### Added
+- **Vault health can fix a picture or diagram moved outside the app.** Under Missing images, when exactly one unused file has the same name, a button "Point to …" rewrites only that link's address (with the exact lines shown). With two candidates, or none, nothing is guessed.
+
 ## [2.19.0] - 2026-11-28
 
 ### Added

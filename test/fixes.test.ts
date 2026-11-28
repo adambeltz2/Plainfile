@@ -116,3 +116,25 @@ describe('fix all', () => {
     expect(await store.read('a.md')).toBe('Edited: nothing links here now.\n');
   });
 });
+
+describe('a picture moved outside the app', () => {
+  it('suggests the one unused file with the same name, and the fix rewrites only that address', async () => {
+    const files = {
+      'notes/a.md': 'Intro\n\n![Flow](../_attachments/flow.drawio.svg)\n\n![Gone](../_attachments/nowhere.png)\n',
+      'moved/here/Flow.drawio.svg': '<svg/>',
+      'x/dup.png': '1',
+      'y/dup.png': '2',
+      'notes/b.md': '![d](../_attachments/dup.png)\n',
+    };
+    const { store, index } = await setup(files);
+    const missing = checkHealth(index).missingEmbeds;
+    const byTarget = Object.fromEntries(missing.map((m) => [m.target, m.suggestionPath]));
+    expect(byTarget['../_attachments/flow.drawio.svg']).toBe('moved/here/Flow.drawio.svg'); // same name, case aside
+    expect(byTarget['../_attachments/nowhere.png']).toBeUndefined(); // nothing to suggest
+    expect(byTarget['../_attachments/dup.png']).toBeUndefined(); // two candidates: no guess
+    const r = await retargetMarkdownLink(store, index, 'notes/a.md', 3, '../_attachments/flow.drawio.svg', 'moved/here/Flow.drawio.svg');
+    expect(r.after).toBe('![Flow](../moved/here/Flow.drawio.svg)');
+    expect(await store.read('notes/a.md')).toBe('Intro\n\n![Flow](../moved/here/Flow.drawio.svg)\n\n![Gone](../_attachments/nowhere.png)\n');
+    expect(checkHealth(index).missingEmbeds.map((m) => m.target)).toEqual(['../_attachments/nowhere.png', '../_attachments/dup.png']);
+  });
+});

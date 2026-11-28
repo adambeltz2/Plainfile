@@ -422,7 +422,7 @@ Where an item says "done", it was handled in 2.13.1.
 - [ ] A short screen recording for the README and the Projects page; a first-time-user test with one person; update the Dropbox app name and redirect address with the domain change.
 - [x] done in 2.14.0: draw.io diagrams as `.drawio.svg` / `.drawio.png` pictures with an Edit diagram button that copies where the file is (decided: no in-app draw.io editor, so no iframe, no third-party page and no network). Not done: a `![[flow.drawio.svg]]` wiki embed is not drawn in the live editor (any `![[image]]` is not; only `![](path)` is). Affected: web/editor.ts (`IMAGE_LINE`), src/render.ts already handles it for export.
 - [x] done in 2.19.0: `![[image.png]]` and `![[flow.drawio.svg]]` on a line of their own are drawn in the live editor, found by name.
-- [FEATURE] Vault health: outside renames and moves of attachments (such as a diagram) are not detected, so the embeds that pointed to them show as broken links. Offer the same one-click fix as for notes. Affected: src/rename.ts, src/health.ts.
+- [x] done in 2.19.1: Vault health offers "Point to …" for a missing `![](path)` picture when exactly one unused file has the same name. Not done: `![[name]]` embeds (they find files by name, so a move does not break them) and fixing several at once.
 
 ## Cloud storage (2026-11-27)
 - [x] done in 2.15.0: OneDrive adapter, sign-in, first-screen card and docs, behind a build-time app ID (`ONEDRIVE_CLIENT_ID`); needs the one-time Microsoft app registration in docs/ONEDRIVE.md.
