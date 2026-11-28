@@ -432,3 +432,5 @@ Where an item says "done", it was handled in 2.13.1.
 - [ ] [FEATURE] OneDrive: sign in again quietly before the day is up (a hidden redirect), so the daily sign-in is rarely seen. Affected: web/cloud-onedrive.ts.
 - [ ] [DEBT] Resume the last cloud vault on reload as the folder vault does (today the card offers Open OneDrive / Open Dropbox). Affected: web/main.ts (`resumeSaved`), web/cloud.ts, web/cloud-onedrive.ts.
 - [x] done in 2.16.0 (option B chosen): a notice when the file name differs from the title, with one-click Rename and Keep it. Not done: Keep it is only for the current visit; remember it per note if it nags.
+- [x] Split started on web/hub.ts: the board and timeline views now live in web/hub-views.ts (hub.ts 1,164 to about 1,060 lines). Next: the filters panel and toolbar (`filtersPane`, `viewMenu`, `toolbar`, `activeChips`), then the 200-line `click` switch in hub.ts and in notes.ts, then main.ts and editor.ts. One file per pull request.
+- [x] Insight profiled at 5,000 notes: the code in it is small (about 0.2 s at 4x slower CPU); the rest is drawing, so there is little to trim. Left as is.
