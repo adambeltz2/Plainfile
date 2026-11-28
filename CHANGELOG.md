@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.18.1] - 2026-11-28
+
+### Changed
+- **"Keep it" on the file name notice is remembered.** A note you keep named differently from its title stops being flagged, in this browser, for that folder. It used to come back on the next visit.
+
 ## [2.18.0] - 2026-11-28
 
 ### Added
