@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { nav, openVault } from './helpers';
+import { nav, openVault, readFileOrEmpty } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -85,4 +85,19 @@ test('the header has one ⋯ folder menu instead of two buttons, and More says w
   await page.locator('h1').click(); // a click elsewhere closes it too
   await expect(page.getByRole('menuitem', { name: /Check for changes/ })).toHaveCount(0);
   await expect(page.locator('.nav-more .badge')).toHaveAttribute('title', /to look at in Vault health/);
+});
+
+test('Change folder or service goes back to the first screen, on a wide screen and from a phone, without closing anything', async ({ page }) => {
+  const dir = await openVault(page, { 'a.md': '# A\n' }, true, 'home');
+  await page.getByRole('button', { name: 'Folder actions' }).click();
+  await page.getByRole('menuitem', { name: /Change folder or service/ }).click();
+  await expect(page.getByRole('button', { name: 'Try the sample vault' })).toBeVisible();
+  await expect(page.locator('.nav')).toHaveCount(0);
+  expect(await readFileOrEmpty(page, dir, 'a.md')).toBe('# A\n');
+  await page.getByRole('button', { name: 'Try the sample vault' }).click();
+  await expect(page.locator('.nav')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.getByRole('button', { name: /^More/ }).click();
+  await page.getByRole('button', { name: 'Change folder or service…' }).click();
+  await expect(page.getByRole('button', { name: 'Try the sample vault' })).toBeVisible();
 });
