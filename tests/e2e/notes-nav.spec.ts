@@ -638,3 +638,28 @@ test('Rename the file to the title opens Rename with that name ready', async ({ 
   await page.getByRole('button', { name: /Rename the file to/ }).click();
   await expect(page.locator('#rn-name')).toHaveValue('1234567');
 });
+
+test('the Notes list can be one flat list: A to Z, by when it changed, or by type, and it pages by 100', async ({ page }) => {
+  await page.goto('/');
+  const files: Record<string, string> = { 'zeta/Alpha.md': '# Alpha\n', 'Beta.md': '# Beta\n', 'people/Cara.md': '---\ntype: person\n---\n# Cara\n' };
+  for (let i = 0; i < 130; i++) files[`bulk/n${String(i).padStart(3, '0')}.md`] = `# Bulk ${String(i).padStart(3, '0')}\n`;
+  await openVault(page, files);
+  await nav(page, 'Notes').click();
+  await (await noteItem(page, 'Beta')).click();
+  await expect(page.locator('.note-total')).toContainText('133 notes');
+  await expect(page.locator('.note-sort button[aria-pressed="true"]')).toHaveText('Folders');
+  await page.locator('.note-sort').getByRole('button', { name: 'A to Z' }).click();
+  await expect(page.locator('#note-list .note-item').first()).toContainText('Alpha');
+  await expect(page.locator('#note-list .note-item').first().locator('.note-where')).toHaveText('zeta'); // the folder rides along
+  await expect(page.locator('#note-list .note-item')).toHaveCount(100);
+  await page.getByRole('button', { name: 'Show 33 more' }).click();
+  await expect(page.locator('#note-list .note-item')).toHaveCount(133);
+  await page.locator('.note-sort').getByRole('button', { name: 'Changed' }).click();
+  await expect(page.locator('#note-list .folder').first()).toHaveText('Today');
+  await page.locator('.note-sort').getByRole('button', { name: 'Type' }).click();
+  await expect(page.locator('#note-list .folder').first()).toHaveText('People (1)');
+  await page.locator('#note-filter').fill('cara');
+  await expect(page.locator('#note-list .note-item')).toHaveCount(1);
+  await expect(page.locator('.note-total')).toContainText('1 note match');
+  expect(await page.evaluate(() => localStorage.getItem('plainfile.notesort'))).toBe('type'); // the choice is remembered
+});

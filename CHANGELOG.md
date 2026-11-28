@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.17.0] - 2026-11-28
+
+### Added
+- **The Notes list can be one flat list.** A switch under the filter box arranges it by **Folders** (as before), **A to Z**, **Changed** (Today, Yesterday, Earlier this week, Earlier this month, Older) or **Type** (projects, people, tasks, meetings, journals, notes). In the flat views each row shows its folder (or the time, for today) in small type. The list says how many notes there are, shows 100 at a time in the flat views (300 in Folders) with "Show N more", and your choice is remembered in this browser.
+
+### Fixed
+- **Folders listed the top level twice** when a top-level note's name sorted after a folder's (such as `old.md` after `Personal/`). A folder's notes are now together.
+
 ## [2.16.0] - 2026-11-27
 
 ### Added

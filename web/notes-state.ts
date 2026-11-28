@@ -2,6 +2,7 @@ import type { TrashItem } from '../src/delete';
 import type { LineChange } from '../src/diff';
 import type { Version } from '../src/history';
 import type { EditorHandle } from './editor';
+import type { NoteSort } from '../src/notelist';
 
 /** Where to put the cursor when a note opens. */
 export interface At {
@@ -17,6 +18,15 @@ function loadPanes(): { list: boolean; details: boolean } {
     return { list: v?.list !== false, details: v?.details !== false };
   } catch {
     return { list: true, details: true };
+  }
+}
+
+function loadSort(): NoteSort {
+  try {
+    const v = localStorage.getItem('plainfile.notesort');
+    return v === 'az' || v === 'changed' || v === 'type' ? v : 'folders';
+  } catch {
+    return 'folders';
   }
 }
 
@@ -62,7 +72,9 @@ export const notes = {
   focus: false,
   wantFocus: false,
   /** How many notes the list shows. A huge folder would otherwise mean thousands of buttons. */
-  listLimit: 300,
+  listPages: 1,
+  /** How the list is arranged. Remembered in this browser. */
+  sort: loadSort(),
 };
 
 /** The short status next to the note (Saved, Unsaved changes, ...), kept in step with the page. */

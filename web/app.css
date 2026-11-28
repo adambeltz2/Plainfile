@@ -956,3 +956,11 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
   .jday { min-height: 48px; padding: 4px 5px; }
   .jh { padding: 4px 3px; font-size: 10px; }
 }
+
+.note-sort { display: flex; flex: none; width: 100%; margin: 4px 0 6px; }
+.note-sort button { flex: 1; padding: 5px 4px; font-size: 13px; }
+.note-sort button[aria-pressed='true'] { background: var(--fg); color: var(--bg); font-weight: 700; }
+.note-total { margin: 0 0 4px; flex: none; }
+.note-item.flat { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.note-where { font-size: 11px; color: var(--mute); font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
+.note-item[aria-current='true'] .note-where { color: inherit; }

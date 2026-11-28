@@ -6,6 +6,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 const TODAY = localDate(0);
+/** A day near today that is in the same month (late in the month, look back instead of forward, so the day is still on the grid). */
+const nearby = (n: number): string => localDate(new Date().getDate() > 24 ? -n : n);
 const FILES: Record<string, string> = {
   'a.md': `- [ ] Pay invoice due:${TODAY}\n- [x] Book flights due:${TODAY}\n- [ ] Far off due:2999-05-05\n`,
   'tasks/Task note.md': `---\ntitle: Task note\nstatus: todo\ndue: ${TODAY}\n---\n`,
@@ -33,7 +35,7 @@ test.describe('Calendar', () => {
   test('changing the date in the day panel, or dragging the task to another day, rewrites only its due date', async ({ page }) => {
     const dir = await openVault(page, FILES);
     await nav(page, 'Calendar').click();
-    const tomorrow = localDate(1);
+    const tomorrow = nearby(1);
     const row = page.locator('.cal-trow', { hasText: 'Pay invoice' });
     await row.locator('input[type="date"]').fill(tomorrow);
     await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toContain(`- [ ] Pay invoice due:${tomorrow}\n`);
@@ -42,7 +44,7 @@ test.describe('Calendar', () => {
     // Drag the task note to a day two ahead, when that day is in view. Wait for the grid to show the first change.
     await expect(page.locator(`.cal-cell[data-cal-day="${tomorrow}"] .cal-ev`, { hasText: 'Pay invoice' })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0)); // filling the date box above scrolled the grid up out of view
-    const target = localDate(2);
+    const target = nearby(2);
     const dest = page.locator(`.cal-cell[data-cal-day="${target}"]`);
     if (await dest.count()) {
       await page.locator('.cal-cell.today .cal-ev', { hasText: 'Task note' }).dragTo(dest);
@@ -80,7 +82,7 @@ test.describe('Calendar', () => {
     await expect(page.locator('.cal-cell.today .cal-count')).toBeVisible();
     await expect(page.locator('.cal-cell.today .cal-ev').first()).toBeHidden();
     await page
-      .locator(`.cal-cell[data-cal-day="${localDate(3)}"] .cal-num`)
+      .locator(`.cal-cell[data-cal-day="${nearby(3)}"] .cal-num`)
       .click()
       .catch(() => undefined);
     await page.locator('.cal-cell.today .cal-num').click();

@@ -29,6 +29,7 @@ import { outline } from '../src/outline';
 import { linkTargets, suggestionsFor, type LinkTarget } from '../src/vocabulary';
 import { ConflictError } from '../src/storage';
 import { nameForTitle } from '../src/rename';
+import { groupNotes, NOTE_SORTS, type NoteSort } from '../src/notelist';
 import { readingStats } from '../src/render';
 import { MOD } from './keys';
 import { errorMessage, onVaultChange, projectRef, render, state, today } from './store';
@@ -440,12 +441,12 @@ function listHtml(): string {
     .filter((n) => !q || n.path.toLowerCase().includes(q) || n.title.toLowerCase().includes(q))
     .sort((a, b) => a.path.localeCompare(b.path));
   if (!all.length) return '<p class="muted small">No notes match.</p>';
-  let shown = all.slice(0, notes.listLimit);
-  // Always keep the open note in the list, even if it sorts beyond the limit.
-  const open = notes.path ? all.find((x) => x.path === notes.path) : undefined;
-  if (open && !shown.includes(open)) shown = [...shown, open];
+  const page = notes.sort === 'folders' ? 300 : 100;
+  const limit = notes.listPages * page;
+  const groups = groupNotes(all, notes.sort, today());
   let h = '';
-  if (!q) {
+  const switcher = `<div class="seg note-sort" role="group" aria-label="Arrange the list">${NOTE_SORTS.map(([id, label]) => `<button data-act="notes-sort" data-sort="${id}" aria-pressed="${notes.sort === id}">${label}</button>`).join('')}</div>`;
+  if (!q && notes.sort === 'folders') {
     const pins = pinnedNotes();
     const recent = [...idxNotes()]
       .sort((a, b) => b.mtime - a.mtime)
@@ -454,18 +455,29 @@ function listHtml(): string {
     if (pins.length) h += `<div class="folder mono">Pinned</div>${pins.map((n) => noteBtn(n.path, n.title, 'item note-quick')).join('')}`;
     if (recent.length) h += `<div class="folder mono">Recent</div>${recent.map((n) => noteBtn(n.path, n.title, 'item note-quick')).join('')}`;
   }
-  let folder: string | undefined;
-  for (const n of shown) {
-    const d = dirname(n.path);
-    if (d !== folder) {
-      folder = d;
-      h += `<div class="folder mono">${esc(d ? `${d}/` : '(top level)')}</div>`;
-    }
-    h += `<button class="item note-item" data-note="${esc(n.path)}" aria-current="${n.path === notes.path}"><span>${kindIcon(n)}${esc(n.title)}</span></button>`;
+  let count = 0;
+  let sawOpen = false;
+  const row = (n: Note, flat: boolean): string => {
+    if (n.path === notes.path) sawOpen = true;
+    const where = flat
+      ? `<i class="mono note-where">${esc(notes.sort === 'changed' && localDateOf(n.mtime) === today() ? new Date(n.mtime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : dirname(n.path) || '(top level)')}</i>`
+      : '';
+    return `<button class="item note-item${flat ? ' flat' : ''}" data-note="${esc(n.path)}" aria-current="${n.path === notes.path}"><span>${kindIcon(n)}${esc(n.title)}</span>${where}</button>`;
+  };
+  for (const g of groups) {
+    if (count >= limit) break;
+    const take = g.notes.slice(0, limit - count);
+    count += take.length;
+    if (g.label) h += `<div class="folder mono">${esc(g.label)}</div>`;
+    h += take.map((n) => row(n, notes.sort !== 'folders')).join('');
   }
-  if (all.length > notes.listLimit) {
-    h += `<p class="muted small" style="margin:10px 0 4px">Showing ${Math.min(notes.listLimit, all.length)} of ${all.length} notes. Type in the filter to narrow them.</p><button class="btn small" data-act="notes-more">Show 300 more</button>`;
+  // Always keep the open note in the list, even if it sorts beyond the limit.
+  const open = notes.path ? all.find((x) => x.path === notes.path) : undefined;
+  if (open && !sawOpen) h += `<div class="folder mono">Open note</div>${row(open, notes.sort !== 'folders')}`;
+  if (all.length > limit) {
+    h += `<p class="muted small" style="margin:10px 0 4px">Showing ${limit} of ${all.length} notes. Type in the filter to narrow them.</p><button class="btn small" data-act="notes-more">Show ${Math.min(page, all.length - limit)} more</button>`;
   }
+  h = `${switcher}<div class="small muted note-total">${all.length} note${all.length === 1 ? '' : 's'}${q ? ' match' : ''}</div>${h}`;
   return h;
 }
 
@@ -869,8 +881,21 @@ export async function click(target: HTMLElement): Promise<boolean> {
     case 'add-prop':
       applyProperty(act.dataset.key ?? '', act.dataset.val ?? '');
       return true;
+    case 'notes-sort': {
+      const v = act.dataset.sort as NoteSort;
+      notes.sort = v;
+      notes.listPages = 1;
+      try {
+        localStorage.setItem('plainfile.notesort', v);
+      } catch {
+        /* the choice just is not remembered */
+      }
+      const list = document.getElementById('note-list');
+      if (list) list.innerHTML = listHtml();
+      return true;
+    }
     case 'notes-more': {
-      notes.listLimit += 300;
+      notes.listPages += 1;
       const list = document.getElementById('note-list');
       if (list) list.innerHTML = listHtml();
       return true;
@@ -1021,7 +1046,7 @@ export function input(e: Event): boolean {
   const t = e.target as HTMLElement;
   if (t.id === 'note-filter') {
     notes.filter = (t as HTMLInputElement).value;
-    notes.listLimit = 300;
+    notes.listPages = 1;
     const list = document.getElementById('note-list');
     if (list) list.innerHTML = listHtml();
     return true;
