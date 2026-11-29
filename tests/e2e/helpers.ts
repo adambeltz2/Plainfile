@@ -124,9 +124,10 @@ export async function goTo(page: Page, name: RegExp | string): Promise<void> {
   }
   const top = page.locator('.nav').getByRole('button', { name });
   if (await top.isVisible()) return top.click();
-  // Calendar is the icon in the header, at any width.
-  const isCalendar = typeof name === 'string' ? name === 'Calendar' : name.test('Calendar');
-  if (isCalendar) return page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click();
+  // Calendar and Search are icons in the header, at any width.
+  for (const icon of ['Calendar', 'Search']) {
+    if (typeof name === 'string' ? name === icon : name.test(icon)) return page.locator('header.bar').getByRole('button', { name: icon, exact: true }).click();
+  }
   // On a wide screen everything else is under the header's ⋯ menu.
   const more = page.locator('header.bar .hdr-menu-wrap > button');
   if (await more.isVisible()) {

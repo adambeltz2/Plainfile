@@ -39,13 +39,12 @@ test.describe('Home', () => {
     await expect(page.locator('.cm-content')).toContainText('Intro');
   });
 
-  test('Home shows how many notes there are, and the count opens the Notes list', async ({ page }) => {
-    await openVault(page, { 'a.md': '# A\n', 'b.md': '# B\n', 'c.md': '# C\n' }, true, 'home');
-    await expect(page.locator('[data-count]')).toHaveText('3 notes');
-    await page.locator('[data-count]').click();
-    await expect(page.locator('.frame.notes')).toBeVisible();
-    await nav(page, 'Home').click();
-    await page.locator('.home-links').getByRole('button', { name: 'Explore' }).click();
+  test('Home has no row of shortcut chips: those places are in the header and the ⋯ menu', async ({ page }) => {
+    await openVault(page, { 'a.md': '# A\n', 'b.md': '# B\n' }, true, 'home');
+    await expect(page.locator('.home-links')).toHaveCount(0);
+    await expect(page.locator('[data-count]')).toHaveCount(0);
+    await expect(page.locator('.home-bars')).toBeVisible(); // the week still shows
+    await page.locator('header.bar').getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.locator('.finder')).toBeVisible();
   });
 

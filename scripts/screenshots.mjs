@@ -17,7 +17,7 @@ async function session(viewport, scheme, scale = 1) {
 const nav = async (page, name) => {
   const top = page.locator('.nav').getByRole('button', { name: new RegExp(`^${name}( |$)`) });
   if (await top.count()) return top.click();
-  if (name === 'Calendar') return page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click();
+  if (name === 'Calendar' || name === 'Search') return page.locator('header.bar').getByRole('button', { name }).click();
   await page.locator('.hdr-menu-wrap > button').click();
   return page.locator('.hdr-menu').getByRole('menuitem', { name }).click();
 };

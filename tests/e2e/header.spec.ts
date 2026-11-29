@@ -39,6 +39,7 @@ test.describe('the header on a wide screen', () => {
     await expect(nav.getByRole('button')).toHaveCount(4);
     await expect(nav.getByRole('button', { name: 'Today', exact: true })).toHaveCount(0); // it is the Tasks tab's first view now
     for (const t of ['Calendar', 'Search', 'Journal', 'People', 'Insight']) await expect(nav.getByRole('button', { name: t, exact: true })).toHaveCount(0);
+    await expect(page.locator('header.bar').getByRole('button', { name: 'Search', exact: true })).toBeVisible();
     await page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click(); // the icon
     await expect(page.locator('header.bar').getByRole('button', { name: 'Calendar' })).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('.cal-grid')).toBeVisible();
@@ -52,17 +53,7 @@ test.describe('the header on a wide screen', () => {
     await more.click();
     const menu = page.locator('.hdr-menu');
     await expect(menu).toBeVisible();
-    for (const t of [
-      'Search',
-      'Journal',
-      'People',
-      'Weekly review',
-      'Insight',
-      'Vault health',
-      'Cheat sheet',
-      'Check for changes',
-      'Change folder or service',
-    ]) {
+    for (const t of ['Journal', 'People', 'Weekly review', 'Insight', 'Vault health', 'Cheat sheet', 'Check for changes', 'Change folder or service']) {
       await expect(menu.getByRole('menuitem', { name: new RegExp(`^${t}`) })).toBeVisible();
     }
     await expect(menu.getByRole('group', { name: 'Color theme' })).toBeVisible();

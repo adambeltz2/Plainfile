@@ -4,7 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
-## [2.24.1] - 2026-11-30
+## [2.24.2] - 2026-11-30
+
+### Changed
+- **A Search icon in the header, and a quieter Home.** Search is a magnifier beside Go to… and the Calendar icon, on a phone too (where the name drops out of the header on a narrow screen to make room). Home no longer has a row of shortcut buttons (the note count, All tasks, Search, Explore, Weekly review, Upcoming): each is one tap away in the header, the ⋯ menu or Tasks, and Explore is a switch inside Search.
+ - 2026-11-30
 
 ### Added
 - **The first screen says what tendfile is for.** Before asking for a folder or a service, it now says "Tend to what matters. A personal productivity environment built on files you own." with three lines: your files stay yours, one calm place, and private by design.
