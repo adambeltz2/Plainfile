@@ -846,6 +846,17 @@ if (window.visualViewport) {
   vv.addEventListener('resize', () => document.documentElement.toggleAttribute('data-kb', window.innerHeight - vv.height > 150));
 }
 
+// A page that loaded fine is not stale: forget an earlier automatic reload so the next update can reload again.
+window.addEventListener('load', () =>
+  window.setTimeout(() => {
+    try {
+      sessionStorage.removeItem('plainfile:stale-reload');
+    } catch {
+      /* nothing to forget */
+    }
+  }, 5000),
+);
+
 // Installable and available offline. The worker replaces the earlier Notebook app's, at the same address.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => void navigator.serviceWorker.register('sw.js').catch(() => undefined));

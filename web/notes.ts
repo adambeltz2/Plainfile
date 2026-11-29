@@ -243,6 +243,10 @@ export async function copyFilePath(path = notes.path, forceAsk = false): Promise
   return copyText(fullPath(base, path), 'the file path');
 }
 
+/** A failed load of a piece of the app that a newer release has replaced. */
+export const isStaleBuild = (e: unknown): boolean =>
+  /dynamically imported module|importing a module script|loading chunk|chunk .* failed/i.test(e instanceof Error ? e.message : String(e));
+
 export async function openNote(path: string, at: At = {}): Promise<void> {
   await flush();
   const { storage } = state;
@@ -288,7 +292,18 @@ export async function openNote(path: string, at: At = {}): Promise<void> {
     notes.handle?.destroy();
     notes.handle = undefined;
     notes.path = undefined;
-    state.error = `Could not open ${path}. ${errorMessage(e)}`;
+    if (isStaleBuild(e)) {
+      // The site was updated while this page was open, so the file this page wants no longer exists. A reload fetches the new version.
+      let again = false;
+      try {
+        again = sessionStorage.getItem('plainfile:stale-reload') === '1';
+        if (!again) sessionStorage.setItem('plainfile:stale-reload', '1');
+      } catch {
+        again = true;
+      }
+      if (!again) return void location.reload();
+      state.error = 'tendfile was updated while this page was open. Reload the page to get the new version.';
+    } else state.error = `Could not open ${path}. ${errorMessage(e)}`;
   }
   state.screen = 'notes';
   render();
