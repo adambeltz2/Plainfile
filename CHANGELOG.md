@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.21.3] - 2026-11-29
+
+### Fixed
+- **The People table could still be wider than a phone** with some fonts. Its columns are now fixed, so no font or long name can push it past the edge.
+
 ## [2.21.2] - 2026-11-29
 
 ### Fixed
