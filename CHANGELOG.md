@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.22.0] - 2026-11-29
+
+### Added
+- **Start dates.** `start:2026-12-01` on a task (or `start:` in a task note) says it is not relevant before that day. Until then it is not overdue and not for today, whatever its due date says: Overdue, Today and the weekly review leave it out, its row says "starts Dec 1", and it waits in a collapsed **Starts later** group when tasks are grouped by date. It is still in All tasks and returns to the normal views on its start day. Quick add takes `start:mon` or `start:2026-12-01`. tendfile also reads todo.txt's `t:2026-12-01`, Obsidian Tasks' `🛫 2026-12-01` and Dataview's `[start:: 2026-12-01]`, and never rewrites them.
+
 ## [2.21.9] - 2026-11-29
 
 ### Changed

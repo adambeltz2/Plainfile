@@ -37,7 +37,7 @@ import {
   type Project,
   type ProjectDashboard,
 } from '../src/projects';
-import { addDays } from '../src/query';
+import { addDays, notStarted } from '../src/query';
 import { setTaskStatus } from '../src/writeback';
 import { errorMessage, justDone, render, rescan, state, today, writeFailure } from './store';
 import { openNote } from './notes';
@@ -422,6 +422,7 @@ function followupsHtml(): string {
 function metaOf(t: HubTask): string {
   const bits: string[] = [];
   if (t.due) bits.push(fmtDate(t.due));
+  if (notStarted(t.item, today())) bits.push(`starts ${fmtDate(t.item.start as string)}`);
   for (const w of t.people) bits.push(`@${w}`);
   for (const g of t.tags) bits.push(`#${g}`);
   if (hubState.project === ALL_PROJECTS && t.projects?.length) bits.push(t.projects[0] as string);
@@ -433,7 +434,7 @@ function metaOf(t: HubTask): string {
 
 /** "2d late" for an open task whose date has passed. */
 function ageOf(t: HubTask): { text: string; late: boolean } | undefined {
-  if (!t.due || t.status === 'done' || t.due >= today()) return undefined;
+  if (!t.due || t.status === 'done' || t.due >= today() || notStarted(t.item, today())) return undefined;
   const days = Math.round((Date.parse(`${today()}T00:00:00Z`) - Date.parse(`${t.due}T00:00:00Z`)) / 86400000);
   return { text: `${days}d late`, late: true };
 }
@@ -445,7 +446,7 @@ function groupsHtml(visible: HubTask[]): string {
   return groups
     .map((g) => {
       const key = `${hubState.groupBy}:${g.key}`;
-      const collapsed = (g.key === 'done') !== hubState.toggled.has(key);
+      const collapsed = (g.key === 'done' || g.key === 'notstarted') !== hubState.toggled.has(key);
       const limit = hubState.limits.get(key) ?? PAGE;
       const pct = g.total ? Math.round((g.done / g.total) * 100) : 0;
       let h = `<section class="hub-group"><button class="grp${g.late ? ' late' : ''}" data-hub-collapse="${esc(key)}" aria-expanded="${!collapsed}"><span>${collapsed ? '▸' : '▾'} ${esc(g.title)} <span class="n">${g.items.length}</span></span><span class="gprog" title="${g.done} of ${g.total} done"><i style="width:${pct}%"></i></span></button>`;

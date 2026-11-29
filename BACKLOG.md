@@ -136,6 +136,9 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - `[REFACTOR]` From the review: lazy-load the non-primary screens (Insight, Calendar, Review, People, Explore) as the editor already is, then re-measure with `scripts/perf.mjs`. `web/main.ts`.
 
 - `[DEBT]` Dropbox and OneDrive saved indexes are still named by service and folder path (for example "Dropbox: /Work"), so two accounts using the same path share one and are never pruned. Key them by account id. `web/index-cache.ts`, `web/cloud.ts`, `web/cloud-onedrive.ts`.
+- `[FEATURE]` From the todo.txt and Tasks.org comparison: read bare todo.txt lines (`x 2026-11-29 2026-11-20 text`, `(A) text` with no checkbox) in `.txt` or `todo.txt` files; check `rec:+1w` (strict, from the due date) against `rec:1w` (from the completion date); a project-level default tag or priority for new tasks (a folder rule); a Reschedule action for a start date; show start dates on Calendar and Timeline. `src/parse.ts`, `src/recur.ts`, `src/config.ts`.
+- `[DEBT]` `@` means a person here but a context (`@home`) in todo.txt, so an imported todo.txt file fills People with places. Decide whether to treat known context words differently. `src/parse.ts`, `src/people.ts`.
+- `[BUG]` Start dates: the Board card's date chip and the Timeline's Overdue column still treat a not-started task as late, and Insight and People still count it as overdue. Use `notStarted` there too. `web/hub-views.ts`, `src/insight.ts`, `src/people.ts`, `src/hub.ts`.
 
 ## 4. Principle from use
 Folders, `status` and `active` can be changed at any time in any editor. The app reads them as they are and never assumes a location or an archive means a task is finished: an open task shows wherever it lives. Apply this to every new view and filter: decide by the task's own state, not by where its file sits.

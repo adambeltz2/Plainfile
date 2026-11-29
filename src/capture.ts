@@ -83,6 +83,8 @@ const flow = (xs: string[]): string => `[${xs.map((x) => (/^[\w][\w./-]*$/.test(
 export interface TaskNoteInput {
   title: string;
   due?: string;
+  /** The day it becomes relevant, written as `start:`. */
+  start?: string;
   /** A to Z, written as `priority:`. */
   priority?: string;
   /** `1w`, `+3d`: written as `repeat:`, so the task comes back when it is finished. */
@@ -109,6 +111,7 @@ export async function addTaskNote(storage: VaultStorage, index: VaultIndex, inpu
   const build = (shown: string): string[] => {
     const fm = [`title: ${yamlText(shown)}`, 'status: todo'];
     if (input.due) fm.push(`due: ${input.due}`);
+    if (input.start) fm.push(`start: ${input.start}`);
     if (input.priority && /^[A-Z]$/.test(input.priority)) fm.push(`priority: ${input.priority}`);
     if (input.repeat && /^\+?\d{1,3}[dwmy]$/i.test(input.repeat)) fm.push(`repeat: ${input.repeat.toLowerCase()}`);
     fm.push(`created: ${input.created}`);

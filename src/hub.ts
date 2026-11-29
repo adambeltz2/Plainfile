@@ -3,7 +3,7 @@ import { dirname, type TaskItem, type VaultIndex } from './index';
 import type { Note } from './parse';
 import { byPriority } from './priority';
 import { ALL_PROJECTS, listProjects, projectNotes, type Project } from './projects';
-import { addDays } from './query';
+import { addDays, notStarted } from './query';
 
 /**
  * The project hub: every task in a project with its fields read tolerantly (so a note that lacks a field
@@ -163,8 +163,10 @@ export function applyFilters(tasks: HubTask[], f: Filters, keep?: ReadonlySet<st
     if (f.phases.length && !f.phases.includes(t.phase ?? '')) return false;
     // A task just ticked stays in its place (struck through) instead of vanishing from the view it is in.
     const stillOpen = t.status !== 'done' || !!keep?.has(t.item.id);
-    if (f.due === 'overdue' && !(t.due && t.due < today && stillOpen)) return false;
-    if (f.due === 'soon' && !(t.due && t.due <= week && stillOpen)) return false;
+    // A task that has not started yet is not overdue and is not for today, whatever its due date says.
+    const waits = notStarted(t.item, today);
+    if (f.due === 'overdue' && !(t.due && t.due < today && stillOpen && !waits)) return false;
+    if (f.due === 'soon' && !(t.due && t.due <= week && stillOpen && !waits)) return false;
     if (f.due === 'later' && !(t.due && t.due > today && stillOpen)) return false;
     if (f.due === 'none' && t.due) return false;
     if (q && !`${t.item.title} ${t.people.join(' ')} ${t.tags.join(' ')} ${t.phase ?? ''} ${t.note.title}`.toLowerCase().includes(q)) return false;
@@ -220,8 +222,8 @@ export function viewCounts(tasks: HubTask[], today: string, followups = 0): Reco
   const week = addDays(today, 7);
   return {
     all: open.length,
-    late: open.filter((t) => t.due && t.due < today).length,
-    today: open.filter((t) => t.due && t.due <= week).length,
+    late: open.filter((t) => t.due && t.due < today && !notStarted(t.item, today)).length,
+    today: open.filter((t) => t.due && t.due <= week && !notStarted(t.item, today)).length,
     upcoming: open.filter((t) => t.due && t.due > today).length,
     waiting: open.filter((t) => t.status === 'waiting').length,
     inbox: open.filter((t) => !t.projects?.length).length,
@@ -249,34 +251,41 @@ export function groupTasks(tasks: HubTask[], by: GroupBy, today: string, keep?: 
     late,
   });
   const open = (t: HubTask): boolean => t.status !== 'done' || !!keep?.has(t.item.id);
+  // Open tasks with a start date still ahead sit in their own group, whatever their due date.
+  const live = (t: HubTask): boolean => open(t) && !notStarted(t.item, today);
   let groups: Group[];
   if (by === 'due') {
     groups = [
       make(
         'overdue',
         'Overdue',
-        tasks.filter((t) => open(t) && t.due && t.due < today),
+        tasks.filter((t) => live(t) && t.due && t.due < today),
         true,
       ),
       make(
         'today',
         'Due today',
-        tasks.filter((t) => open(t) && t.due === today),
+        tasks.filter((t) => live(t) && t.due === today),
       ),
       make(
         'week',
         'This week',
-        tasks.filter((t) => open(t) && t.due && t.due > today && t.due <= week),
+        tasks.filter((t) => live(t) && t.due && t.due > today && t.due <= week),
       ),
       make(
         'later',
         'Later',
-        tasks.filter((t) => open(t) && t.due && t.due > week),
+        tasks.filter((t) => live(t) && t.due && t.due > week),
       ),
       make(
         'none',
         'No date',
-        tasks.filter((t) => open(t) && !t.due),
+        tasks.filter((t) => live(t) && !t.due),
+      ),
+      make(
+        'notstarted',
+        'Starts later',
+        tasks.filter((t) => open(t) && notStarted(t.item, today)),
       ),
       make(
         'done',
