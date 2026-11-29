@@ -22,8 +22,9 @@ function load(): Promise<MermaidApi> {
   if (w.mermaid) return Promise.resolve(w.mermaid);
   loading ??= new Promise<MermaidApi>((resolve, reject) => {
     const s = document.createElement('script');
-    // A test can point this at a local stand-in, which cannot carry the real file's hash.
-    const override = window.__plainfile?.mermaidUrl;
+    // A test can point this at a local stand-in, which cannot carry the real file's hash. The hook exists only in
+    // test builds (TENDFILE_TEST_HOOKS=1): the shipped bundle always loads the pinned file with its hash.
+    const override = __TEST_HOOKS__ ? window.__plainfile?.mermaidUrl : undefined;
     s.src = override ?? MERMAID_URL;
     if (!override) {
       s.integrity = MERMAID_SRI;

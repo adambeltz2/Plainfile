@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.21.5] - 2026-11-29
+
+### Security
+- **The shipped app can no longer be pointed at a different Mermaid file.** The test stand-in for loading Mermaid skipped the integrity check and was present in the published bundle. It is now compiled in only for the browser tests, so the live app always loads the pinned file with its hash.
+- **GitHub checks the dependencies for known vulnerabilities** on every run (`npm audit`, production packages), and checks that the built app has no test hooks.
+
+### Changed
+- `yaml`, `typescript`, `vitest`, `tsx` and `@types/node` are pinned to exact versions, as the project rules say.
+
 ## [2.21.4] - 2026-11-29
 
 ### Changed
