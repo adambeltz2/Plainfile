@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.23.4] - 2026-11-29
+
+### Changed
+- **The Quick note shortcut says Option+N on a Mac.** It is the same key as Alt+N on Windows and Linux, and it already worked on a Mac; only the label said Alt. The labels in **+ New** and Go to… now use the name your computer uses, and the cheat sheet (?) lists the shortcut.
+
 ## [2.23.3] - 2026-11-29
 
 ### Changed

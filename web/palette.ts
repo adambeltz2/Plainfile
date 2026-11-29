@@ -1,7 +1,7 @@
 import { isPinned, KEYS, run, type NoteAction } from './menu';
 import { notes } from './notes';
 import { render, state } from './store';
-import { esc } from './util';
+import { altName, esc } from './util';
 import { fmtDate } from '../src/dates';
 import { looksLikeTask, parseQuickLine } from '../src/quickline';
 import { today } from './store';
@@ -136,7 +136,8 @@ export function items(): PaletteItem[] {
       if (l.toLowerCase().includes(q) || a.includes(q)) out.push({ kind: 'action', action: a, path: cur, label: l, hint: KEYS[a] ?? t });
   }
   for (const n of matchNotes(q, q ? 8 : 6)) out.push({ kind: 'note', label: n.title, hint: n.path, path: n.path });
-  if (!q || 'quick note'.includes(q) || (q.length > 1 && 'quick note'.startsWith(q))) out.push({ kind: 'quick-note', label: 'Quick note', hint: 'Alt+N' });
+  if (!q || 'quick note'.includes(q) || (q.length > 1 && 'quick note'.startsWith(q)))
+    out.push({ kind: 'quick-note', label: 'Quick note', hint: `${altName()}+N` });
   if (!q || 'new task'.includes(q) || 'task'.includes(q)) out.push({ kind: 'new-task', label: 'New task…', hint: 'Quick add' });
   for (const [id, name] of SCREENS)
     if (!q || `go to ${name}`.toLowerCase().includes(q)) out.push({ kind: 'screen', screen: id, label: `Go to ${name}`, hint: '' });

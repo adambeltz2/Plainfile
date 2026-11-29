@@ -28,3 +28,6 @@ export function highlight(s: string, words: string[]): string {
   }
   return out;
 }
+
+/** What the Alt key is called on this computer: the Option key on a Mac. The shortcut works the same way (it is read by key position, so Option+N does not type a symbol). */
+export const altName = (): string => (/Mac|iPhone|iPad/.test(navigator.platform) ? 'Option' : 'Alt');

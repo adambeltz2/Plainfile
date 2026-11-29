@@ -6,7 +6,7 @@ import { listProjects } from '../src/projects';
 import { findProject, parseQuickLine } from '../src/quickline';
 import { openTasks } from './project';
 import { errorMessage, quickAddTask, render, state, today, words } from './store';
-import { esc } from './util';
+import { altName, esc } from './util';
 
 /** Make a note titled with the date and time and open it with the cursor ready to type. No questions asked. */
 export async function quickNote(): Promise<void> {
@@ -102,7 +102,7 @@ export function html(): string {
   if (m.step === 'menu') {
     body =
       '<h2>New</h2><ul class="plain menu">' +
-      `<li><button class="menu-item" data-quick-note><b>Quick note</b><span>No questions: named with the date and time, ready to type. Rename and tag it later. Alt+N</span></button></li>` +
+      `<li><button class="menu-item" data-quick-note><b>Quick note</b><span>No questions: named with the date and time, ready to type. Rename and tag it later. ${altName()}+N</span></button></li>` +
       '<li><button class="menu-item" data-new-task><b>Task</b><span>A task with its own note. It shows in Tasks and your Inbox.</span></button></li>' +
       state.templates
         .filter((t) => !t.hidden && t.name !== 'Quick note')
