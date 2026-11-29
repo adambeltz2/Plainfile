@@ -341,8 +341,7 @@ function shell(): string {
     default:
       h += homeScreen.html(); // 'today' is not a screen any more: the Tasks tab opens on its Today view
   }
-  const hideBar = state.screen === 'notes' && !!notes.notes.path;
-  return `${h}${footer()}${hideBar ? '' : tabbar(healthCount())}</div>`;
+  return `${h}${footer()}${tabbar(healthCount())}</div>`;
 }
 
 /**
@@ -840,6 +839,12 @@ void (async () => {
   if (last === 'onedrive') return void (await onedriveUi.resume());
   await resumeSaved();
 })();
+
+// On a phone the bottom bar steps aside while the on-screen keyboard is up (typing needs the room) and is back when it goes.
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  vv.addEventListener('resize', () => document.documentElement.toggleAttribute('data-kb', window.innerHeight - vv.height > 150));
+}
 
 // Installable and available offline. The worker replaces the earlier Notebook app's, at the same address.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -131,7 +131,7 @@ export async function goTo(page: Page, name: RegExp | string): Promise<void> {
     return page.locator('.nav-menu').getByRole('menuitem', { name }).click();
   }
   if (!(await page.locator('.tabbar').count())) {
-    // A note is open on a phone: the bar is out of the way, and All notes brings it back.
+    // (Kept for a screen that has no bar.)
     const back = page.getByRole('button', { name: 'All notes' });
     if (await back.isVisible()) await back.click();
   }

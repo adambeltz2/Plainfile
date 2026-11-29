@@ -267,7 +267,8 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
       const indent = (/^[ \t]*/.exec(line)?.[0] ?? '').replace(/\t/g, '    ').length;
       while (open.length && (open[open.length - 1]?.indent ?? 0) >= indent) open.pop();
     }
-    if (t) {
+    // A checkbox with nothing after it (`- [ ]`) is not a task yet: it has no text to list, tick or date.
+    if (t && (t[4] ?? '').trim()) {
       const rest = t[4] ?? '';
       const taskTags = [...rest.matchAll(TAG)].map((x) => (x[2] ?? '').toLowerCase());
       tasks.push({

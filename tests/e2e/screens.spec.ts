@@ -387,12 +387,12 @@ test.describe('phone navigation', () => {
     await sheet.getByRole('button', { name: 'Calendar' }).click();
     await expect(page.locator('.more-sheet')).toHaveCount(0);
     await expect(page.locator('.cal-bar')).toBeVisible();
-    // Opening a note hides the bar so the keyboard has room, and All notes brings it back.
+    // Opening a note keeps the bar (it only steps aside while the keyboard is up).
     await bar.getByRole('button', { name: 'Notes' }).click();
     await page.locator('.side-toggle').click();
     await page.locator('.note-item', { hasText: 'Kickoff call with Dana' }).click();
     await expect(page.locator('.cm-content')).toBeVisible();
-    await expect(page.locator('.tabbar')).toHaveCount(0);
+    await expect(page.locator('.tabbar')).toBeVisible();
     await page.getByRole('button', { name: 'All notes' }).click();
     await expect(page.locator('.tabbar')).toBeVisible();
   });
