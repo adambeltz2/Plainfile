@@ -142,7 +142,7 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   if (screen === 'search') document.getElementById('search-q')?.focus();
 }
 
-const REPO = 'https://github.com/adambeltz2/Plainfile';
+const REPO = 'https://github.com/adambeltz2/tendfile';
 
 function footer(): string {
   return (

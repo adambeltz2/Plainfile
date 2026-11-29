@@ -1,11 +1,11 @@
 {
   "name": "plainfile",
-  "version": "2.20.0",
+  "version": "2.20.1",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/adambeltz2/Plainfile.git"
+    "url": "git+https://github.com/adambeltz2/tendfile.git"
   },
-  "homepage": "https://adambeltz2.github.io/Plainfile/",
+  "homepage": "https://adambeltz2.github.io/tendfile/",
   "private": true,
   "description": "A productivity hub over a plain folder of markdown files.",
   "type": "module",

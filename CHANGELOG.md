@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.20.1] - 2026-11-29
+
+### Changed
+- **The repository and the live address moved.** The code is at `github.com/adambeltz2/tendfile` and the app at `adambeltz2.github.io/tendfile/`. The footer's GitHub link, What is new, the release notes, the README and the docs use the new addresses. Sign-in to Dropbox and OneDrive needs the new address registered as a redirect address (see their docs); folders, notes and your Dropbox files are unaffected. A browser treats the new address as a different site, so saved settings, the installed copy and a saved folder permission start fresh there.
+
 ## [2.20.0] - 2026-11-28
 
 ### Changed

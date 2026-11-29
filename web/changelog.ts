@@ -1,7 +1,7 @@
 import { changelogByVersion } from '../src/changelog';
 import { toHtml } from '../src/render';
 
-const REPO = 'https://github.com/adambeltz2/Plainfile';
+const REPO = 'https://github.com/adambeltz2/tendfile';
 
 /** What is new: every version, newest first, without dates. The full file with dates is on GitHub. */
 export function html(): string {
