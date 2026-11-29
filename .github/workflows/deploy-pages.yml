@@ -72,9 +72,6 @@ jobs:
           DROPBOX_APP_KEY: ${{ vars.DROPBOX_APP_KEY }}
           ONEDRIVE_CLIENT_ID: ${{ vars.ONEDRIVE_CLIENT_ID }}
 
-      - name: Check the shipped bundle has no test hooks
-        run: "! grep -rq 'mermaidUrl' dist"
-
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

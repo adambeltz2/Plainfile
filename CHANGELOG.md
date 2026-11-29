@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.21.6] - 2026-11-29
+
+### Removed
+- **Mermaid diagrams.** A fenced `mermaid` block was drawn under its code, but the feature was never used or tested against real notes, and it was the only thing loading a script from outside the app. It is back in the backlog. A `mermaid` block is now just a code block, and nothing in your files changes. Pictures saved from draw.io are unaffected.
+
 ## [2.21.5] - 2026-11-29
 
 ### Security

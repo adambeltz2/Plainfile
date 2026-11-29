@@ -1,7 +1,5 @@
 import { BARE_URL, linkAt, trimUrl, type LinkAt } from '../src/linknote';
-import { isMermaidOpen } from '../src/diagrams'; // MERMAID
 import { isDiagram } from '../src/attachments';
-import { MermaidWidget } from './mermaid-widget'; // MERMAID
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, redoDepth, undo, undoDepth } from '@codemirror/commands';
 import { parseDueWord } from '../src/quickline';
 import { acceptCompletion, autocompletion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete';
@@ -223,7 +221,6 @@ function build(view: EditorView): { all: DecorationSet; atomic: DecorationSet } 
   const atomic: Range<Decoration>[] = [];
   let inFence = false;
   let inComment = false; // inside an HTML comment: <!-- ... -->, which is a note to yourself and is not shown when exported
-  let diagram: string[] | undefined; // MERMAID: the lines of the diagram block being read
 
   for (let n = 1; n <= doc.lines; n++) {
     const line = doc.line(n);
@@ -234,14 +231,10 @@ function build(view: EditorView): { all: DecorationSet; atomic: DecorationSet } 
     }
     if (FENCE.test(text)) {
       inFence = !inFence;
-      if (inFence)
-        diagram = isMermaidOpen(text) ? [] : undefined; // MERMAID
-      else if (diagram) items.push(Decoration.widget({ widget: new MermaidWidget(diagram.join('\n')), side: 1 }).range(line.to)); // MERMAID
       items.push(Decoration.line({ class: 'cm-code' }).range(line.from));
       continue;
     }
     if (inFence) {
-      diagram?.push(text); // MERMAID
       items.push(Decoration.line({ class: 'cm-code' }).range(line.from));
       continue;
     }

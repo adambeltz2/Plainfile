@@ -38,7 +38,6 @@ await build({
     __APP_VERSION__: JSON.stringify(version),
     __CHANGELOG__: JSON.stringify(readFileSync(join(root, 'CHANGELOG.md'), 'utf8')),
     __DROPBOX_APP_KEY__: JSON.stringify(process.env.DROPBOX_APP_KEY ?? ''),
-    __TEST_HOOKS__: JSON.stringify(process.env.TENDFILE_TEST_HOOKS === '1'),
     __ONEDRIVE_CLIENT_ID__: JSON.stringify(process.env.ONEDRIVE_CLIENT_ID ?? ''),
   },
   logLevel: 'info',
