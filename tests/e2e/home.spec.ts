@@ -212,3 +212,16 @@ test.describe('Weekly review', () => {
     await expect(page.locator('.rv-body')).toContainText('Every open task has a date');
   });
 });
+
+test('Weekly review on a phone: every step tab is fully on screen, and nothing scrolls sideways', async ({ page }) => {
+  await page.goto('/');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openVault(page, VAULT, true, 'home');
+  await page.getByRole('button', { name: /^File all|File them/ }).click();
+  await expect(page.locator('.review')).toBeVisible();
+  for (let i = 0; i < 4; i++) {
+    const box = await page.getByRole('tab').nth(i).boundingBox();
+    expect(box!.x + box!.width, `tab ${i + 1} is cut off`).toBeLessThanOrEqual(390);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.21.1] - 2026-11-29
+
+### Fixed
+- **Weekly review on a phone:** the fourth step tab ("4. Plan the week") was cut off at the edge; the four tabs now sit two by two. A "was due …" tag no longer breaks across two lines.
+
 ## [2.21.0] - 2026-11-29
 
 ### Changed
