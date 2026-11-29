@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.23.5] - 2026-11-29
+
+### Fixed
+- **Vault health no longer says "16 things" above an empty list.** It always opened on Broken links, even when the things worth a look were somewhere else (16 orphan notes, say), so on a phone, where the list of checks is folded away, it looked empty. It now opens on the first check that has something in it, and the line at the top says where they are, for example "16 things worth a look (orphan notes: 16)".
+
 ## [2.23.4] - 2026-11-29
 
 ### Changed

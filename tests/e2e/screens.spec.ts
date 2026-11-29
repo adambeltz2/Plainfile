@@ -212,6 +212,15 @@ test.describe('vault health', () => {
     expect(await readFile(page, dir, 'notes/a.md')).toBe(text.replace('../_attachments/flow.drawio.svg', '../moved/flow.drawio.svg'));
   });
 
+  test('opens on the first check that has something in it, so the number at the top is never an empty list', async ({ page }) => {
+    await openVault(page, { 'lonely one.md': '# Lonely one\n', 'lonely two.md': '# Lonely two\n' });
+    await nav(page, /^Vault health/).click();
+    await expect(page.locator('.meta').first()).toContainText('2 things worth a look (orphan notes: 2)');
+    await expect(page.locator('.main .grp')).toHaveText('Orphan notes');
+    await expect(page.locator('.main .res')).toHaveCount(2);
+    await expect(page.locator('.empty')).toHaveCount(0);
+  });
+
   test('lists problems and fixes a broken link by editing only the link text', async ({ page }) => {
     const text = 'Intro\nSee [[pricing-reserach|the research]] now.  \n';
     const dir = await openVault(page, { 'a.md': text, 'pricing-research.md': 'x' });
