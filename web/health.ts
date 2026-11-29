@@ -6,7 +6,8 @@ import { esc } from './util';
 
 type Cat = 'links' | 'dups' | 'orphans' | 'embeds' | 'attachments';
 
-export const healthState = { cat: 'links' as Cat, log: undefined as Log | undefined, previewAll: false };
+/** `cat` is the check you chose; until you choose one, the first check that has something in it is shown. */
+export const healthState = { cat: undefined as Cat | undefined, log: undefined as Log | undefined, previewAll: false };
 
 interface Section {
   id: Cat;
@@ -133,13 +134,17 @@ export function html(): string {
   const r = getHealth(true);
   if (!secs.length || !r) return '';
   const total = secs.reduce((n, s) => n + s.count, 0);
-  const cur = secs.find((s) => s.id === healthState.cat) ?? secs[0]!;
+  const cur = secs.find((s) => s.id === healthState.cat) ?? secs.find((s) => s.count > 0) ?? secs[0]!;
   let h = '<div class="frame two"><aside class="side"><div><h2>Checks</h2><ul>';
   for (const s of secs) {
     h += `<li><button class="item" data-cat="${s.id}" aria-current="${s.id === cur.id}">${esc(s.name)} <span class="n">${s.count || '✓'}</span></button></li>`;
   }
   h += `</ul></div><div class="stat">${state.index?.notes.size ?? 0} notes</div></aside><section class="main"><h2 class="title">Vault health</h2>`;
-  h += `<p class="meta">${total ? `${total} thing${total === 1 ? '' : 's'} worth a look. None of them stop anything from working.` : 'All checks are clear.'}</p>`;
+  const breakdown = secs
+    .filter((s) => s.count)
+    .map((s) => `${s.name.toLowerCase()}: ${s.count}`)
+    .join(', ');
+  h += `<p class="meta">${total ? `${total} thing${total === 1 ? '' : 's'} worth a look (${esc(breakdown)}). None of them stop anything from working.` : 'All checks are clear.'}</p>`;
   h += `<div class="grp" style="margin-top:0">${esc(cur.name)}</div><p class="muted small" style="margin:0 0 6px">${esc(cur.help)}</p>`;
   if (cur.id === 'links') h += fixAllHtml();
   h += cur.count ? `<ul class="plain">${cur.items}</ul>` : '<div class="empty">Nothing to fix here.</div>';
