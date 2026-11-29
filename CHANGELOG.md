@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.21.2] - 2026-11-29
+
+### Fixed
+- **A phone pass over every screen.** Notes: note names and their folders are stacked instead of run together, and the "A to Z" switch no longer wraps. Insight: the activity grid fits its card. Vault health: the empty box at the top is now a "What was checked" button. Journal: the header no longer breaks "November 2026" and the Entries button across lines. People: the table fits (Notes and Last seen are on a person's page). Chips and small buttons are at least 32 px tall to tap.
+
 ## [2.21.1] - 2026-11-29
 
 ### Fixed

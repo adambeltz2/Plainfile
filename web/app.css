@@ -990,3 +990,37 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
   .review .tabs { display: grid; grid-template-columns: 1fr 1fr; }
   .review .tabs .tab { text-align: left; }
 }
+
+/* Phone pass (2.21.2): names and folders stacked, no wrapping labels, the heat map and People table fit, bigger touch targets. */
+@media (max-width: 760px) {
+  .home-list .note-quick, .notes-home .note-quick { display: flex; flex-direction: column; align-items: flex-start; gap: 0; background: none; width: 100%; padding: 6px 4px; }
+  .notes-home .note-quick .mono { font-size: 11px; color: var(--mute); overflow-wrap: anywhere; }
+  .note-sort button { white-space: nowrap; padding: 5px 2px; font-size: 12px; }
+  .heat { max-width: 100%; }
+  .heat-wrap, .insight .card, .insight section { min-width: 0; }
+  .people-t th:nth-child(n + 5), .people-t td:nth-child(n + 5) { display: none; }
+  .calbar { flex-wrap: wrap; }
+  .j-entries { white-space: nowrap; }
+  .j-entries + .btn, .calbar .btn.small { flex: none; }
+}
+/* Touch targets: chips and small buttons are tall enough to tap on a touch screen. */
+@media (pointer: coarse), (max-width: 760px) {
+  button.chip, .btn.small, .chip.ex, .seg button, .tabs button, th button, .people-t .link, .home-links .btn { min-height: 32px; display: inline-flex; align-items: center; }
+  button.chip { padding: 0 10px; }
+  .task .title, .task .link, .res-btn { min-height: 32px; }
+}
+
+@media (max-width: 760px) {
+  .seg.note-sort { display: flex; width: 100%; }
+  .seg.note-sort button { flex: 1; }
+  .calbar h2.title { flex-basis: 100%; }
+  .heat { gap: 2px; }
+  .heat-col { grid-template-rows: repeat(7, 10px); gap: 2px; }
+  .heat i, .heat button { width: 10px; height: 10px; }
+  .foot a, .foot button { display: inline-block; padding: 7px 0; }
+  button.link { min-height: 28px; }
+}
+@media (max-width: 760px) {
+  .frame > .side .note-list, .frame > .side .side-head { width: 100%; box-sizing: border-box; }
+  .side-head .inp { flex: 1; min-width: 0; }
+}

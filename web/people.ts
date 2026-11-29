@@ -75,7 +75,7 @@ function table(p: PeopleIndex): string {
   const th = (id: string, label: string): string =>
     `<th aria-sort="${peopleState.sort === id ? (peopleState.desc ? 'descending' : 'ascending') : 'none'}"><button class="plain-btn" data-people-sort="${id}">${label}${peopleState.sort === id ? (peopleState.desc ? ' ▾' : ' ▴') : ''}</button></th>`;
   return (
-    '<div class="table-wrap"><table class="portfolio"><thead><tr>' +
+    '<div class="table-wrap"><table class="portfolio people-t"><thead><tr>' +
     th('name', 'Person') +
     th('open', 'Open') +
     th('waiting', 'Waiting') +
