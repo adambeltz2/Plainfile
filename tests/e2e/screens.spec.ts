@@ -391,7 +391,7 @@ test.describe('phone navigation', () => {
     // More holds Search, Journal, People, the weekly review, Insight, Vault health, the cheat sheet, Check for changes and the theme; Calendar is the header icon.
     await bar.getByRole('button', { name: /^More/ }).click();
     const sheet = page.locator('.more-sheet');
-    for (const n of ['Search', 'Journal', 'People', 'Weekly review', /^Vault health/, 'Cheat sheet', 'Check for changes', 'Light', 'Dark', 'Auto'])
+    for (const n of ['Journal', 'People', 'Weekly review', /^Vault health/, 'Cheat sheet', 'Check for changes', 'Light', 'Dark', 'Auto'])
       await expect(sheet.getByRole('button', { name: n })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Calendar' })).toHaveCount(0);
     await sheet.getByRole('button', { name: 'Close' }).click();

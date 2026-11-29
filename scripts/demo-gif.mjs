@@ -44,7 +44,7 @@ async function click(locator) {
 const nav = async (name) => {
   const top = page.locator('.nav').getByRole('button', { name: new RegExp(`^${name}( |$)`) });
   if (await top.count()) return click(top);
-  if (name === 'Calendar') return click(page.locator('header.bar').getByRole('button', { name: 'Calendar' }));
+  if (name === 'Calendar' || name === 'Search') return click(page.locator('header.bar').getByRole('button', { name }));
   await click(page.locator('.hdr-menu-wrap > button'));
   return click(page.locator('.hdr-menu').getByRole('menuitem', { name }));
 };

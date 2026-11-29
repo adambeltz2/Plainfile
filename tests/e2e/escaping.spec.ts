@@ -48,11 +48,7 @@ test('markup in note titles, tags, people, projects and file names is shown as t
   await page.waitForTimeout(150);
   await clean('the New menu');
   await page.keyboard.press('Escape');
-  await nav(page, 'Home').click();
-  await page
-    .getByRole('button', { name: /weekly review/i })
-    .first()
-    .click();
+  await nav(page, 'Weekly review').click();
   await page.waitForTimeout(300);
   await clean('the weekly review');
   await nav(page, 'Notes').click();

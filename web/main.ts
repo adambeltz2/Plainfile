@@ -77,6 +77,10 @@ function setTheme(next: ThemeSetting): void {
   requestRender();
 }
 
+/** A magnifying glass, drawn with currentColor. */
+const SEARCH_ICON =
+  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+
 /** A small month grid, drawn with currentColor so it follows the light and dark themes. */
 const CALENDAR_ICON =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
@@ -113,7 +117,6 @@ const NAV: { id: ScreenId; label: string }[] = [
 ];
 /** Everything else is under the ⋯ menu (and Calendar has its own icon), so the header stays at four places. */
 const NAV_MORE: { id: ScreenId; label: string }[] = [
-  { id: 'search', label: 'Search' },
   { id: 'journal', label: 'Journal' },
   { id: 'people', label: 'People' },
   { id: 'review', label: 'Weekly review' },
@@ -229,7 +232,7 @@ function tabbar(hc: number): string {
     `<button class="tab-b" data-nav="${id}" aria-current="${isCurrent(id)}">${label}${id === 'tasks' && open ? ` <span class="badge" aria-label="${open} open task${open === 1 ? '' : 's'}">${open}</span>` : ''}</button>`;
   const sheet = moreOpen
     ? '<div class="more-back" data-act="more-close"><div class="more-sheet" role="dialog" aria-label="More">' +
-      ['journal:Journal', 'search:Search', 'people:People', 'review:Weekly review', 'insight:Insight', 'health:Vault health', 'guide:Cheat sheet']
+      ['journal:Journal', 'people:People', 'review:Weekly review', 'insight:Insight', 'health:Vault health', 'guide:Cheat sheet']
         .map((x) => {
           const [id, label] = x.split(':') as [ScreenId, string];
           const n = id === 'health' ? hc : id === 'tasks' ? open : 0;
@@ -248,7 +251,7 @@ function shell(): string {
   /** Open tasks, for the small number on the Tasks tab. */
   const openTasks = state.index ? state.index.tasks().filter((t) => !t.done).length : 0;
   const focusing = state.screen === 'notes' && notes.notes.focus && !!notes.notes.path;
-  let h = `<div class="wrap${focusing ? ' focus' : ''}"><header class="bar"><h1><button class="logo" data-nav="home" aria-label="tendfile, go to Home" title="Home">${LOGO_MARK}tendfile</button></h1>`;
+  let h = `<div class="wrap${focusing ? ' focus' : ''}"><header class="bar"><h1><button class="logo" data-nav="home" aria-label="tendfile, go to Home" title="Home">${LOGO_MARK}<span class="logo-text">tendfile</span></button></h1>`;
   h += `<span class="tag-pill${state.demo ? '' : ' inv'}" title="${esc(state.name)}">${esc(state.name)}</span>`;
   h += '<nav class="nav" aria-label="Screens">';
   for (const n of NAV) {
@@ -256,6 +259,7 @@ function shell(): string {
   }
   h += '</nav><span class="grow"></span>';
   h += '<button class="btn" data-act="palette-open" title="Open a note, add a task, or run an action (Ctrl/Cmd+P)" aria-label="Go to">Go to…</button>';
+  h += `<button class="btn icon-btn" data-nav="search" aria-label="Search" title="Search notes and tasks (Ctrl/Cmd+K)" aria-current="${isCurrent('search')}">${SEARCH_ICON}</button>`;
   h += `<button class="btn icon-btn" data-nav="calendar" aria-label="Calendar" title="Calendar" aria-current="${isCurrent('calendar')}">${CALENDAR_ICON}</button>`;
   h += '<button class="btn primary" data-act="new">+ New</button>';
   const inMore = NAV_MORE.some((n) => isCurrent(n.id)) || state.screen === 'guide';
