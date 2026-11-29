@@ -426,10 +426,11 @@ function homeHtml(): string {
   const list = (ns: Note[]): string =>
     `<ul class="plain home-list">${ns.map((n) => `<li>${noteBtn(n.path, n.title, 'item note-quick', `<span class="muted mono small">${esc(dirname(n.path) || '(top level)')}</span>`)}</li>`).join('')}</ul>`;
   let h =
-    '<div class="notes-home"><h2 class="title">Notes</h2><p class="meta">Notes are plain markdown files. Press <kbd>' +
+    '<div class="notes-home"><h2 class="title">Notes</h2><p class="meta">Notes are plain markdown files. <span class="hint-wide">Press <kbd>' +
     MOD +
-    'P</kbd> to jump to any note by name, or right-click a note for its actions.</p>' +
+    'P</kbd> to jump to any note by name, or right-click a note for its actions.</span><span class="hint-phone">Tap Go to… above to jump to any note by name, or open All notes for the whole list.</span></p>' +
     '<div class="row-gap" style="margin:0 0 8px"><button class="btn primary" data-quick-note>Quick note</button><button class="btn" data-act="palette-open">Go to a note…</button></div>';
+  h += '<div class="notes-extras">';
   if (pinned.length) h += `<h3 class="grp">Pinned</h3>${list(pinned)}`;
   h +=
     `<h3 class="grp">Modified today <span>${changed.length}</span></h3>` +
@@ -445,7 +446,7 @@ function homeHtml(): string {
         .join('') +
       '</div>';
   }
-  return `${h}</div>`;
+  return `${h}</div></div>`;
 }
 
 function listHtml(): string {

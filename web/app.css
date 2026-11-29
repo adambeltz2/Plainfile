@@ -965,3 +965,12 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 .note-item.flat { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .note-where { font-size: 11px; color: var(--mute); font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
 .note-item[aria-current='true'] .note-where { color: inherit; }
+
+/* Notes on a phone: the hint fits a phone, and with the list open the list is the page (no second copy of it below). */
+.hint-phone { display: none; }
+@media (max-width: 760px) {
+  .hint-wide { display: none; }
+  .hint-phone { display: inline; }
+  .frame:has(> .side.open) .notes-extras { display: none; }
+  .frame > .side.open .note-list { max-height: none; overflow: visible; }
+}
