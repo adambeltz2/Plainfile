@@ -1038,3 +1038,8 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 .icon-btn[aria-current="true"] { background: var(--fg); color: var(--bg); }
 .nav-menu .menu-sep { height: 1px; background: var(--line); margin: 4px 2px; }
 .nav-menu .menu-theme { padding: 6px 8px 4px; }
+
+/* The landing screen's statement of what tendfile is */
+.landing .landing-tag { font-size: 20px; letter-spacing: -0.01em; }
+.landing .ethos { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.landing .ethos li { border-left: 3px solid var(--fg); padding: 2px 0 2px 12px; }

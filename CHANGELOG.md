@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.24.1] - 2026-11-30
+
+### Added
+- **The first screen says what tendfile is for.** Before asking for a folder or a service, it now says "Tend to what matters. A personal productivity environment built on files you own." with three lines: your files stay yours, one calm place, and private by design.
+- **Product documents.** `docs/PRODUCT.md` (purpose, audience, promises, non-goals and the feature test), `docs/INFORMATION-ARCHITECTURE.md` (the four objects, the screens and their jobs) and `docs/ROADMAP.md` (done, next, later and deferred), linked from the README.
+
 ## [2.24.0] - 2026-11-30
 
 ### Changed

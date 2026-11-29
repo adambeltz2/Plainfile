@@ -84,6 +84,9 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 ## Documentation
 
 - [Getting started](docs/GETTING-STARTED.md): what's what, and your first five minutes.
+- [Product](docs/PRODUCT.md): what tendfile is for, who it is for, and what it will not become.
+- [Information architecture](docs/INFORMATION-ARCHITECTURE.md): the four objects, the screens, and what each is for.
+- [Roadmap](docs/ROADMAP.md): what is done, what is next, and what is deferred.
 - [Features](docs/FEATURES.md): everything it does, by area.
 - [Task formats](docs/TASK-FORMATS.md): the task syntaxes it reads and writes.
 - [Principles and interface design](docs/DESIGN.md): what the app will not do and why.
