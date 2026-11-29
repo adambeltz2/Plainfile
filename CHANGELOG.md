@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.20.2] - 2026-11-29
+
+### Changed
+- **"Open another folder…" is gone from the ⋯ menu and the phone's More sheet.** **Change folder or service…** does the same job and more: the first screen has Open a folder, Dropbox, OneDrive and the sample vault.
+
 ## [2.20.1] - 2026-11-29
 
 ### Changed
