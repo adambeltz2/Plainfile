@@ -5,7 +5,7 @@ import { fieldOf, listOf } from './fields';
 import { toHubTask, type HubTask } from './hub';
 import type { TaskItem, VaultIndex } from './index';
 import type { Note } from './parse';
-import { addDays } from './query';
+import { addDays, notStarted } from './query';
 import type { VaultStorage } from './storage';
 import { StaleError, setTaskDone, type ChangeResult } from './writeback';
 
@@ -69,7 +69,7 @@ export function waitingOn(index: VaultIndex, today: string): { task: HubTask; da
 /** Open tasks whose date has passed, longest overdue first. */
 export function slipped(index: VaultIndex, today: string): HubTask[] {
   return allTasks(index)
-    .filter((t) => t.status !== 'done' && t.due && t.due < today)
+    .filter((t) => t.status !== 'done' && t.due && t.due < today && !notStarted(t.item, today))
     .sort((a, b) => (a.due ?? '').localeCompare(b.due ?? '') || a.item.title.localeCompare(b.item.title));
 }
 

@@ -10,6 +10,8 @@ export interface QuickLine {
   /** Just the words: no `@people`, `#tags`, `due:` or `+Project`. This is a task note's title. */
   title: string;
   due?: string;
+  /** `start:word`: the day it becomes relevant, written as an ISO date. */
+  start?: string;
   /** It repeats: `1w`, `+3d` (from `rec:1w`, or words like `every monday` at the end). Kept in `text` as `rec:1w`. */
   rec?: string;
   /** A leading `(A)`: the priority letter. It stays in `text` and is left out of `title`. */
@@ -19,6 +21,8 @@ export interface QuickLine {
   tags: string[];
   /** A `due:` word that could not be understood, so the app can say so instead of guessing. */
   badDue?: string;
+  /** The same for a `start:` word. */
+  badStart?: string;
 }
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -109,6 +113,18 @@ export function parseQuickLine(line: string, today: string): QuickLine {
         kept.push(`due:${iso}`);
       } else {
         out.badDue = due[1] || '(nothing)';
+        kept.push(tok);
+      }
+      continue;
+    }
+    const start = /^start:(.*)$/i.exec(tok);
+    if (start) {
+      const iso = parseDueWord(start[1] ?? '', today);
+      if (iso) {
+        out.start = iso;
+        kept.push(`start:${iso}`);
+      } else {
+        out.badStart = start[1] || '(nothing)';
         kept.push(tok);
       }
       continue;

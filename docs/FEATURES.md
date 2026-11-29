@@ -29,6 +29,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
   you are waiting on, the week ahead, project progress) and a four-step review that files, reschedules and plans
   with small guarded edits to your own notes.
 - **Priority:** `(A)`, `(B)`, `(C)` straight after the checkbox (or `priority: A` in a task note, or an Obsidian Tasks emoji) shows as a badge and sorts first. Start a quick add with `(A)`, press 1, 2, 3 or 0 on a selected task on Tasks, or filter and bulk-set it in a project. Each change edits one letter in the file.
+- **Start date:** `start:2026-11-25` (also todo.txt `t:`, Obsidian Tasks `🛫`, Dataview `[start:: ]`, and `start:` in a task note) keeps a task out of Overdue, Today and the weekly review until that day. Its row says "starts Dec 1", and it waits in a collapsed **Starts later** group by date. Quick add takes `start:mon`.
 - **Status on a checkbox line:** `status:doing` or `status:waiting` on an inline task, like `due:`. It shows as a chip and in status groups, bulk Set status sets it, and ticking the box (done) removes it.
 - **When a task was finished:** ticking records `done:2026-11-23` on the line (`completed:` in a task note) and reopening removes it; Insight and Done per week use it instead of an estimate.
 - **Repeating tasks:** `rec:1w` (or `rec:+3d` from the day finished) on a checkbox line, or `repeat: weekly` in a task note. Finishing one makes the next, shown in the readout and undone by unticking. Quick add reads `every monday`, `every 2 weeks`, `daily`. Obsidian's 🔁 is read.

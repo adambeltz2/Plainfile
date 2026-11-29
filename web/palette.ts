@@ -85,6 +85,7 @@ function addTaskItem(raw: string): PaletteItem {
   const bits = [p.project ? `in ${p.project}` : 'in Inbox'];
   if (p.priority) bits.push(`priority ${p.priority}`);
   if (p.due) bits.push(`due ${fmtDate(p.due)}`);
+  if (p.start) bits.push(`starts ${fmtDate(p.start)}`);
   if (p.rec) bits.push('repeats');
   for (const w of p.people) bits.push(`@${w}`);
   for (const g of p.tags) bits.push(`#${g}`);

@@ -13,6 +13,8 @@ export interface TaskItem {
   title: string;
   done: boolean;
   due?: string;
+  /** Not relevant before this day, if it says so. */
+  start?: string;
   /** When the task was added, if it says so. */
   created?: string;
   /** A to Z, A first. */
@@ -96,7 +98,7 @@ export interface IndexCache {
 }
 
 /** Bump when parsing changes in a way that makes saved notes wrong, so every cache is dropped. */
-export const PARSER_VERSION = 9; // 9: a checkbox line with no text is not a task; 8: a digits-only title is a title; 7: open tasks tagged #followup are follow-ups too; 6: tasks carry a repeat rule; 5: tasks carry a completion date; 4: inline tasks carry status:doing/waiting; 3: tasks carry a priority; 2: inline tasks carry nested-checkbox counts
+export const PARSER_VERSION = 10; // 10: tasks carry a start date; 9: a checkbox line with no text is not a task; 8: a digits-only title is a title; 7: open tasks tagged #followup are follow-ups too; 6: tasks carry a repeat rule; 5: tasks carry a completion date; 4: inline tasks carry status:doing/waiting; 3: tasks carry a priority; 2: inline tasks carry nested-checkbox counts
 
 export class VaultIndex {
   /** Increases every time the index changes, so derived results can be cached. */
@@ -356,6 +358,7 @@ export class VaultIndex {
           title: n.title,
           done: f.done,
           due: f.due,
+          start: f.start,
           created: f.created,
           priority: f.priority,
           completed: f.completed,
@@ -392,6 +395,7 @@ function inlineItem(n: Note, t: InlineTask): TaskItem {
     title: t.title,
     done: t.state === 'x',
     due: t.due,
+    start: t.start,
     created: t.created,
     priority: t.priority,
     status: t.status,

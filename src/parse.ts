@@ -29,6 +29,8 @@ export interface InlineTask {
   raw: string;
   title: string;
   due?: string;
+  /** It is not relevant before this day: `start:2026-11-25`, todo.txt's `t:`, or Obsidian Tasks' 🛫. */
+  start?: string;
   /** When the task was added, from `created:2026-11-21` (or Obsidian Tasks' ➕ date). */
   created?: string;
   /** `status:doing` or `status:waiting` on the line. */
@@ -50,6 +52,8 @@ export interface FileTask {
   status: string;
   done: boolean;
   due?: string;
+  /** `start: 2026-11-25` in the frontmatter. */
+  start?: string;
   created?: string;
   /** `completed: 2026-11-23` in the frontmatter. */
   completed?: string;
@@ -99,6 +103,14 @@ const COMPLETED_PATTERNS = [
   new RegExp(String.raw`\bdone:\s?(${DATE})`, 'i'),
   new RegExp(String.raw`✅\s*(${DATE})`),
   new RegExp(String.raw`\[completion::\s*(${DATE})\]`, 'i'),
+];
+
+/** When a task becomes relevant: `start:2026-11-25` (what tendfile writes), todo.txt's threshold `t:`, Obsidian Tasks' 🛫 date, or Dataview's [start:: date]. */
+const START_PATTERNS = [
+  new RegExp(String.raw`\bstart:\s?(${DATE})`, 'i'),
+  new RegExp(String.raw`(?:^|\s)t:(${DATE})`),
+  new RegExp(String.raw`🛫\s*(${DATE})`),
+  new RegExp(String.raw`\[start::\s*(${DATE})\]`, 'i'),
 ];
 
 const CREATED_PATTERNS = [
@@ -164,13 +176,21 @@ function toIsoDate(v: unknown): string | undefined {
 
 function cleanTitle(text: string): string {
   let t = stripRecurrence(stripPriority(text)).replace(new RegExp(INLINE_STATUS_RE.source, 'gi'), '$1');
-  for (const p of [...DUE_PATTERNS, ...CREATED_PATTERNS, ...COMPLETED_PATTERNS]) t = t.replace(new RegExp(p.source, p.flags + 'g'), ' ');
+  for (const p of [...DUE_PATTERNS, ...START_PATTERNS, ...CREATED_PATTERNS, ...COMPLETED_PATTERNS]) t = t.replace(new RegExp(p.source, p.flags + 'g'), ' ');
   t = t.replace(WHO, '$1').replace(TAG, '$1');
   return t.replace(/\s+/g, ' ').trim();
 }
 
 export function extractCompleted(text: string): string | undefined {
   for (const p of COMPLETED_PATTERNS) {
+    const m = p.exec(text);
+    if (m) return m[1];
+  }
+  return undefined;
+}
+
+export function extractStart(text: string): string | undefined {
+  for (const p of START_PATTERNS) {
     const m = p.exec(text);
     if (m) return m[1];
   }
@@ -279,6 +299,7 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
         raw: line,
         title: cleanTitle(rest),
         due: extractDue(rest),
+        start: extractStart(rest),
         created: extractCreated(rest),
         priority: extractPriority(rest),
         status: extractInlineStatus(rest),
@@ -319,6 +340,7 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
         status,
         done: DONE_STATUSES.has(status),
         due: toIsoDate(fm.due),
+        start: toIsoDate(fm.start),
         created: toIsoDate(fm.created),
         priority: normalizePriority(fm.priority),
         completed: toIsoDate(fm.completed),

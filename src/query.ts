@@ -3,6 +3,11 @@ import { localDateOf, localToday } from './dates';
 import type { Note } from './parse';
 import { byPriority } from './priority';
 
+/** A task with a start date that has not come yet: it is not due for attention, so Overdue, Today and the weekly review leave it out. */
+export function notStarted(t: { start?: string }, today: string): boolean {
+  return !!t.start && t.start > today;
+}
+
 export function addDays(iso: string, n: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -24,7 +29,7 @@ export interface TodayView {
  * stays on screen (struck through) instead of vanishing under your cursor.
  */
 export function todayView(tasks: TaskItem[], today: string, keep?: ReadonlySet<string>): TodayView {
-  const open = tasks.filter((t) => (!t.done || keep?.has(t.id)) && t.due);
+  const open = tasks.filter((t) => (!t.done || keep?.has(t.id)) && t.due && !notStarted(t, today));
   const week = addDays(today, 7);
   return {
     overdue: open.filter((t) => t.due! < today).sort(byDue),

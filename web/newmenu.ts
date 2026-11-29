@@ -187,17 +187,20 @@ export async function click(target: HTMLElement): Promise<boolean> {
     const project = wanted && state.index ? findProject(listProjects(state.index), wanted.replace(/^\+/, '')) : undefined;
     const err = line.badDue
       ? `Could not read "due:${line.badDue}". Try due:today, due:tomorrow, due:mon or due:2026-11-30.`
-      : wanted && !project
-        ? `No project called "${wanted}".`
-        : await quickAddTask({
-            title: line.title || line.text,
-            due: m.due || line.due,
-            priority: m.priority || line.priority,
-            repeat: line.rec,
-            tags: [...new Set([...line.tags, ...words(m.tags)])],
-            people: [...new Set([...line.people, ...words(m.people)])],
-            project,
-          });
+      : line.badStart
+        ? `Could not read "start:${line.badStart}". Try start:tomorrow, start:mon or start:2026-11-30.`
+        : wanted && !project
+          ? `No project called "${wanted}".`
+          : await quickAddTask({
+              title: line.title || line.text,
+              due: m.due || line.due,
+              start: line.start,
+              priority: m.priority || line.priority,
+              repeat: line.rec,
+              tags: [...new Set([...line.tags, ...words(m.tags)])],
+              people: [...new Set([...line.people, ...words(m.people)])],
+              project,
+            });
     if (err) {
       m.busy = false;
       m.error = err;

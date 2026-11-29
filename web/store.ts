@@ -341,6 +341,7 @@ export function projectRef(p: Project): { name: string; dir: string } {
 export async function quickAddTask(input: {
   title: string;
   due?: string;
+  start?: string;
   priority?: string;
   repeat?: string;
   tags?: string[];
@@ -353,6 +354,7 @@ export async function quickAddTask(input: {
     const r = await addTaskNote(storage, index, {
       title: input.title,
       due: input.due || undefined,
+      start: input.start || undefined,
       priority: input.priority,
       repeat: input.repeat,
       created: today(),
@@ -378,6 +380,7 @@ export function planQuickLine(line: string): { parsed: QuickLine; project?: Proj
     if (!project) return { parsed, error: `No project called "${parsed.project}". Make it from + New, or leave off the +.` };
   }
   if (parsed.badDue) return { parsed, project, error: `Could not read "due:${parsed.badDue}". Try due:today, due:tomorrow, due:mon or due:2026-11-30.` };
+  if (parsed.badStart) return { parsed, project, error: `Could not read "start:${parsed.badStart}". Try start:tomorrow, start:mon or start:2026-11-30.` };
   return { parsed, project };
 }
 
@@ -390,6 +393,7 @@ export async function quickAddLine(line: string): Promise<string | null> {
   return quickAddTask({
     title: parsed.title || parsed.text,
     due: parsed.due,
+    start: parsed.start,
     priority: parsed.priority,
     repeat: parsed.rec,
     tags: parsed.tags,

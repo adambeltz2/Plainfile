@@ -49,6 +49,25 @@ test.describe('the Tasks screen: filters panel, View menu, short rows', () => {
     await expect(page.locator('.hub-viewmenu > summary')).toContainText('Detailed rows');
   });
 
+  test('a task whose start date is still ahead is not overdue or for today, says when it starts, and is still in All', async ({ page }) => {
+    await openVault(page, {
+      'tasks/Waiting to start.md': `---\ntitle: Waiting to start\nstatus: todo\ndue: ${localDate(-3)}\nstart: ${localDate(4)}\n---\n`,
+      'tasks/Late one.md': `---\ntitle: Late one\nstatus: todo\ndue: ${localDate(-3)}\n---\n`,
+    });
+    await nav(page, 'Tasks').click(); // opens on Today
+    await expect(page.locator('li.task', { hasText: 'Late one' })).toBeVisible();
+    await expect(page.locator('li.task', { hasText: 'Waiting to start' })).toHaveCount(0);
+    await showView(page, 'All');
+    // It waits in its own group, collapsed until opened.
+    const group = page.locator('button.grp', { hasText: 'Starts later' });
+    await expect(group).toBeVisible();
+    await group.click();
+    const row = page.locator('li.task', { hasText: 'Waiting to start' });
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('starts');
+    await expect(row.locator('.age')).toHaveCount(0);
+  });
+
   test('a click outside the View menu closes it, so it never covers the list', async ({ page }) => {
     await openVault(page, FILES);
     await nav(page, 'Tasks').click();

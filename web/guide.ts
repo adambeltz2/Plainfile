@@ -33,6 +33,7 @@ See #launch and #area/home     # tags can sit in the text too`,
 start with (A) for a priority: (A) Call Dana +site
 repeat at the end: Team sync every week  ·  Standup every monday
 plus: due:today  due:tomorrow  due:mon  due:next-week  due:+3d  due:2026-11-23
+     start:mon  (hidden from Today and Overdue until then)
 
 or dates in plain words at the end of the line:
 Call Dana tomorrow  ·  Send report next fri  ·  Renew in 3 days  ·  Pay rent end of month`,
