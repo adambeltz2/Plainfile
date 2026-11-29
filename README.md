@@ -1,6 +1,6 @@
 # tendfile
 
-**tend your notes.** Formerly Plainfile; successor to Notebook. (The `.plainfile/` folder inside a vault, and the live address, keep their old names for now so nothing you have breaks.)
+**tend your notes.** Formerly Plainfile; successor to Notebook. (The hidden `.plainfile/` folder inside a vault keeps its earlier name for now, so the history, trash and templates you already have keep working.)
 
 <a href="https://www.buymeacoffee.com/adambeltz" target="_blank" rel="noopener noreferrer"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy me a coffee" height="36" /></a>
 
@@ -98,10 +98,10 @@ npm run build && npm run serve   # then open http://127.0.0.1:4173
 npm test                         # unit tests
 npm run test:e2e                 # browser tests, including a real folder
 npm run screenshots              # regenerate docs/screenshots (needs the server running)
-npm run plainfile -- today --vault sample-vault --today 2026-11-21
-npm run plainfile -- check --vault sample-vault
-npm run plainfile -- check --json --strict --vault sample-vault   # for CI: JSON report, exit 1 if a link is broken
-npm run plainfile -- search "is:open tag:launch" --vault sample-vault
+npm run tendfile -- today --vault sample-vault --today 2026-11-21
+npm run tendfile -- check --vault sample-vault
+npm run tendfile -- check --json --strict --vault sample-vault   # for CI: JSON report, exit 1 if a link is broken
+npm run tendfile -- search "is:open tag:launch" --vault sample-vault
 ```
 
 Commands: `today`, `tasks`, `search`, `backlinks`, `check`, `scan`, `done`, `undo`.

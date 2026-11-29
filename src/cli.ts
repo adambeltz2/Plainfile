@@ -6,7 +6,7 @@ import { NodeStorage } from './node-storage';
 import { search, todayView } from './query';
 import { setTaskDone } from './writeback';
 
-const USAGE = `plainfile <command> [--vault <folder>] [--today YYYY-MM-DD]
+const USAGE = `tendfile <command> [--vault <folder>] [--today YYYY-MM-DD]
 
   today            Overdue, due today, and due this week
   tasks            Every open task
