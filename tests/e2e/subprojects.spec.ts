@@ -53,6 +53,31 @@ test.describe('sub-projects', () => {
     await expect(page.locator('.pcard')).toHaveCount(2);
     await expect(page.locator('.pcard').first().locator('.chips')).toContainText('2 open tasks');
     await expect(page.locator('.pcard').nth(1).locator('.pnum')).toHaveText('↳');
+    // The two kinds say what they are.
+    await expect(page.locator('.pcard').first().locator('.chips')).toContainText('1 sub-project');
+    await expect(page.locator('.pcard').nth(1).locator('.chips')).toContainText('Sub-project of Site');
+  });
+
+  test('Home lists a project and, indented under it, its sub-projects', async ({ page }) => {
+    await openVault(
+      page,
+      {
+        'projects/alpha/index.md': proj('Alpha'),
+        'projects/alpha/media/index.md': proj('Media'),
+        'projects/zed/index.md': proj('Zed'),
+      },
+      true,
+      'home',
+    );
+    const rows = page.locator('.home-proj');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toContainText('Alpha');
+    await expect(rows.nth(0)).not.toHaveClass(/sub/);
+    await expect(rows.nth(1)).toContainText('↳ Media');
+    await expect(rows.nth(1)).toHaveClass(/sub/);
+    await expect(rows.nth(2)).toContainText('Zed');
+    await rows.nth(1).click();
+    await expect(page.locator('.hubwrap h2.title')).toHaveText('Media');
   });
 
   test('+ New > Project can sit inside an existing project: pick the parent and the sub-project is filed in its folder', async ({ page }) => {
