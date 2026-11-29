@@ -78,7 +78,8 @@ test('the header has one ⋯ folder menu instead of two buttons, and More says w
   const menu = page.getByRole('button', { name: 'Folder actions' });
   await menu.click();
   await expect(page.getByRole('menuitem', { name: /Check for changes/ })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: /Open another folder/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Change folder or service/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Open another folder/ })).toHaveCount(0); // one way out, not two
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menuitem', { name: /Check for changes/ })).toHaveCount(0);
   await menu.click();

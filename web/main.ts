@@ -117,7 +117,7 @@ const NAV_MORE: { id: ScreenId; label: string }[] = [
 ];
 /** Whether the header's More menu is open. */
 let navMoreOpen = false;
-/** The header's folder menu (Check for changes, Open another folder) is open. */
+/** The header's folder menu (Check for changes, Change folder or service) is open. */
 let hdrMenuOpen = false;
 
 async function go(screen: ScreenId, view?: QuickView): Promise<void> {
@@ -236,7 +236,6 @@ function tabbar(hc: number): string {
         .join('') +
       '<button class="btn" data-act="rescan" data-more-item>Check for changes</button>' +
       '<button class="btn" data-act="switch-vault" data-more-item>Change folder or service…</button>' +
-      (fsaSupported() ? '<button class="btn" data-act="open" data-more-item>Open another folder…</button>' : '') +
       `${themeControl()}<button class="btn" data-act="more-close">Close</button></div></div>`
     : '';
   return `<nav class="tabbar" aria-label="Main">${tab('home', 'Home')}${tab('tasks', 'Tasks')}${tab('projects', 'Projects')}${tab('notes', 'Notes')}<button class="tab-b" data-act="more-toggle" aria-expanded="${moreOpen}">More${hc ? ' •' : ''}</button></nav>${sheet}`;
@@ -268,7 +267,6 @@ function shell(): string {
     (hdrMenuOpen
       ? '<div class="nav-menu hdr-menu" role="menu"><button role="menuitem" data-act="rescan"><span>Check for changes</span><span class="muted small">read the folder again</span></button>' +
         '<button role="menuitem" data-act="switch-vault"><span>Change folder or service…</span><span class="muted small">back to the first screen</span></button>' +
-        (fsaSupported() ? '<button role="menuitem" data-act="open"><span>Open another folder…</span></button>' : '') +
         '</div>'
       : '') +
     '</span>' +
