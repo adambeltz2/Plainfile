@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.21.7] - 2026-11-29
+
+### Fixed
+- **Closing or leaving the tab right after typing no longer loses the last words.** Notes autosave a moment after you stop typing, and a tab closed inside that moment could drop what you had just typed. The note is now saved the instant the page is hidden or closed.
+
 ## [2.21.6] - 2026-11-29
 
 ### Removed

@@ -715,6 +715,14 @@ window.addEventListener('focus', () => {
   })();
 });
 
+// Autosave waits a moment after typing stops. Closing or switching away from the tab inside that moment must not lose the last keystrokes,
+// so save as soon as the page is hidden (`pagehide` covers browsers that skip `visibilitychange` when a tab is closed).
+const saveWhenHidden = (): void => {
+  if (document.visibilityState === 'hidden') void notes.flush();
+};
+document.addEventListener('visibilitychange', saveWhenHidden);
+window.addEventListener('pagehide', () => void notes.flush());
+
 window.addEventListener('beforeunload', (e) => {
   if (notes.isDirty()) {
     e.preventDefault();
