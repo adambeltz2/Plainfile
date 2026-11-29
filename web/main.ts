@@ -1,4 +1,4 @@
-import { fsaSupported } from '../src/fsa-storage';
+import { fsaSupported, FsaStorage } from '../src/fsa-storage';
 import * as calendarScreen from './calendar';
 import * as journalScreen from './journal';
 import * as cloudUi from './cloud';
@@ -33,7 +33,7 @@ import {
   loadContext,
   loading,
   paintProgress,
-  loadFolder,
+  loadVault,
   onVaultChange,
   openFolder,
   lastService,
@@ -818,7 +818,8 @@ app.addEventListener('contextmenu', (e) => {
 });
 
 window.__plainfile = {
-  openHandle: (h, name) => loadFolder(h, name),
+  // Opened by name, without a folder id: the browser tests' headless Chromium on CI crashes when an origin-private handle is stored in IndexedDB.
+  openHandle: (h, name) => loadVault(new FsaStorage(h), name ?? h.name, false),
 };
 
 installDiagnostics();
