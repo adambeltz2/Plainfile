@@ -598,6 +598,8 @@ test('the header box is "Go to": a sentence offers Add task first, and Enter mak
   await page.goto('/');
   const dir = await openVault(page, { 'people/Ken Moore.md': '---\ntitle: Ken Moore\ntype: person\n---\n', 'a.md': '# A\n' });
   await page.getByRole('button', { name: 'Go to', exact: true }).click();
+  // The box is for going somewhere, so it does not suggest typing a task.
+  await expect(page.locator('#pal-q')).toHaveAttribute('placeholder', 'Go to a note or screen');
   await page.locator('#pal-q').fill('Call Dana about logos @dana due:2026-12-01');
   const first = page.locator('.pal-item').first();
   await expect(first).toContainText('Add task: Call Dana about logos');

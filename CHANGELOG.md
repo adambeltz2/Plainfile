@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.21.9] - 2026-11-29
+
+### Changed
+- **The Go to box no longer suggests typing a task.** Its hint read "Open a note, or type a task: Call Dana @dana due:friday", which made searching for a note feel like creating a task. It now says "Go to a note or screen". Typing a task there still works, and is listed in the cheat sheet.
+
 ## [2.21.8] - 2026-11-29
 
 ### Fixed
