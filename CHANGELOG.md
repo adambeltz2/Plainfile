@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.21.0] - 2026-11-29
+
+### Changed
+- **The weekly review says what it wants.** Each step opens with a bold line and a count ("2 tasks are overdue", "Pick a new day for each, or mark it done"), the header says "Step 2 of 4", and Next names where it goes ("Next: Waiting on"). **Slipped** is now **Overdue**.
+- **Each task is a card** with the same layout on every step: the title and "was due Wed 25 Nov", then a labelled **Move to** line (Tomorrow, Next week, or pick any date) and quiet **Done** and **No date** links, so finishing a task is no longer the loudest button. Waiting on has **Check again** and **Arrived**.
+- **Handled rows say what happened.** A task you deal with collapses to one line ("Stuff moved to Tomorrow") with **Undo**, the count goes down ("1 of 2 handled"), and when none are left the step says **All caught up**.
+
 ## [2.20.5] - 2026-11-29
 
 ### Changed
