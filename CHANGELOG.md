@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.21.4] - 2026-11-29
+
+### Changed
+- **The browser tests on GitHub retry a failing test twice.** One unrelated test once failed on a browser-storage hiccup, which blocked that version's release. A test that fails every time still fails the build; only a one-off no longer does.
+
 ## [2.21.3] - 2026-11-29
 
 ### Fixed
