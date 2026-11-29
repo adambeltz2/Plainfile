@@ -71,3 +71,37 @@ export function browserCache(vault: string): IndexCache {
     },
   };
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * Whether a saved index belongs to nobody any more: an id of a local folder that was forgotten, or a name from before
+ * folders got ids (a plain folder name). Cloud folders ("Dropbox: ...", "OneDrive: ...") are kept; they are named by service and path.
+ */
+export function isOrphanCache(namespace: string, keep: ReadonlySet<string>): boolean {
+  if (UUID.test(namespace)) return !keep.has(namespace);
+  return !/^(Dropbox|OneDrive)\b/.test(namespace) && !keep.has(namespace);
+}
+
+/** Deletes the saved indexes that `isOrphanCache` names. Best effort, and cheap: it walks keys only. */
+export async function pruneCaches(keep: ReadonlySet<string>): Promise<void> {
+  if (keep.size === 0) return; // storage for ids was unavailable, so we cannot tell what is in use
+  try {
+    const db = await open();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const s = tx.objectStore(STORE);
+      const req = s.openKeyCursor();
+      req.onsuccess = () => {
+        const c = req.result;
+        if (!c) return;
+        if (isOrphanCache(String(c.key).split('\u0000')[0] as string, keep)) s.delete(c.primaryKey);
+        c.continue();
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    /* the cache is optional */
+  }
+}

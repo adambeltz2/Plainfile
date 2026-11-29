@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.21.8] - 2026-11-29
+
+### Fixed
+- **Two folders with the same name no longer share a saved index.** The speed-up that remembers what is in a folder was filed under the folder's name, so two different folders both called "Notes" used the same drawer. Each folder you open now gets its own id, found again when you reopen it.
+- **The saved indexes no longer pile up.** A folder not opened for 90 days loses its saved index, and indexes saved under the old name-only scheme are cleared. The first open of a folder after this update re-reads its files once.
+
 ## [2.21.7] - 2026-11-29
 
 ### Fixed
