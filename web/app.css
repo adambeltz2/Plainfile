@@ -597,6 +597,7 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
   .hdr-more { display: none; }
   .wrap { padding-bottom: 76px; }
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; display: flex; background: var(--bg); border-top: 2px solid var(--fg); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  html[data-kb] .tabbar { display: none; }
   .tab-b { flex: 1; background: none; border: 0; padding: 14px 2px; color: var(--mute); font: inherit; font-size: 13px; cursor: pointer; border-top: 3px solid transparent; margin-top: -2px; }
   .tab-b[aria-current='true'] { color: var(--fg); font-weight: 700; border-top-color: var(--fg); }
   .more-back { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.5); }

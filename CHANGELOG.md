@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.20.3] - 2026-11-29
+
+### Fixed
+- **On a phone the bottom bar is back when a note is open.** Opening a note (from a task, say) hid Home, Tasks, Projects, Notes and More, so there was no quick way to another screen. The bar now stays, and steps aside only while the on-screen keyboard is up, so typing keeps its room.
+- **A checkbox with no text is not a task.** A line that is only `- [ ]` showed in Tasks as a blank row. It now waits to be a task until it has text.
+
 ## [2.20.2] - 2026-11-29
 
 ### Changed

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { nav, openVault, readFileOrEmpty } from './helpers';
+import { nav, noteItem, openVault, readFileOrEmpty } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -101,4 +101,16 @@ test('Change folder or service goes back to the first screen, on a wide screen a
   await page.getByRole('button', { name: /^More/ }).click();
   await page.getByRole('button', { name: 'Change folder or service…' }).click();
   await expect(page.getByRole('button', { name: 'Try the sample vault' })).toBeVisible();
+});
+
+test('on a phone the bottom bar stays with a note open, so the other screens are one tap away', async ({ page }) => {
+  await page.goto('/');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await openVault(page, { 'a.md': '# A\nbody\n' }, true, 'home');
+  await nav(page, 'Notes').click();
+  await (await noteItem(page, /^A$/)).click();
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await expect(page.locator('.tabbar')).toBeVisible();
+  await page.locator('.tabbar').getByRole('button', { name: 'Home' }).click();
+  await expect(page.locator('.home')).toBeVisible();
 });

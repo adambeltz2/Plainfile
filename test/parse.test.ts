@@ -123,4 +123,9 @@ describe('subtask progress', () => {
   it('reads a title made only of digits (YAML calls it a number) as the title', () => {
     expect(parse('1.md', '---\ntitle: 1234567\n---\nbody').title).toBe('1234567');
   });
+  it('a checkbox line with nothing after it is not a task, until it has text', () => {
+    const n = parse('a.md', '- [ ]\n- [ ]   \n- [x]\n- [ ] Real one\n  - [ ]\n');
+    expect(n.tasks.map((t) => t.title)).toEqual(['Real one']);
+    expect(n.tasks[0]!.sub).toBeUndefined(); // the empty nested box does not count toward progress
+  });
 });
