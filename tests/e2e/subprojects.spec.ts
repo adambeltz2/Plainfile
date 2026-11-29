@@ -54,4 +54,16 @@ test.describe('sub-projects', () => {
     await expect(page.locator('.pcard').first().locator('.chips')).toContainText('2 open tasks');
     await expect(page.locator('.pcard').nth(1).locator('.pnum')).toHaveText('↳');
   });
+
+  test('a folder with an index.md inside a project is listed as its sub-project even without type: project', async ({ page }) => {
+    await openVault(page, {
+      'projects/home-lab/index.md': proj('Home Lab'),
+      'projects/home-lab/minecraft-server/index.md': '---\ntitle: Minecraft Server\n---\n- [ ] Open the port\n',
+      'projects/home-lab/jellyfin/index.md': '# Jellyfin Media Server\n',
+    });
+    await nav(page, 'Projects').click();
+    await expect(page.locator('.pcard')).toHaveCount(3);
+    await expect(page.locator('.pcard', { hasText: 'Minecraft Server' }).locator('.pnum')).toHaveText('↳');
+    await expect(page.locator('.pcard', { hasText: 'Jellyfin Media Server' }).locator('.pnum')).toHaveText('↳');
+  });
 });

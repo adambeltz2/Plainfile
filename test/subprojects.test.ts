@@ -152,3 +152,47 @@ describe('the Sub-project template', () => {
     expect(r.content).not.toContain('sortOrder');
   });
 });
+
+describe('a folder with an index.md inside a project is a sub-project, even without project frontmatter', () => {
+  const FILES2: Record<string, string> = {
+    'projects/home-lab/index.md': '---\ntitle: Home Lab\ntype: project\nactive: true\n---\n',
+    'projects/home-lab/minecraft-server/index.md': '---\ntitle: Minecraft Server\n---\n- [ ] Open the port\n',
+    'projects/home-lab/jellyfin/index.md': '# Jellyfin Media Server\n- [ ] Add a library\n',
+    'projects/home-lab/jellyfin/notes/index.md': '# Jellyfin notes\n',
+    'projects/home-lab/loose.md': '# Loose note\n',
+    'elsewhere/thing/index.md': '# Not under a project\n- [ ] Plain task\n',
+  };
+
+  it('lists them under the project, one level deep, in order, and not an index.md elsewhere', async () => {
+    const { index } = await setup(FILES2);
+    const list = listProjects(index);
+    expect(list.map((p) => [p.title, p.parent ? 'sub' : 'top'])).toEqual([
+      ['Home Lab', 'top'],
+      ['Jellyfin Media Server', 'sub'],
+      ['Jellyfin notes', 'sub'],
+      ['Minecraft Server', 'sub'],
+    ]);
+    expect(list.find((p) => p.title === 'Jellyfin notes')?.parent).toBe('projects/home-lab/index.md');
+    expect(subProjects(index, 'projects/home-lab/index.md').map((p) => p.title)).toEqual(['Jellyfin Media Server', 'Jellyfin notes', 'Minecraft Server']);
+  });
+
+  it('counts their tasks in the parent, and only the top-level project is numbered', async () => {
+    const { index } = await setup(FILES2);
+    const list = listProjects(index);
+    expect(list.find((p) => p.title === 'Home Lab')).toMatchObject({ number: 1, openTasks: 2 });
+    expect(list.find((p) => p.title === 'Minecraft Server')).toMatchObject({ openTasks: 1, active: true });
+    expect(list.find((p) => p.title === 'Minecraft Server')?.number).toBeUndefined();
+  });
+
+  it('does not make a plain index.md a project when no project holds its folder', async () => {
+    const { index } = await setup({ 'elsewhere/thing/index.md': '# Not under a project\n' });
+    expect(listProjects(index)).toEqual([]);
+  });
+
+  it('follows an edit: a folder stops being a sub-project when its project is no longer one', async () => {
+    const { storage, index } = await setup(FILES2);
+    storage.external('projects/home-lab/index.md', '---\ntitle: Home Lab\n---\n');
+    await index.scan();
+    expect(listProjects(index)).toEqual([]);
+  });
+});

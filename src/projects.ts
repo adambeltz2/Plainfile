@@ -28,6 +28,36 @@ function isProject(n: Note): boolean {
   return fm.active !== undefined || fm.sortOrder !== undefined || n.type === 'project';
 }
 
+/**
+ * A folder with an `index.md` inside a project's folder is a sub-project, even when its index has no `type: project`
+ * (or `active:` / `sortOrder:`): the folder is the structure. Only inside an existing project; elsewhere an `index.md`
+ * is an ordinary note. Worked out once per change to the index.
+ */
+const implicitCache = new WeakMap<VaultIndex, { version: number; paths: Set<string> }>();
+function implicitSubProjects(index: VaultIndex): Set<string> {
+  const hit = implicitCache.get(index);
+  if (hit?.version === index.version) return hit.paths;
+  const projectDirs = new Set<string>();
+  for (const n of index.notes.values()) if (n.name.toLowerCase() === 'index' && isProject(n) && dirname(n.path)) projectDirs.add(dirname(n.path));
+  const paths = new Set<string>();
+  if (projectDirs.size)
+    for (const n of index.notes.values()) {
+      if (n.name.toLowerCase() !== 'index' || isProject(n)) continue;
+      for (let d = dirname(dirname(n.path)); d; d = dirname(d))
+        if (projectDirs.has(d)) {
+          paths.add(n.path);
+          break;
+        }
+    }
+  implicitCache.set(index, { version: index.version, paths });
+  return paths;
+}
+
+/** A project by its own frontmatter, or a sub-project by its folder. */
+function isProjectIn(index: VaultIndex, n: Note): boolean {
+  return isProject(n) || implicitSubProjects(index).has(n.path);
+}
+
 function isActive(n: Note): boolean {
   const a = n.frontmatter.active;
   return !(a === false || String(a).toLowerCase() === 'false');
@@ -91,7 +121,7 @@ function buildParentMap(index: VaultIndex): Map<string, string> {
   const dirs = new Map<string, Note>();
   for (const n of index.notes.values()) {
     const dir = dirname(n.path);
-    if (dir && n.name.toLowerCase() === 'index' && isProject(n)) dirs.set(dir, n);
+    if (dir && n.name.toLowerCase() === 'index' && isProjectIn(index, n)) dirs.set(dir, n);
   }
   const out = new Map<string, string>();
   for (const [dir, n] of dirs) {
@@ -140,7 +170,7 @@ function ownScopes(index: VaultIndex): Map<string, Map<string, Note>> {
   const byDir = new Map<string, string[]>();
   const byName = new Map<string, string[]>();
   for (const n of index.notes.values()) {
-    if (!isProject(n)) continue;
+    if (!isProjectIn(index, n)) continue;
     out.set(n.path, new Map([[n.path, n]]));
     if (n.name.toLowerCase() === 'index') {
       const dir = dirname(n.path);
@@ -181,7 +211,7 @@ function buildProjects(index: VaultIndex): Project[] {
   const parents = parentMap(index);
   const { full } = scopes(index);
   for (const n of index.notes.values()) {
-    if (!isProject(n)) continue;
+    if (!isProjectIn(index, n)) continue;
     const covered = full.get(n.path) ?? [n];
     const order = Number(n.frontmatter.sortOrder);
     out.push({
