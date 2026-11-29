@@ -32,27 +32,48 @@ test('clicking the tendfile name goes Home, on a wide screen and on a phone', as
 });
 
 test.describe('the header on a wide screen', () => {
-  test('shows the everyday tabs, with the rest under More', async ({ page }) => {
+  test('shows four places, a Calendar icon, and everything else under the ⋯ menu', async ({ page }) => {
     await openVault(page, { 'a.md': '# A\n' }, true, 'home');
     const nav = page.locator('.nav');
-    for (const t of ['Home', 'Tasks', 'Projects', 'Notes', 'Calendar', 'Search']) await expect(nav.getByRole('button', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Home', 'Tasks', 'Projects', 'Notes']) await expect(nav.getByRole('button', { name: t, exact: true })).toBeVisible();
+    await expect(nav.getByRole('button')).toHaveCount(4);
     await expect(nav.getByRole('button', { name: 'Today', exact: true })).toHaveCount(0); // it is the Tasks tab's first view now
-    for (const t of ['Journal', 'People', 'Insight']) await expect(nav.getByRole('button', { name: t, exact: true })).toHaveCount(0);
+    for (const t of ['Calendar', 'Search', 'Journal', 'People', 'Insight']) await expect(nav.getByRole('button', { name: t, exact: true })).toHaveCount(0);
+    await page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click(); // the icon
+    await expect(page.locator('header.bar').getByRole('button', { name: 'Calendar' })).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('.cal-grid')).toBeVisible();
   });
 
-  test('More opens a menu, goes to a screen, marks it current, and closes on Escape or an outside click', async ({ page }) => {
+  test('⋯ opens one menu with the other screens, the cheat sheet, folder actions and the theme; it goes to a screen, marks it current, and closes on Escape or an outside click', async ({
+    page,
+  }) => {
     await openVault(page, { 'a.md': '# A\n' }, true, 'home');
-    const more = page.locator('.nav-more');
+    const more = page.getByRole('button', { name: 'Menu', exact: true });
     await more.click();
-    await expect(page.locator('.nav-menu')).toBeVisible();
+    const menu = page.locator('.hdr-menu');
+    await expect(menu).toBeVisible();
+    for (const t of [
+      'Search',
+      'Journal',
+      'People',
+      'Weekly review',
+      'Insight',
+      'Vault health',
+      'Cheat sheet',
+      'Check for changes',
+      'Change folder or service',
+    ]) {
+      await expect(menu.getByRole('menuitem', { name: new RegExp(`^${t}`) })).toBeVisible();
+    }
+    await expect(menu.getByRole('group', { name: 'Color theme' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.nav-menu')).toHaveCount(0);
+    await expect(page.locator('.hdr-menu')).toHaveCount(0);
     await more.click();
     await page.locator('h1').click(); // away from the menu
-    await expect(page.locator('.nav-menu')).toHaveCount(0);
+    await expect(page.locator('.hdr-menu')).toHaveCount(0);
     await more.click();
-    await page.locator('.nav-menu').getByRole('menuitem', { name: 'Journal' }).click();
-    await expect(page.locator('.nav-menu')).toHaveCount(0);
+    await page.locator('.hdr-menu').getByRole('menuitem', { name: 'Journal' }).click();
+    await expect(page.locator('.hdr-menu')).toHaveCount(0);
     await expect(more).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('.jgrid')).toBeVisible();
   });
@@ -69,13 +90,13 @@ test('on a phone the open task count is on the Tasks tab', async ({ page }) => {
   ).toHaveText('2');
 });
 
-test('the header has one ⋯ folder menu instead of two buttons, and More says what its number is', async ({ page }) => {
+test('the header has one ⋯ menu instead of loose buttons, and it says what its number is', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/');
   await openVault(page, { 'a.md': 'See [[Nowhere]].\n' }); // a broken link, so Vault health has something to say
   await expect(page.getByRole('button', { name: 'Rescan', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Open folder', exact: true })).toHaveCount(0);
-  const menu = page.getByRole('button', { name: 'Folder actions' });
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
   await menu.click();
   await expect(page.getByRole('menuitem', { name: /Check for changes/ })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /Change folder or service/ })).toBeVisible();
@@ -85,12 +106,12 @@ test('the header has one ⋯ folder menu instead of two buttons, and More says w
   await menu.click();
   await page.locator('h1').click(); // a click elsewhere closes it too
   await expect(page.getByRole('menuitem', { name: /Check for changes/ })).toHaveCount(0);
-  await expect(page.locator('.nav-more .badge')).toHaveAttribute('title', /to look at in Vault health/);
+  await expect(page.locator('.hdr-menu-wrap > button .badge')).toHaveAttribute('title', /to look at in Vault health/);
 });
 
 test('Change folder or service goes back to the first screen, on a wide screen and from a phone, without closing anything', async ({ page }) => {
   const dir = await openVault(page, { 'a.md': '# A\n' }, true, 'home');
-  await page.getByRole('button', { name: 'Folder actions' }).click();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('menuitem', { name: /Change folder or service/ }).click();
   await expect(page.getByRole('button', { name: 'Try the sample vault' })).toBeVisible();
   await expect(page.locator('.nav')).toHaveCount(0);
@@ -113,4 +134,19 @@ test('on a phone the bottom bar stays with a note open, so the other screens are
   await expect(page.locator('.tabbar')).toBeVisible();
   await page.locator('.tabbar').getByRole('button', { name: 'Home' }).click();
   await expect(page.locator('.home')).toBeVisible();
+});
+
+test('on a phone the Calendar icon sits in the header and the More sheet no longer repeats it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await openVault(page, { 'a.md': '# A\n- [ ] task due:2026-12-01\n' }, true, 'home');
+  await expect(page.locator('header.bar').getByRole('button', { name: 'Calendar' })).toBeVisible();
+  await page.locator('.tabbar').getByRole('button', { name: /^More/ }).click();
+  await expect(page.locator('.more-sheet').getByRole('button', { name: 'Calendar' })).toHaveCount(0);
+  await expect(page.locator('.more-sheet').getByRole('button', { name: 'Weekly review' })).toBeVisible();
+  await page.locator('.more-sheet').getByRole('button', { name: 'Close' }).click();
+  await page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click();
+  await expect(page.locator('.cal-grid')).toBeVisible();
+  // The header still fits on one line at this width.
+  const box = await page.locator('header.bar').boundingBox();
+  expect(box!.height).toBeLessThan(80);
 });

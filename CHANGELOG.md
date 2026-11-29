@@ -4,7 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
-## [2.23.5] - 2026-11-29
+## [2.24.0] - 2026-11-30
+
+### Changed
+- **A simpler header: four places, a Calendar icon and one ⋯ menu.** The tabs are now Home, Tasks, Projects and Notes. Calendar is an icon beside Go to… (on a phone too). Everything else is in one **⋯** menu: Search, Journal, People, Weekly review, Insight, Vault health (with its count), the cheat sheet, Check for changes, Change folder or service, and the Light | Dark | Auto switch. The separate ? button, theme switch and More tab are gone from the header. On a phone the bottom bar keeps its More sheet, without the Calendar entry that moved to the header.
+ - 2026-11-29
 
 ### Fixed
 - **Vault health no longer says "16 things" above an empty list.** It always opened on Broken links, even when the things worth a look were somewhere else (16 orphan notes, say), so on a phone, where the list of checks is folded away, it looked empty. It now opens on the first check that has something in it, and the line at the top says where they are, for example "16 things worth a look (orphan notes: 16)".

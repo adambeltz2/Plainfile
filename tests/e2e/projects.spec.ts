@@ -598,7 +598,7 @@ test.describe('project hub', () => {
     await expect(page.locator('.fpane')).toBeHidden();
     await expect(page.locator('.hub-status-d')).not.toHaveAttribute('open', '');
     await expect(page.locator('.selbox').first()).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Folder actions' })).toBeHidden(); // behind the More tab
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeHidden(); // behind the More tab
     await openViewMenu(page);
     await page.locator('#hub-group').selectOption('person');
     await openHubTools(page);

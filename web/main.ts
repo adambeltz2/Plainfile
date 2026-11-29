@@ -77,6 +77,10 @@ function setTheme(next: ThemeSetting): void {
   requestRender();
 }
 
+/** A small month grid, drawn with currentColor so it follows the light and dark themes. */
+const CALENDAR_ICON =
+  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+
 function themeControl(): string {
   const cur = themeSetting();
   const btn = (v: ThemeSetting, label: string, title: string): string =>
@@ -106,18 +110,17 @@ const NAV: { id: ScreenId; label: string }[] = [
   { id: 'tasks', label: 'Tasks' },
   { id: 'projects', label: 'Projects' },
   { id: 'notes', label: 'Notes' },
-  { id: 'calendar', label: 'Calendar' },
-  { id: 'search', label: 'Search' },
 ];
+/** Everything else is under the ⋯ menu (and Calendar has its own icon), so the header stays at four places. */
 const NAV_MORE: { id: ScreenId; label: string }[] = [
+  { id: 'search', label: 'Search' },
   { id: 'journal', label: 'Journal' },
   { id: 'people', label: 'People' },
+  { id: 'review', label: 'Weekly review' },
   { id: 'insight', label: 'Insight' },
   { id: 'health', label: 'Vault health' },
 ];
-/** Whether the header's More menu is open. */
-let navMoreOpen = false;
-/** The header's folder menu (Check for changes, Change folder or service) is open. */
+/** The header's ⋯ menu (more screens, the cheat sheet, folder actions, the color theme) is open. */
 let hdrMenuOpen = false;
 
 async function go(screen: ScreenId, view?: QuickView): Promise<void> {
@@ -219,16 +222,7 @@ function tabbar(hc: number): string {
     `<button class="tab-b" data-nav="${id}" aria-current="${isCurrent(id)}">${label}${id === 'tasks' && open ? ` <span class="badge" aria-label="${open} open task${open === 1 ? '' : 's'}">${open}</span>` : ''}</button>`;
   const sheet = moreOpen
     ? '<div class="more-back" data-act="more-close"><div class="more-sheet" role="dialog" aria-label="More">' +
-      [
-        'journal:Journal',
-        'search:Search',
-        'calendar:Calendar',
-        'people:People',
-        'review:Weekly review',
-        'insight:Insight',
-        'health:Vault health',
-        'guide:Cheat sheet',
-      ]
+      ['journal:Journal', 'search:Search', 'people:People', 'review:Weekly review', 'insight:Insight', 'health:Vault health', 'guide:Cheat sheet']
         .map((x) => {
           const [id, label] = x.split(':') as [ScreenId, string];
           const n = id === 'health' ? hc : id === 'tasks' ? open : 0;
@@ -253,27 +247,31 @@ function shell(): string {
   for (const n of NAV) {
     h += `<button class="navbtn" data-nav="${n.id}" aria-current="${isCurrent(n.id)}">${n.label}${n.id === 'tasks' && openTasks ? ` <span class="badge" title="${openTasks} open task${openTasks === 1 ? '' : 's'}" aria-label="${openTasks} open task${openTasks === 1 ? '' : 's'}">${openTasks}</span>` : ''}</button>`;
   }
-  const inMore = NAV_MORE.some((n) => isCurrent(n.id));
-  h +=
-    `<span class="nav-more-wrap"><button class="navbtn nav-more" data-act="nav-more" aria-haspopup="menu" aria-expanded="${navMoreOpen}" aria-current="${inMore}">More${hc ? ` <span class="badge" title="${hc} thing${hc === 1 ? '' : 's'} to look at in Vault health" aria-label="${hc} thing${hc === 1 ? '' : 's'} to look at in Vault health">${hc}</span>` : ''}</button>` +
-    (navMoreOpen
-      ? `<div class="nav-menu" role="menu">${NAV_MORE.map((n) => `<button role="menuitem" data-nav="${n.id}" aria-current="${isCurrent(n.id)}">${n.label}${n.id === 'health' && hc ? ` <span class="badge">${hc}</span>` : ''}</button>`).join('')}</div>`
-      : '') +
-    '</span>';
   h += '</nav><span class="grow"></span>';
   h += '<button class="btn" data-act="palette-open" title="Open a note, add a task, or run an action (Ctrl/Cmd+P)" aria-label="Go to">Go to…</button>';
+  h += `<button class="btn icon-btn" data-nav="calendar" aria-label="Calendar" title="Calendar" aria-current="${isCurrent('calendar')}">${CALENDAR_ICON}</button>`;
   h += '<button class="btn primary" data-act="new">+ New</button>';
-  const rest =
-    `<span class="hdr-menu-wrap"><button class="btn" data-act="hdr-menu" aria-haspopup="menu" aria-expanded="${hdrMenuOpen}" aria-label="Folder actions" title="Check for changes, open another folder">⋯</button>` +
+  const inMore = NAV_MORE.some((n) => isCurrent(n.id)) || state.screen === 'guide';
+  const badge = (n: number): string =>
+    n
+      ? ` <span class="badge" title="${n} thing${n === 1 ? '' : 's'} to look at in Vault health" aria-label="${n} thing${n === 1 ? '' : 's'} to look at in Vault health">${n}</span>`
+      : '';
+  // On a phone these live in the More sheet of the bottom bar, so the header is only the name, Go to…, Calendar and + New.
+  h +=
+    `<span class="hdr-wide"><span class="hdr-menu-wrap"><button class="btn" data-act="hdr-menu" aria-haspopup="menu" aria-expanded="${hdrMenuOpen}" aria-current="${inMore}" aria-label="Menu" title="More screens, the cheat sheet, folder actions and the color theme">⋯${badge(hc)}</button>` +
     (hdrMenuOpen
-      ? '<div class="nav-menu hdr-menu" role="menu"><button role="menuitem" data-act="rescan"><span>Check for changes</span><span class="muted small">read the folder again</span></button>' +
+      ? '<div class="nav-menu hdr-menu" role="menu">' +
+        NAV_MORE.map(
+          (n) => `<button role="menuitem" data-nav="${n.id}" aria-current="${isCurrent(n.id)}">${n.label}${n.id === 'health' ? badge(hc) : ''}</button>`,
+        ).join('') +
+        '<div class="menu-sep" role="separator"></div>' +
+        `<button role="menuitem" data-nav="guide" aria-current="${state.screen === 'guide'}">Cheat sheet</button>` +
+        '<button role="menuitem" data-act="rescan"><span>Check for changes</span><span class="muted small">read the folder again</span></button>' +
         '<button role="menuitem" data-act="switch-vault"><span>Change folder or service…</span><span class="muted small">back to the first screen</span></button>' +
+        `<div class="menu-theme">${themeControl()}</div>` +
         '</div>'
       : '') +
-    '</span>' +
-    `<button class="btn" data-nav="guide" aria-label="Syntax cheat sheet" title="Syntax cheat sheet" aria-current="${state.screen === 'guide'}">?</button>${themeControl()}`;
-  // On a phone these live in the More sheet of the bottom bar, so the header is only the name, Go to… and + New.
-  h += `<span class="hdr-wide">${rest}</span></header>`;
+    '</span></span></header>';
   if (state.error) h += `<div class="notice err">${esc(state.error)}</div>`;
   if (state.index && state.index.notes.size === 0) {
     const s = state.index.summary();
@@ -473,18 +471,13 @@ app.addEventListener('click', (e) => {
       else sideOpen.add(toggle);
       return requestRender();
     }
-    // A click anywhere but the header More menu closes it, and the same for the folder menu (and after picking from it).
-    if (navMoreOpen && !target.closest('.nav-more-wrap')) {
-      navMoreOpen = false;
-      requestRender();
-    }
+    // A click anywhere but the header ⋯ menu closes it (and after picking a screen or action from it).
     if (hdrMenuOpen && (!target.closest('.hdr-menu-wrap') || target.closest('[role="menuitem"]'))) {
       hdrMenuOpen = false;
       requestRender();
     }
     const nav = target.closest<HTMLElement>('[data-nav]')?.dataset.nav as ScreenId | undefined;
     if (nav) {
-      navMoreOpen = false;
       moreOpen = false;
       sideOpen.clear();
       return void go(nav, target.closest<HTMLElement>('[data-nav]')?.dataset.view as QuickView | undefined);
@@ -505,13 +498,8 @@ app.addEventListener('click', (e) => {
         return void openSample(__SAMPLE_VAULT__);
       case 'new':
         return newmenu.openNew();
-      case 'nav-more':
-        navMoreOpen = !navMoreOpen;
-        hdrMenuOpen = false;
-        return requestRender();
       case 'hdr-menu':
         hdrMenuOpen = !hdrMenuOpen;
-        navMoreOpen = false;
         return requestRender();
       case 'more-toggle':
         moreOpen = !moreOpen;
@@ -741,8 +729,7 @@ document.addEventListener(
 
 // The header More menu closes on Escape. This is on the document because redrawing the header drops the focus.
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && (navMoreOpen || hdrMenuOpen)) {
-    navMoreOpen = false;
+  if (e.key === 'Escape' && hdrMenuOpen) {
     hdrMenuOpen = false;
     requestRender();
   }

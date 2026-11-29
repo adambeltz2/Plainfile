@@ -124,11 +124,14 @@ export async function goTo(page: Page, name: RegExp | string): Promise<void> {
   }
   const top = page.locator('.nav').getByRole('button', { name });
   if (await top.isVisible()) return top.click();
-  // On a wide screen the less-used tabs are under the header's More menu.
-  const more = page.locator('.nav .nav-more');
+  // Calendar is the icon in the header, at any width.
+  const isCalendar = typeof name === 'string' ? name === 'Calendar' : name.test('Calendar');
+  if (isCalendar) return page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click();
+  // On a wide screen everything else is under the header's ⋯ menu.
+  const more = page.locator('header.bar .hdr-menu-wrap > button');
   if (await more.isVisible()) {
     await more.click();
-    return page.locator('.nav-menu').getByRole('menuitem', { name }).click();
+    return page.locator('.hdr-menu').getByRole('menuitem', { name }).click();
   }
   if (!(await page.locator('.tabbar').count())) {
     // (Kept for a screen that has no bar.)
@@ -172,7 +175,7 @@ export async function openViewMenu(page: Page): Promise<void> {
 
 /** Read the folder again, from the header's ⋯ menu. */
 export async function rescanApp(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Folder actions' }).click();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('menuitem', { name: /Check for changes/ }).click();
 }
 
