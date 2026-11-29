@@ -9,6 +9,9 @@ test('landing offers a folder and the sample vault', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'tendfile' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open a folder' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Try the sample vault' })).toBeVisible();
+  // It says what tendfile is for before asking for a folder.
+  await expect(page.getByText('Tend to what matters.')).toBeVisible();
+  for (const t of ['Your files stay yours.', 'One calm place.', 'Private by design.']) await expect(page.locator('.landing .ethos').getByText(t)).toBeVisible();
 });
 
 test('sample vault shows Today grouped by overdue, today and this week', async ({ page }) => {

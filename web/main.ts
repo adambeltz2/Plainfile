@@ -176,7 +176,14 @@ function standalonePage(): string {
 function landing(): string {
   const supported = fsaSupported();
   let h = `<div class="theme-corner">${themeControl()}</div><main class="landing"><h1>tendfile</h1>`;
-  h += '<p>One place for the tasks and notes in a folder of plain markdown files. Your files stay yours. Nothing is uploaded.</p>';
+  h +=
+    '<p class="landing-tag"><b>Tend to what matters.</b></p>' +
+    '<p class="muted">A personal productivity environment built on files you own.</p>' +
+    '<ul class="ethos">' +
+    '<li><b>Your files stay yours.</b> Plain Markdown in a folder you choose. tendfile makes the smallest possible edit, shows you exactly what changed, and keeps a trash and history.</li>' +
+    '<li><b>One calm place.</b> Tasks, projects, notes and your journal are different views of the same files. There is nothing to set up before it is useful.</li>' +
+    '<li><b>Private by design.</b> No account, no server, nothing uploaded.</li>' +
+    '</ul>';
   if (state.busy) {
     h +=
       `<div class="notice loading" role="status" aria-live="polite"><b>Reading ${esc(loading.name)}…</b>` +
