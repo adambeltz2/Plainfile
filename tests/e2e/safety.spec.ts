@@ -27,6 +27,17 @@ test.describe('saving and undo', () => {
     expect(await readFile(page, dir, 'n.md')).toBe('Start and more');
   });
 
+  test('hiding the tab (switching away or closing it) saves the last keystrokes without waiting for the autosave pause', async ({ page }) => {
+    const dir = await openVault(page, { 'n.md': 'Start' });
+    await open(page, 'n');
+    await typeAtEnd(page, ' last words');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect.poll(() => readFileOrEmpty(page, dir, 'n.md'), { timeout: 600 }).toBe('Start last words');
+  });
+
   test('Ctrl or Cmd S saves straight away', async ({ page }) => {
     const dir = await openVault(page, { 'n.md': 'Start' });
     await open(page, 'n');
