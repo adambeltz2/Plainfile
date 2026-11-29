@@ -6,7 +6,7 @@ Choose **Connect Dropbox** on the first screen, optionally type a folder such as
 tendfile uses its own Dropbox app by default. The app key in `web/cloud.ts` is public by design: sign-in
 uses PKCE, so there is no secret.
 
-**The address matters.** Dropbox sends you back to the exact page you signed in from, so that address (for example `https://adambeltz2.github.io/Plainfile/`) must be listed under **Redirect URIs** in the Dropbox app. If the site's address ever changes (a repository rename changes it), add the new one there or sign-in will fail.
+**The address matters.** Dropbox sends you back to the exact page you signed in from, so that address (for example `https://adambeltz2.github.io/tendfile/`) must be listed under **Redirect URIs** in the Dropbox app. If the site's address ever changes (a repository rename changes it), add the new one there or sign-in will fail. The repository was renamed on 2026-11-29, so the live address is now the one above.
 
 To use your own Dropbox app instead (for a private copy, or if the shared app reaches its user limit):
 

@@ -4,7 +4,7 @@ A ten-minute tour. Back to the [README](../README.md). Nothing here is required:
 
 ## 1. Open something
 
-Open the **[live app](https://adambeltz2.github.io/Plainfile/)** and pick one:
+Open the **[live app](https://adambeltz2.github.io/tendfile/)** and pick one:
 
 - **Try the sample vault** to click around with example data. Nothing is saved anywhere.
 - **Open folder** (Chrome, Edge or Brave on a computer) to work in a folder on your disk. Pick the folder that directly holds your notes; an empty folder is fine.

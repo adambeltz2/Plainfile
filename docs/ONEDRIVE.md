@@ -13,7 +13,7 @@ The **OneDrive** card on the first screen appears once the site has a registered
 3. Fill in the form:
    - **Name:** `tendfile`
    - **Supported account types:** *Accounts in any organizational directory and personal Microsoft accounts*. (This is the choice that lets everyone sign in. Pick a narrower one only if you want a private copy.)
-   - **Redirect URI:** set the platform to **Single-page application (SPA)**, not *Web*, and enter the address that serves tendfile, for example `https://adambeltz2.github.io/Plainfile/`. It must match exactly, with the trailing slash.
+   - **Redirect URI:** set the platform to **Single-page application (SPA)**, not *Web*, and enter the address that serves tendfile, for example `https://adambeltz2.github.io/tendfile/`. It must match exactly, with the trailing slash.
 4. Choose **Register**. On the **Overview** page, copy the **Application (client) ID**. It looks like `0a1b2c3d-1234-5678-9abc-def012345678`.
 5. Open **API permissions**, choose **Add a permission**, then **Microsoft Graph**, then **Delegated permissions**, and tick `Files.ReadWrite` and `offline_access`. (`User.Read` is already there; leave it.) You do not need admin consent for these.
 6. Leave **Authentication** as it is. Do not tick the implicit-grant boxes. Do not create a client secret.
