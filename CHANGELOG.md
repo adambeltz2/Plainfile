@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.20.5] - 2026-11-29
+
+### Changed
+- **Notes on a phone.** With **All notes** open, the list now uses the whole screen instead of a small scrolling box, and the page below no longer repeats Recent, Modified today and Folders (they come back when the list is closed). The hint no longer says "Press Ctrl+P… right-click"; on a phone it says to tap Go to… or open All notes.
+
 ## [2.20.4] - 2026-11-29
 
 ### Fixed

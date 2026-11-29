@@ -684,3 +684,20 @@ test('if the site was updated while the page was open (the editor file is gone),
   expect(loads).toBeGreaterThanOrEqual(1);
   expect(await page.evaluate(() => sessionStorage.getItem('plainfile:stale-reload'))).toBe('1');
 });
+
+test('on a phone, with All notes open the list fills the screen and the page does not repeat it; the hint fits a phone', async ({ page }) => {
+  await page.goto('/');
+  await page.setViewportSize({ width: 390, height: 800 });
+  const files: Record<string, string> = {};
+  for (let i = 0; i < 40; i++) files[`n${String(i).padStart(2, '0')}.md`] = `# Note ${i}\n`;
+  await openVault(page, files, true, 'home');
+  await nav(page, 'Notes').click();
+  await page.getByRole('button', { name: 'All notes' }).first().click();
+  await expect(page.locator('.notes-extras')).toBeHidden();
+  const list = await page.locator('#note-list').boundingBox();
+  expect(list!.height).toBeGreaterThan(800); // 40 rows: taller than the old small box, so the page scrolls instead
+  await expect(page.locator('.hint-phone')).toBeVisible();
+  await expect(page.locator('.hint-wide')).toBeHidden();
+  await page.getByRole('button', { name: 'All notes' }).first().click(); // closed again: the shortcuts come back
+  await expect(page.locator('.notes-extras')).toBeVisible();
+});
