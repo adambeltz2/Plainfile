@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.23.0] - 2026-11-29
+
+### Added
+- **Make a sub-project from + New.** The New project form has a **Sits inside** list of your existing projects. Pick one and the new project is made as a sub-project, filed inside that project's folder, with the same name and goal you already typed and a preview of the path. Leave it on "Nothing" for a project of its own. Only folder projects that are not already sub-projects are listed, because sub-projects are one level deep.
+
 ## [2.22.2] - 2026-11-29
 
 ### Fixed
