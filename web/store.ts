@@ -9,8 +9,8 @@ import { findProject, parseQuickLine, type QuickLine } from '../src/quickline';
 import type { VaultStorage } from '../src/storage';
 import { loadTemplates, type Template } from '../src/templates';
 import { StaleError } from '../src/writeback';
-import { hasPermission, loadHandle, saveHandle } from './handle-store';
-import { browserCache } from './index-cache';
+import { cacheNamespace, hasPermission, loadHandle, saveHandle } from './handle-store';
+import { browserCache, pruneCaches } from './index-cache';
 
 export const SAMPLE_DAY = '2026-11-21';
 
@@ -150,7 +150,14 @@ export function cancelLoad(): void {
   loading.abort?.abort();
 }
 
-export async function loadVault(storage: VaultStorage, name: string, demo: boolean): Promise<void> {
+/** Opens a folder from the browser: its saved index is kept under the folder's own id, not its display name. */
+export async function loadFolder(h: FileSystemDirectoryHandle, name: string = h.name): Promise<void> {
+  const ns = await cacheNamespace(h);
+  void pruneCaches(ns.keep);
+  return loadVault(new FsaStorage(h), name, false, ns.id);
+}
+
+export async function loadVault(storage: VaultStorage, name: string, demo: boolean, cacheName: string = name): Promise<void> {
   const ctrl = new AbortController();
   Object.assign(loading, { name, phase: 'listing', found: 0, checked: 0, done: 0, total: 0, startedAt: Date.now(), abort: ctrl });
   state.busy = 'Reading your folder…';
@@ -158,7 +165,7 @@ export async function loadVault(storage: VaultStorage, name: string, demo: boole
   render();
   const ticker = window.setInterval(paintProgress, 1000);
   try {
-    const index = new VaultIndex(storage, demo ? undefined : browserCache(name));
+    const index = new VaultIndex(storage, demo ? undefined : browserCache(cacheName));
     const r = await index.scan({
       signal: ctrl.signal,
       onProgress: (p) => {
@@ -238,7 +245,7 @@ export async function openFolder(): Promise<void> {
     const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
     await saveHandle(handle);
     state.saved = handle;
-    await loadVault(new FsaStorage(handle), handle.name, false);
+    await loadFolder(handle);
   } catch (e) {
     if (!(e instanceof DOMException && e.name === 'AbortError')) {
       state.error = `Could not open that folder. ${errorMessage(e)}`.trim();
@@ -250,7 +257,7 @@ export async function openFolder(): Promise<void> {
 export async function reopenSaved(): Promise<void> {
   const h = state.saved;
   if (!h) return;
-  if (await hasPermission(h, true)) await loadVault(new FsaStorage(h), h.name, false);
+  if (await hasPermission(h, true)) await loadFolder(h);
   else {
     state.error = 'Permission to open that folder was not granted.';
     render();
@@ -286,7 +293,7 @@ export async function resumeSaved(): Promise<void> {
   const h = await loadHandle();
   if (!h) return;
   state.saved = h;
-  if (await hasPermission(h, false)) await loadVault(new FsaStorage(h), h.name, false);
+  if (await hasPermission(h, false)) await loadFolder(h);
   else render();
 }
 

@@ -1,4 +1,4 @@
-import { fsaSupported, FsaStorage } from '../src/fsa-storage';
+import { fsaSupported } from '../src/fsa-storage';
 import * as calendarScreen from './calendar';
 import * as journalScreen from './journal';
 import * as cloudUi from './cloud';
@@ -33,7 +33,7 @@ import {
   loadContext,
   loading,
   paintProgress,
-  loadVault,
+  loadFolder,
   onVaultChange,
   openFolder,
   lastService,
@@ -818,7 +818,7 @@ app.addEventListener('contextmenu', (e) => {
 });
 
 window.__plainfile = {
-  openHandle: (h, name) => loadVault(new FsaStorage(h), name ?? h.name, false),
+  openHandle: (h, name) => loadFolder(h, name),
 };
 
 installDiagnostics();
