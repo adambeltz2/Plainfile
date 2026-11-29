@@ -62,7 +62,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
   right-click or long-press menu in the list.
 - **Comments:** `<!-- a note to yourself -->` shows quietly in the editor and is left out of copies and exports.
 - **Copy file path:** beside a note's path (and in ⋯ More), copies its full path on your computer (you tell the app where the folder is once; browsers cannot know), its Dropbox path, or the path inside the folder.
-- **Quick note:** one click or Alt+N makes a note titled with the date and time, ready to type; tag it later.
+- **Quick note:** one click (on the Notes page, Home or **+ New**) or Alt+N makes a note titled with the date and time, ready to type; tag it later. The list on the left of the editor is only for finding notes, so it has no create button.
 - **Go to… and quick keys:** Ctrl/Cmd+P finds a note by a few letters, adds a task from a typed sentence (`Call Dana @dana due:friday`), creates a note, or runs an action
   ("move kick"). F2 renames, Ctrl/Cmd+Shift+M moves, Ctrl/Cmd+Shift+X toggles X-ray.
 - **Paste images:** paste a screenshot or drop an image into a note; it is saved in `_attachments/`, linked

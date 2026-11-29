@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.23.2] - 2026-11-29
+
+### Changed
+- **The note list on the left only finds notes.** It had a Quick note button beside the filter box, which mixed making a note into a panel for filtering. Quick note is still on the Notes page, on Home, under **+ New**, in Go to… and on Alt+N.
+
 ## [2.23.1] - 2026-11-29
 
 ### Added
