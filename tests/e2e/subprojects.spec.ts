@@ -55,6 +55,44 @@ test.describe('sub-projects', () => {
     await expect(page.locator('.pcard').nth(1).locator('.pnum')).toHaveText('↳');
   });
 
+  test('+ New > Project can sit inside an existing project: pick the parent and the sub-project is filed in its folder', async ({ page }) => {
+    const dir = await openVault(page, { 'projects/site/index.md': proj('Site'), 'projects/site/media/index.md': proj('Media'), 'plain.md': '# Plain\n' });
+    await page.getByRole('button', { name: '+ New', exact: true }).click();
+    await page
+      .locator('.modal')
+      .getByRole('button', { name: /^Project/ })
+      .click();
+    await page.locator('#tpl-title').fill('Brand kit');
+    await expect(page.locator('#tpl-path')).toHaveText('projects/brand-kit/index.md');
+    // Only a folder project that is not itself a sub-project can be a parent.
+    await expect(page.locator('#tpl-parent option')).toHaveText(['Nothing: a project of its own', 'Site']);
+    await page.locator('#tpl-parent').selectOption({ label: 'Site' });
+    await expect(page.locator('.modal h2')).toHaveText('New sub-project');
+    await expect(page.locator('#tpl-title')).toHaveValue('Brand kit'); // what you typed stays
+    await expect(page.locator('#tpl-path')).toHaveText('projects/site/brand-kit/index.md');
+    await page.getByRole('button', { name: 'Create file' }).click();
+    await expect(page.locator('.cm-content')).toBeVisible();
+    const text = await readFile(page, dir, 'projects/site/brand-kit/index.md');
+    expect(text).toContain('title: Brand kit');
+    expect(text).toContain('type: project');
+    await nav(page, 'Projects').click();
+    await expect(page.locator('.pcard', { hasText: 'Brand kit' }).locator('.pnum')).toHaveText('↳');
+  });
+
+  test('with nothing picked, + New > Project still makes a project of its own, and with no projects there is nothing to pick', async ({ page }) => {
+    const dir = await openVault(page, { 'plain.md': '# Plain\n' });
+    await page.getByRole('button', { name: '+ New', exact: true }).click();
+    await page
+      .locator('.modal')
+      .getByRole('button', { name: /^Project/ })
+      .click();
+    await expect(page.locator('#tpl-parent')).toHaveCount(0);
+    await page.locator('#tpl-title').fill('Solo');
+    await page.getByRole('button', { name: 'Create file' }).click();
+    await expect(page.locator('.cm-content')).toBeVisible();
+    expect(await readFile(page, dir, 'projects/solo/index.md')).toContain('type: project');
+  });
+
   test('a folder with an index.md inside a project is listed as its sub-project even without type: project', async ({ page }) => {
     await openVault(page, {
       'projects/home-lab/index.md': proj('Home Lab'),

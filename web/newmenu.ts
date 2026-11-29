@@ -64,6 +64,28 @@ function currentTemplate(): Template | undefined {
   return m?.step === 'template' ? state.templates.find((t) => t.name === m.name) : undefined;
 }
 
+/** The projects a new project can sit inside: folder projects that are not themselves sub-projects (sub-projects are one level deep). */
+function parentChoices(): { path: string; title: string }[] {
+  const idx = state.index;
+  if (!idx) return [];
+  return listProjects(idx)
+    .filter((p) => !p.parent && idx.notes.get(p.path)?.name.toLowerCase() === 'index' && p.path.includes('/'))
+    .map((p) => ({ path: p.path, title: p.title }));
+}
+
+/**
+ * What the form will really make. A new project with a parent chosen is made from the Sub-project template, filed in the
+ * parent's folder; the same title and goal fields fill it, so the form does not change under you.
+ */
+function effective(m: Extract<NonNullable<typeof state.modal>, { step: 'template' }>): { t: Template | undefined; extras: Record<string, string> } {
+  const base = state.templates.find((x) => x.name === m.name);
+  if (m.name === 'Project' && m.parent) {
+    const sub = state.templates.find((x) => x.name === 'Sub-project');
+    if (sub) return { t: sub, extras: { ...m.extras, projectDir: m.parent.slice(0, m.parent.lastIndexOf('/')) } };
+  }
+  return { t: base, extras: m.extras };
+}
+
 function preview(t: Template, values: Record<string, string>, extras: Record<string, string>): string {
   const r = renderTemplate(t, { ...(state.index ? templateExtras(state.index) : {}), ...extras, ...values }, today());
   const free = state.index ? freePath(state.index.files, r.path) : { path: r.path, taken: false };
@@ -122,6 +144,8 @@ export function html(): string {
   } else {
     const t = currentTemplate();
     if (!t) return '';
+    const real = effective(m);
+    const choices = t.name === 'Project' ? parentChoices() : [];
     const fields = t.prompts.length
       ? t.prompts
           .map((p) => {
@@ -131,10 +155,15 @@ export function html(): string {
           .join('')
       : '<p class="muted small">This template has nothing to fill in.</p>';
     body =
-      `<h2>New ${esc(t.name.toLowerCase())}</h2><div class="tplgrid"><div>${fields}` +
+      `<h2>New ${esc((m.parent ? 'sub-project' : t.name).toLowerCase())}</h2><div class="tplgrid"><div>${fields}` +
+      (choices.length
+        ? `<div class="fld"><label for="tpl-parent">Sits inside (optional)</label><select id="tpl-parent" class="inp"><option value="">Nothing: a project of its own</option>${choices
+            .map((c) => `<option value="${esc(c.path)}"${m.parent === c.path ? ' selected' : ''}>${esc(c.title)}</option>`)
+            .join('')}</select><div class="muted small">Pick a project to make this a sub-project, filed inside its folder.</div></div>`
+        : '') +
       (m.error ? `<div class="notice err small">${esc(m.error)}</div>` : '') +
       `<div class="row-gap"><button class="btn primary" data-act="create-template"${m.busy ? ' disabled' : ''}>${m.busy ? 'Creating…' : 'Create file'}</button><button class="btn" data-act="modal-back"${m.busy ? ' disabled' : ''}>Back</button></div></div>` +
-      `<div><div class="grp" style="margin-top:0">Creates</div>${preview(t, m.values, m.extras)}</div></div>`;
+      `<div><div class="grp" style="margin-top:0">Creates</div>${preview(real.t ?? t, m.values, real.extras)}</div></div>`;
   }
   return `<div class="modal-back" data-backdrop><div class="modal" role="dialog" aria-modal="true" aria-label="New">${body}<button class="modal-x btn small" data-act="modal-close" aria-label="Close">Close</button></div></div>`;
 }
@@ -214,7 +243,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
     return true;
   }
   if (act === 'create-template' && m.step === 'template') {
-    const t = currentTemplate();
+    const t = effective(m).t;
     const { storage, index } = state;
     if (!t || !storage || !index || m.busy) return true;
     m.busy = true;
@@ -222,7 +251,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
     render();
     await paint();
     try {
-      const r = await createFromTemplate(storage, index, t, { ...m.extras, ...m.values }, today());
+      const r = await createFromTemplate(storage, index, t, { ...effective(m).extras, ...m.values }, today());
       state.modal = undefined;
       await openNote(r.path, r.cursor !== undefined ? { offset: r.cursor } : {});
     } catch (e) {
@@ -251,9 +280,14 @@ export function input(e: Event): boolean {
   }
   if (m.step === 'template' && t.dataset.tplField) {
     m.values[t.dataset.tplField] = t.value.replace(/[\s,]+$/, '');
-    const tpl = currentTemplate();
+    const real = effective(m);
     const box = document.querySelector('.modal .tplgrid > div:last-child');
-    if (tpl && box) box.innerHTML = `<div class="grp" style="margin-top:0">Creates</div>${preview(tpl, m.values, m.extras)}`;
+    if (real.t && box) box.innerHTML = `<div class="grp" style="margin-top:0">Creates</div>${preview(real.t, m.values, real.extras)}`;
+    return true;
+  }
+  if (m.step === 'template' && t.id === 'tpl-parent') {
+    m.parent = t.value;
+    render();
     return true;
   }
   return false;
