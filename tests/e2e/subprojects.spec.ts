@@ -93,6 +93,28 @@ test.describe('sub-projects', () => {
     expect(await readFile(page, dir, 'projects/solo/index.md')).toContain('type: project');
   });
 
+  test('Not a project takes a folder-only sub-project out of the list, writes one type: note line, and returns to the parent', async ({ page }) => {
+    const dir = await openVault(page, {
+      'projects/home-lab/index.md': proj('Home Lab'),
+      'projects/home-lab/docs/index.md': '---\ntitle: Docs\n---\nWiki home\n',
+      'projects/home-lab/proper/index.md': proj('Proper'),
+    });
+    await nav(page, 'Projects').click();
+    await expect(page.locator('.pcard')).toHaveCount(3);
+    await page.locator('.pcard', { hasText: 'Docs' }).locator('.pbtn').click();
+    // A sub-project with its own project frontmatter has nothing to opt out of.
+    await expect(page.getByRole('button', { name: 'Not a project' }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Not a project' }).first().click();
+    // The page is no longer a project, so it goes back to the project it sat in.
+    await expect(page.locator('.hubwrap h2.title')).toHaveText('Home Lab');
+    await nav(page, 'Projects').click();
+    await expect(page.locator('.pcard')).toHaveCount(2);
+    await expect(page.locator('.pcard', { hasText: 'Docs' })).toHaveCount(0);
+    expect(await readFile(page, dir, 'projects/home-lab/docs/index.md')).toBe('---\ntitle: Docs\ntype: note\n---\nWiki home\n');
+    await page.locator('.pcard', { hasText: 'Proper' }).locator('.pbtn').click();
+    await expect(page.getByRole('button', { name: 'Not a project' })).toHaveCount(0);
+  });
+
   test('a folder with an index.md inside a project is listed as its sub-project even without type: project', async ({ page }) => {
     await openVault(page, {
       'projects/home-lab/index.md': proj('Home Lab'),

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.23.1] - 2026-11-29
+
+### Added
+- **Not a project.** A folder is listed as a sub-project when it has an `index.md` inside a project, even without project frontmatter. If that is not what you meant (a docs folder, say), open its page and press **Not a project**: it adds one `type: note` line to that note, and the folder is no longer listed. You can write the same thing by hand: an `index.md` with any other `type:`, or `project: false`, is never made a sub-project. A note that is a project by its own frontmatter has no such button.
+
 ## [2.23.0] - 2026-11-29
 
 ### Added
