@@ -685,3 +685,23 @@ test('on a phone, with All notes open the list fills the screen and the page doe
   await page.getByRole('button', { name: 'All notes' }).first().click(); // closed again: the shortcuts come back
   await expect(page.locator('.notes-extras')).toBeVisible();
 });
+
+test.describe('the Quick note shortcut is named for the computer', () => {
+  test('on a Mac the labels say Option+N, and the key still works', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' }));
+    await page.goto('/');
+    await openVault(page, VAULT);
+    await page.getByRole('button', { name: '+ New' }).click();
+    await expect(page.locator('.modal').getByRole('button', { name: /^Quick note/ })).toContainText('Option+N');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Alt+n');
+    await expect(page.locator('.cm-content')).toBeVisible();
+  });
+
+  test('elsewhere the labels say Alt+N', async ({ page }) => {
+    await page.goto('/');
+    await openVault(page, VAULT);
+    await page.getByRole('button', { name: '+ New' }).click();
+    await expect(page.locator('.modal').getByRole('button', { name: /^Quick note/ })).toContainText('Alt+N');
+  });
+});

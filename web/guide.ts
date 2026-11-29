@@ -103,6 +103,7 @@ const SHORTCUTS: [string, string][] = [
     'Go to: open a note by a few letters, add a task by typing it (Call Dana @dana due:friday), make a note, or run an action. Try "move kick" to move the note whose name matches',
   ],
   ['Ctrl/Cmd + K', 'Search'],
+  ['Alt + N (Option + N on a Mac)', 'Quick note: a new note named with the date and time, ready to type'],
   ['Ctrl/Cmd + S', 'Save the open note now (it also saves by itself)'],
   ['Ctrl/Cmd + B / I', 'Bold or italic the selection (press again to take it off); with nothing selected, type between the marks'],
   ['Ctrl/Cmd + V on an image', 'Paste a screenshot into the open note: it is saved in _attachments and shown inline'],
