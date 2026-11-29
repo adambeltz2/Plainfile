@@ -25,7 +25,7 @@ test.describe('cheat sheet', () => {
   test('opens from the ? button (the footer has no second link to it), with copyable examples', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.getByRole('button', { name: 'Try the sample vault' }).click();
-    await page.getByRole('button', { name: 'Syntax cheat sheet' }).click();
+    await nav(page, 'Cheat sheet').click();
     await expect(page.getByRole('heading', { name: 'Cheat sheet' })).toBeVisible();
     await expect(page.locator('#ex-tags')).toContainText('tags: [launch, meeting]');
     await expect(page.locator('#ex-task')).toContainText('- [ ] Send logo files @dana #launch due:2026-11-23 created:2026-11-21');
@@ -39,7 +39,7 @@ test.describe('cheat sheet', () => {
 
   test('the section buttons jump to that section', async ({ page }) => {
     await page.getByRole('button', { name: 'Try the sample vault' }).click();
-    await page.getByRole('button', { name: 'Syntax cheat sheet' }).click();
+    await nav(page, 'Cheat sheet').click();
     await page.locator('.toc').getByRole('button', { name: 'Quick keys' }).click();
     await expect(page.locator('#sec-shortcuts')).toContainText('Ctrl/Cmd + Shift + M');
     await page.locator('.toc').getByRole('button', { name: 'Templates' }).click();
@@ -48,7 +48,7 @@ test.describe('cheat sheet', () => {
 
   test('shows your own tags as a cloud and the frontmatter keys your notes use', async ({ page }) => {
     await page.getByRole('button', { name: 'Try the sample vault' }).click();
-    await page.getByRole('button', { name: 'Syntax cheat sheet' }).click();
+    await nav(page, 'Cheat sheet').click();
     await expect(page.locator('.cloud-tag', { hasText: '#launch' })).toBeVisible();
     const row = page.locator('#sec-vault tr', { has: page.locator('td', { hasText: /^status$/ }) });
     await expect(row).toContainText('todo');

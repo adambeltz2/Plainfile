@@ -388,13 +388,14 @@ test.describe('phone navigation', () => {
     await views.getByRole('button', { name: /^Inbox/ }).click();
     await expect(views.getByRole('button', { name: /^Inbox/ })).toHaveAttribute('aria-pressed', 'true');
     await page.locator('.fpane .ff').getByRole('button').click();
-    // More holds Calendar, Vault health, the cheat sheet, Check for changes and the theme.
+    // More holds Search, Journal, People, the weekly review, Insight, Vault health, the cheat sheet, Check for changes and the theme; Calendar is the header icon.
     await bar.getByRole('button', { name: /^More/ }).click();
     const sheet = page.locator('.more-sheet');
-    for (const n of ['Search', 'Calendar', 'Weekly review', /^Vault health/, 'Cheat sheet', 'Check for changes', 'Light', 'Dark', 'Auto'])
+    for (const n of ['Search', 'Journal', 'People', 'Weekly review', /^Vault health/, 'Cheat sheet', 'Check for changes', 'Light', 'Dark', 'Auto'])
       await expect(sheet.getByRole('button', { name: n })).toBeVisible();
-    await sheet.getByRole('button', { name: 'Calendar' }).click();
-    await expect(page.locator('.more-sheet')).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'Calendar' })).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click();
     await expect(page.locator('.cal-bar')).toBeVisible();
     // Opening a note keeps the bar (it only steps aside while the keyboard is up).
     await bar.getByRole('button', { name: 'Notes' }).click();

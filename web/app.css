@@ -1032,3 +1032,9 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
   .people-t th, .people-t td { overflow: hidden; }
   .people-t th button { padding: 0; max-width: 100%; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* The header's Calendar icon and ⋯ menu */
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 5px 9px; }
+.icon-btn[aria-current="true"] { background: var(--fg); color: var(--bg); }
+.nav-menu .menu-sep { height: 1px; background: var(--line); margin: 4px 2px; }
+.nav-menu .menu-theme { padding: 6px 8px 4px; }

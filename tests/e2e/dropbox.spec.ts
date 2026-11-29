@@ -75,14 +75,14 @@ test('a later visit offers to open Dropbox again without signing in, and Sign ou
   await page.goto('/'); // a reload reopens the service that was open, without signing in again
   await expect(page.locator('.task', { hasText: 'Task one' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Folder actions' }).click();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('menuitem', { name: /Change folder or service/ }).click();
   await expect(page.getByRole('button', { name: 'Open Dropbox' })).toBeVisible(); // leaving is remembered: no automatic reopen
   await page.goto('/');
   await page.getByRole('button', { name: 'Open Dropbox' }).click();
   await expect(page.locator('.task', { hasText: 'Task one' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Folder actions' }).click();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('menuitem', { name: /Change folder or service/ }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Connect Dropbox' })).toBeVisible();

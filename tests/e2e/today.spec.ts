@@ -65,6 +65,7 @@ test('theme: Light, Dark and Auto work on the landing screen and in the app, and
   expect(await bg()).toBe('rgb(0, 0, 0)');
   await page.getByRole('button', { name: 'Try the sample vault' }).click();
   await nav(page, 'Today').click();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click(); // in the app the theme is in the ⋯ menu, which stays open while you pick
   await group.getByRole('button', { name: 'Light' }).click();
   expect(await attr()).toBe('light');
   expect(await bg()).toBe('rgb(255, 255, 255)');
@@ -282,8 +283,7 @@ test('Rename person previews every line that names them, rewrites the mentions a
     'ref.md': 'See [[Ken Moore]].\n',
   };
   const dir = await openVault(page, FILES);
-  await nav(page, 'More').click();
-  await page.getByRole('menuitem', { name: 'People' }).click();
+  await nav(page, 'People').click();
   await page
     .getByRole('button', { name: /Ken Moore/ })
     .first()

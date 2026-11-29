@@ -17,8 +17,9 @@ async function session(viewport, scheme, scale = 1) {
 const nav = async (page, name) => {
   const top = page.locator('.nav').getByRole('button', { name: new RegExp(`^${name}( |$)`) });
   if (await top.count()) return top.click();
-  await page.locator('.nav-more').click();
-  return page.locator('.nav-menu').getByRole('menuitem', { name }).click();
+  if (name === 'Calendar') return page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click();
+  await page.locator('.hdr-menu-wrap > button').click();
+  return page.locator('.hdr-menu').getByRole('menuitem', { name }).click();
 };
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
 
@@ -83,11 +84,10 @@ await page
   .getByRole('button', { name: /^Explore/ })
   .click();
 await shot(page, 'explore');
-await page
-  .getByRole('button', { name: 'Dark' })
-  .first()
-  .click()
-  .catch(() => undefined);
+// The theme switch is in the header's ⋯ menu; it stays open while a choice is made.
+await page.locator('.hdr-menu-wrap > button').click();
+await page.getByRole('group', { name: 'Color theme' }).getByRole('button', { name: 'Dark' }).click();
+await page.keyboard.press('Escape');
 await nav(page, 'Tasks');
 await shot(page, 'today-dark');
 await page.context().close();
