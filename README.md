@@ -7,6 +7,8 @@
 **Live app: <https://adambeltz2.github.io/tendfile/>** (open it in Chrome, Edge or Brave to use a
 local folder, or connect Dropbox in any browser, including iPhone).
 
+![A short tour of tendfile: add a task from one line, tick it, open a project and its board, edit a note, search, and the calendar](docs/demo.gif)
+
 A productivity hub over a plain folder of markdown files. Tasks, notes, tags and
 links live in ordinary `.md` files with frontmatter. The app reads them and
 gives you one place to see everything. Nothing is stored anywhere else, so the
@@ -98,6 +100,7 @@ npm run build && npm run serve   # then open http://127.0.0.1:4173
 npm test                         # unit tests
 npm run test:e2e                 # browser tests, including a real folder
 npm run screenshots              # regenerate docs/screenshots (needs the server running)
+npm run demo                     # re-record docs/demo.gif (needs the server running and ffmpeg)
 npm run tendfile -- today --vault sample-vault --today 2026-11-21
 npm run tendfile -- check --vault sample-vault
 npm run tendfile -- check --json --strict --vault sample-vault   # for CI: JSON report, exit 1 if a link is broken

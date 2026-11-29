@@ -17,6 +17,7 @@
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs",
     "screenshots": "node scripts/screenshots.mjs",
+    "demo": "node scripts/demo-gif.mjs",
     "test:e2e": "playwright test --trace off",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
