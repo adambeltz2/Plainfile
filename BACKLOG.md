@@ -63,7 +63,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - History: timed versions while typing, labelled versions, word-level diff, clear a note's history. `src/history.ts`, `web/notes.ts`.
 - Focus mode extras (typewriter scroll, dimmed paragraphs, daily word goal). Type-ahead extras (block-style frontmatter lists, a "create #newtag?" prompt, ranking by recent use). `web/notes.ts`, `web/editor.ts`, `web/suggest.ts`.
 - Conflict screen: when a file changed on disk and you have unsaved edits, show both versions side by side and keep either or merge. `web/notes.ts`.
-- Draw Mermaid diagrams in Word, PDF and copy export; click a diagram to enlarge. `src/render.ts`, `src/docx.ts`, `web/export.ts`, `web/mermaid-widget.ts`.
+- Mermaid diagrams (a fenced `mermaid` block drawn under its code, loaded lazily from a pinned, integrity-hashed CDN URL; also in Word, PDF and copy export, and click to enlarge). Built once and removed in 2.21.6 because it was never used or tested; the last version with it is 2.21.5. Bring it back only if a real need shows up. It would live in its own files (`src/diagrams.ts`, `web/mermaid.ts`, `web/mermaid-widget.ts`) with a `/mermaid` snippet.
 
 ### Files, folders and organising
 - A folder tree in the Notes list with drag-to-move; move several notes at once; "Move folder…" and rename from the Notes list (the core is `src/folder-move.ts`). `web/notes.ts`, `web/move.ts`, `src/move.ts`.
@@ -110,8 +110,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - `[DEBT]` Pasted images are never deleted with their note; Vault health lists unused attachments for cleanup. `src/health.ts`.
 
 **Security**
-- `[DEBT]` No Content Security Policy, and Dropbox and OneDrive tokens sit in `localStorage`. Add a CSP meta tag (default-src 'self'; script-src 'self' plus the pinned Mermaid CDN and a hash for the inline theme script; connect-src for the Dropbox, Microsoft and Graph hosts; img-src 'self' data: blob:) and run the browser tests against it. Needs a real sign-in check. `web/index.html`, `web/cloud.ts`, `web/cloud-onedrive.ts`.
-- `[DEBT]` Verify the Mermaid SRI hash against the live jsDelivr file. `web/mermaid.ts`.
+- `[DEBT]` No Content Security Policy, and Dropbox and OneDrive tokens sit in `localStorage`. Add a CSP meta tag (default-src 'self'; script-src 'self' plus a hash for the inline theme script; connect-src for the Dropbox, Microsoft and Graph hosts; img-src 'self' data: blob:) and run the browser tests against it. Needs a real sign-in check. `web/index.html`, `web/cloud.ts`, `web/cloud-onedrive.ts`.
 
 **Performance** (measured at 5,000 notes with the CPU slowed 4x: `node scripts/perf.mjs 5000 4 --screens`)
 - `[DEBT]` Insight is the slowest screen (about 0.7 to 1.0 s; the code in it is small, most is drawing). People is slow only with hundreds of person notes; page the list if it matters. `web/insight.ts`, `web/people.ts`.
