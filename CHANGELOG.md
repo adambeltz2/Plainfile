@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.23.3] - 2026-11-29
+
+### Changed
+- **Main projects and sub-projects look different.** On Projects a card now says "Sub-project of Home Lab", and a main project says how many sub-projects it has. Home lists each main project with its sub-projects indented under it, marked ↳, so you can open one straight from Home. The main project's open count still includes its sub-projects.
+
 ## [2.23.2] - 2026-11-29
 
 ### Changed

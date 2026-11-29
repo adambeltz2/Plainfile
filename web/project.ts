@@ -93,7 +93,7 @@ function overview(): string {
   const card = (p: (typeof all)[number]): string =>
     `<li class="pcard${p.active ? '' : ' off'}"><button class="pbtn" data-open-project="${esc(p.path)}">` +
     `<span class="pnum" aria-hidden="true">${p.parent ? '↳' : (p.number ?? '–')}</span><span class="ptitle">${esc(p.title)}</span><span class="pprev">${esc(p.preview) || '&nbsp;'}</span>` +
-    `<span class="chips"><span class="chip">${p.openTasks} open task${p.openTasks === 1 ? '' : 's'}</span>${p.followups ? `<span class="chip">${p.followups} follow-up${p.followups === 1 ? '' : 's'}</span>` : ''}${p.active ? '' : '<span class="chip quiet">inactive</span>'}</span></button>` +
+    `<span class="chips">${p.parent ? `<span class="chip quiet">Sub-project of ${esc(all.find((x) => x.path === p.parent)?.title ?? 'its project')}</span>` : all.some((x) => x.parent === p.path) ? `<span class="chip quiet">${all.filter((x) => x.parent === p.path).length} sub-project${all.filter((x) => x.parent === p.path).length === 1 ? '' : 's'}</span>` : ''}<span class="chip">${p.openTasks} open task${p.openTasks === 1 ? '' : 's'}</span>${p.followups ? `<span class="chip">${p.followups} follow-up${p.followups === 1 ? '' : 's'}</span>` : ''}${p.active ? '' : '<span class="chip quiet">inactive</span>'}</span></button>` +
     `<div class="pacts"><button class="btn small" data-open-project="${esc(p.path)}">Dashboard</button><button class="btn small" data-act="proj-task" data-path="${esc(p.path)}">+ Task</button><button class="btn small" data-act="proj-note" data-path="${esc(p.path)}">+ Note</button></div></li>`;
   const live = all.filter((p) => p.active);
   const archived = all.filter((p) => !p.active);
