@@ -9,7 +9,7 @@ afterEach(() => root && rmSync(root, { recursive: true, force: true }));
 
 const run = (...args: string[]) => spawnSync('npx', ['tsx', 'src/cli.ts', ...args, '--vault', root], { encoding: 'utf8' });
 
-describe('plainfile check', () => {
+describe('tendfile check', () => {
   it('prints JSON, and --strict fails only when something is broken', () => {
     root = mkdtempSync(join(tmpdir(), 'plainfile-cli-'));
     mkdirSync(join(root, 'n'));

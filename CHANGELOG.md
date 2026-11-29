@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.22.1] - 2026-11-29
+
+### Changed
+- **The name tendfile is used everywhere you read it.** The command line tool is now `npm run tendfile -- today` (the old `npm run plainfile` still works), its help says `tendfile`, the package is named `tendfile`, and the planning mockups in `docs/` say tendfile. The README no longer says the live address keeps its old name. The hidden `.plainfile/` folder inside a vault, and the saved settings in your browser, still use the earlier name so nothing you have is lost; renaming them is a separate migration.
+
 ## [2.22.0] - 2026-11-29
 
 ### Added
