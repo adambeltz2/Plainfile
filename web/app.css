@@ -633,9 +633,18 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 .home-proj:hover { background: var(--soft); }
 .home-proj .prog { grid-column: 1 / -1; }
 .rv-list { margin: 0; }
-.rv-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.rv-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rv-ask { font-size: 18px; font-weight: 700; margin: 4px 0 2px; }
+.rv-sub { margin: 0 0 12px; font-size: 14px; }
+.rv-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 0 0 10px; }
+.rv-cards { margin-top: 8px; }
+.rv-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
 .rv-ctl .inp { max-width: 11rem; }
+.rv-move { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 8px; }
+.rv-move b { font-size: 12px; font-weight: 600; color: var(--mute); margin-right: 2px; }
+.rv-pick .inp { padding: 5px 8px; }
+.rv-quiet { display: flex; gap: 16px; font-size: 13px; }
+.rv-done { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; color: var(--mute); font-size: 14px; }
+.rv-done b { color: var(--fg); font-weight: 600; }
 .rv-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0 0 14px; }
 .rv-day { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 .rv-day.heavy { border: 2px solid var(--fg); }
