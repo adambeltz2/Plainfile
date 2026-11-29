@@ -983,3 +983,10 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
   .frame:has(> .side.open) .notes-extras { display: none; }
   .frame > .side.open .note-list { max-height: none; overflow: visible; }
 }
+
+/* Weekly review on a phone: all four step tabs show (two by two), and a date tag never breaks across lines. */
+.rv-card .chip { white-space: nowrap; display: inline-block; }
+@media (max-width: 760px) {
+  .review .tabs { display: grid; grid-template-columns: 1fr 1fr; }
+  .review .tabs .tab { text-align: left; }
+}
