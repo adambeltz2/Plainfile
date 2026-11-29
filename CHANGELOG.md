@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.22.2] - 2026-11-29
+
+### Fixed
+- **Sub-projects that were not marked as projects now show on Projects.** A folder with an `index.md` inside a project's folder is its sub-project, even when its index has no `type: project`, `active:` or `sortOrder:`. Before, only folders marked as projects were listed, so a Home Lab project with Minecraft Server and Jellyfin folders showed none. Their tasks count in the parent, and an `index.md` outside a project is still an ordinary note.
+
 ## [2.22.1] - 2026-11-29
 
 ### Changed
