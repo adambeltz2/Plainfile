@@ -482,3 +482,49 @@ test('a broad search shows the first 100 results, then more on request, and a ne
   await page.locator('#search-q').fill('nothing');
   await expect(page.locator('#search-results .res')).toHaveCount(1);
 });
+
+test.describe('phone layout (2.21.2)', () => {
+  test('Insight, People, Notes sort, Vault health and Journal fit a 390px screen', async ({ page }) => {
+    await page.goto('/');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Try the sample vault' }).click();
+    await page.locator('.tabbar').waitFor();
+    const more = async (n: string | RegExp): Promise<void> => {
+      await page.locator('.tabbar').getByRole('button', { name: /^More/ }).click();
+      await page.locator('.more-sheet').getByRole('button', { name: n }).click();
+    };
+    await more('Insight');
+    const heat = await page
+      .locator('.heat')
+      .first()
+      .evaluate((e) => e.scrollWidth - e.clientWidth);
+    expect(heat, 'the activity grid fits its card').toBeLessThanOrEqual(0);
+    await more('People');
+    const table = await page
+      .locator('.table-wrap')
+      .first()
+      .evaluate((e) => e.scrollWidth - e.clientWidth);
+    expect(table, 'the People table fits').toBeLessThanOrEqual(0);
+    await more(/^Vault health/);
+    await expect(page.getByRole('button', { name: /What was checked/ })).toBeVisible(); // not an empty box
+    await more('Journal');
+    const title = await page.locator('.calbar h2.title').boundingBox();
+    expect(title!.height, 'the month name is on one line').toBeLessThan(40);
+    await page.locator('.tabbar').getByRole('button', { name: 'Notes' }).click();
+    await page.locator('.side-toggle').click();
+    const labels = await page.locator('.note-sort button').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().height));
+    expect(Math.max(...labels), 'no sort label wraps').toBeLessThan(40);
+    for (const b of await page.locator('button.chip, .btn.small').all())
+      if (await b.isVisible()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(31);
+  });
+});
+
+test('on a phone the Notes sort switch spans the list', async ({ page }) => {
+  await page.goto('/');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Try the sample vault' }).click();
+  await page.locator('.tabbar').getByRole('button', { name: 'Notes' }).click();
+  await page.locator('.side-toggle').click();
+  const sw = await page.locator('.note-sort').boundingBox();
+  expect(sw!.width).toBeGreaterThan(300);
+});

@@ -209,6 +209,7 @@ const SIDE_LABEL: Record<string, string> = {
   notes: 'All notes',
   search: 'Narrow by folder or tag',
   explore: 'Most connected notes',
+  health: 'What was checked',
 };
 
 /** The bottom tab bar for phones: the screens used all day, with the rest under More. */
