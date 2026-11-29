@@ -18,6 +18,8 @@ export interface Project {
   number?: number;
   /** For a sub-project, the path of the project whose folder holds it. Sub-projects are one level deep: a project deeper down belongs to the outermost one. */
   parent?: string;
+  /** A sub-project only because of its folder (its index has no project frontmatter). It can be taken out of the list with "Not a project". */
+  implicit?: boolean;
   preview: string;
   openTasks: number;
   followups: number;
@@ -26,6 +28,12 @@ export interface Project {
 function isProject(n: Note): boolean {
   const fm = n.frontmatter;
   return fm.active !== undefined || fm.sortOrder !== undefined || n.type === 'project';
+}
+
+/** An index note that says it is something else: `type:` other than project, or `project: false`. It is never made a sub-project by its folder. */
+function optedOut(n: Note): boolean {
+  const p = n.frontmatter.project;
+  return p === false || String(p).toLowerCase() === 'false' || (n.type !== undefined && n.type !== 'project');
 }
 
 /**
@@ -42,7 +50,7 @@ function implicitSubProjects(index: VaultIndex): Set<string> {
   const paths = new Set<string>();
   if (projectDirs.size)
     for (const n of index.notes.values()) {
-      if (n.name.toLowerCase() !== 'index' || isProject(n)) continue;
+      if (n.name.toLowerCase() !== 'index' || isProject(n) || optedOut(n)) continue;
       for (let d = dirname(dirname(n.path)); d; d = dirname(d))
         if (projectDirs.has(d)) {
           paths.add(n.path);
@@ -220,6 +228,7 @@ function buildProjects(index: VaultIndex): Project[] {
       active: isActive(n),
       sortOrder: n.frontmatter.sortOrder !== undefined && Number.isFinite(order) ? order : undefined,
       parent: parents.get(n.path),
+      implicit: isProject(n) ? undefined : true,
       preview: n.preview,
       openTasks: covered.reduce((c, x) => c + x.tasks.filter((t) => t.state === ' ').length + (x.fileTask && !x.fileTask.done ? 1 : 0), 0),
       followups: covered.reduce((c, x) => c + x.followups.length, 0),
@@ -374,6 +383,28 @@ export async function setProjectActive(storage: VaultStorage, index: VaultIndex,
   const text = await storage.read(path);
   let next = setFrontmatterField(text, 'active', active ? 'true' : 'false');
   next = setFrontmatterField(next, 'completed', active ? null : today);
+  if (next === text) return { path, line: 1, before: '', after: '', written: false };
+  const a = text.split('\n');
+  const b = next.split('\n');
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  await storage.write(path, next, stat.mtime);
+  await index.refreshFile(path);
+  const strip = (l: string | undefined): string => (l ?? '').replace(/\r$/, '');
+  return { path, line: i + 1, before: strip(a[i]), after: strip(b[i]), written: true };
+}
+
+/**
+ * Take a folder out of the sub-project list: it is only a sub-project because it has an `index.md` inside a project, so
+ * say the note is an ordinary note. Only the `type:` line is added or changed, and the write is guarded by the modified time.
+ */
+export async function setNotProject(storage: VaultStorage, index: VaultIndex, path: string): Promise<ChangeResult> {
+  const note = index.notes.get(path);
+  if (!note) throw new Error(`No such note: ${path}`);
+  if (isProject(note)) throw new Error('This note is marked as a project itself (type, active or sortOrder). Remove that to change it.');
+  const stat = await storage.stat(path);
+  const text = await storage.read(path);
+  const next = setFrontmatterField(text, 'type', 'note');
   if (next === text) return { path, line: 1, before: '', after: '', written: false };
   const a = text.split('\n');
   const b = next.split('\n');

@@ -32,6 +32,7 @@ import {
   openSubProjects,
   projectDashboard,
   projectNotes,
+  setNotProject,
   setProjectActive,
   subProjects,
   type Project,
@@ -551,6 +552,9 @@ export function html(path: string): string {
   const dir = !d.note ? '' : d.note.name.toLowerCase() === 'index' ? dirname(d.note.path) : '';
   const me = everything ? undefined : projectInfo(path);
   const blocked = d.note ? openSubProjects(idx, d.note.path) : [];
+  const notBtn = me?.implicit
+    ? '<button class="btn" data-hub-notproject title="This folder is only listed because it has an index.md inside a project. Marks the note as type: note.">Not a project</button>'
+    : '';
   const subBtn = dir && d.active && !me?.parent ? `<button class="btn" data-act="proj-sub" data-path="${esc(path)}">+ Sub-project</button>` : '';
   const name = !d.note ? '' : dir ? (dir.split('/').pop() as string) : d.note.name;
   const openCount = all.filter((t) => t.status !== 'done').length;
@@ -589,8 +593,8 @@ export function html(path: string): string {
     (everything
       ? '</div>'
       : `<div class="ed-actions"><button class="btn primary" data-act="proj-task" data-path="${esc(path)}">+ Task</button>` +
-        `<span class="hub-wide-actions"><button class="btn" data-act="proj-note" data-path="${esc(path)}">+ Note</button><button class="btn" data-act="proj-meeting" data-name="${esc(name)}">+ Meeting</button>${subBtn}<button class="btn" data-report-open="${esc(path)}">Report</button><button class="btn" data-report-open="${esc(path)}" data-report-kind="book" title="Every note in this project as one document">Export notes</button>${statusButton(d, blocked)}<button class="btn" data-open="${esc(path)}">Open note</button></span>` +
-        `<details class="hub-more"><summary class="btn" aria-label="More: new note, new meeting, open the project note">⋯</summary><div class="hub-more-box"><button class="btn" data-act="proj-note" data-path="${esc(path)}">+ Note</button><button class="btn" data-act="proj-meeting" data-name="${esc(name)}">+ Meeting</button>${subBtn}<button class="btn" data-report-open="${esc(path)}">Report</button><button class="btn" data-report-open="${esc(path)}" data-report-kind="book" title="Every note in this project as one document">Export notes</button>${statusButton(d, blocked)}<button class="btn" data-open="${esc(path)}">Open note</button></div></details></div></div>`) +
+        `<span class="hub-wide-actions"><button class="btn" data-act="proj-note" data-path="${esc(path)}">+ Note</button><button class="btn" data-act="proj-meeting" data-name="${esc(name)}">+ Meeting</button>${subBtn}<button class="btn" data-report-open="${esc(path)}">Report</button><button class="btn" data-report-open="${esc(path)}" data-report-kind="book" title="Every note in this project as one document">Export notes</button>${statusButton(d, blocked)}${notBtn}<button class="btn" data-open="${esc(path)}">Open note</button></span>` +
+        `<details class="hub-more"><summary class="btn" aria-label="More: new note, new meeting, open the project note">⋯</summary><div class="hub-more-box"><button class="btn" data-act="proj-note" data-path="${esc(path)}">+ Note</button><button class="btn" data-act="proj-meeting" data-name="${esc(name)}">+ Meeting</button>${subBtn}<button class="btn" data-report-open="${esc(path)}">Report</button><button class="btn" data-report-open="${esc(path)}" data-report-kind="book" title="Every note in this project as one document">Export notes</button>${statusButton(d, blocked)}${notBtn}<button class="btn" data-open="${esc(path)}">Open note</button></div></details></div></div>`) +
     (everything ? '' : projectBanner(d, openCount, all.length) + subsHtml(path, dir, d.active)) +
     (everything ? `${quickBar('hub-quick').form}${quickBar('', true).below}` : '') +
     (d.summary && !everything ? `<p class="psummary">${esc(d.summary)}</p>` : '') +
@@ -890,6 +894,24 @@ export async function click(target: HTMLElement): Promise<boolean> {
     hubState.closing = true;
     hubState.closeTo = '';
     render();
+    return true;
+  }
+  if (q('data-hub-notproject') !== undefined) {
+    const { storage, index } = state;
+    const path = hubState.project;
+    const parent = projectInfo(path)?.parent;
+    if (!storage || !index || !parent) return true;
+    try {
+      state.log = await setNotProject(storage, index, path);
+      hubState.error = '';
+      hubHooks.moved?.(parent); // the page is no longer a project, so go back to the one it sat in
+      render();
+    } catch (e) {
+      const friendly = writeFailure(e);
+      if (friendly) await rescan();
+      hubState.error = friendly ?? `Could not save that change. ${errorMessage(e)}`;
+      render();
+    }
     return true;
   }
   if (q('data-hub-reopen') !== undefined) {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hubTasks } from '../src/hub';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
-import { listProjects, openSubProjects, projectNotes, projectDashboard, setProjectActive, subProjects } from '../src/projects';
+import { listProjects, openSubProjects, projectNotes, projectDashboard, setNotProject, setProjectActive, subProjects } from '../src/projects';
 import { renderTemplate, BUILT_IN } from '../src/templates';
 
 const proj = (title: string, extra = '', body = ''): string => `---\ntitle: ${title}\ntype: project\nactive: true\n${extra}---\n${body}`;
@@ -194,5 +194,45 @@ describe('a folder with an index.md inside a project is a sub-project, even with
     storage.external('projects/home-lab/index.md', '---\ntitle: Home Lab\n---\n');
     await index.scan();
     expect(listProjects(index)).toEqual([]);
+  });
+});
+
+describe('opting a folder out of the sub-project list', () => {
+  const FILES3: Record<string, string> = {
+    'projects/home-lab/index.md': '---\ntitle: Home Lab\ntype: project\nactive: true\n---\n',
+    'projects/home-lab/docs/index.md': '---\ntitle: Docs\ntype: wiki\n---\n',
+    'projects/home-lab/notes/index.md': '---\ntitle: Notes\nproject: false\n---\n',
+    'projects/home-lab/media/index.md': '---\ntitle: Media\ntags: [a]\n---\nBody line\n',
+    'projects/home-lab/bare/index.md': '# Bare\n',
+  };
+  const titles = async (files: Record<string, string>) => {
+    const { index } = await setup(files);
+    return listProjects(index).map((p) => p.title);
+  };
+
+  it('leaves out an index that says it is something else (type: other than project, or project: false)', async () => {
+    expect(await titles(FILES3)).toEqual(['Home Lab', 'Bare', 'Media']);
+  });
+
+  it('marks only folder-only sub-projects as implicit, so only they can be taken out', async () => {
+    const { index } = await setup(FILES3);
+    const by = (t: string) => listProjects(index).find((p) => p.title === t);
+    expect(by('Home Lab')?.implicit).toBeUndefined();
+    expect(by('Media')?.implicit).toBe(true);
+  });
+
+  it('Not a project adds one type: note line and leaves every other byte alone', async () => {
+    const { storage, index } = await setup(FILES3);
+    const r = await setNotProject(storage, index, 'projects/home-lab/media/index.md');
+    expect(await storage.read('projects/home-lab/media/index.md')).toBe('---\ntitle: Media\ntags: [a]\ntype: note\n---\nBody line\n');
+    expect(r).toMatchObject({ written: true, after: 'type: note' });
+    expect(listProjects(index).map((p) => p.title)).toEqual(['Home Lab', 'Bare']);
+  });
+
+  it('works on a note with no frontmatter, and refuses a note that is a project by its own frontmatter', async () => {
+    const { storage, index } = await setup(FILES3);
+    await setNotProject(storage, index, 'projects/home-lab/bare/index.md');
+    expect(await storage.read('projects/home-lab/bare/index.md')).toBe('---\ntype: note\n---\n# Bare\n');
+    await expect(setNotProject(storage, index, 'projects/home-lab/index.md')).rejects.toThrow(/marked as a project/);
   });
 });
