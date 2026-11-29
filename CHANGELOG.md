@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.20.4] - 2026-11-29
+
+### Fixed
+- **Notes would not open after an update ("Failed to fetch dynamically imported module").** When a new release is published while a page is open, the page asks for a part of the app (the editor) that the new release has replaced, and it is gone. tendfile now notices this and reloads the page once to pick up the new version, instead of showing the error on every note. If the reload does not fix it, it says to reload.
+
 ## [2.20.3] - 2026-11-29
 
 ### Fixed

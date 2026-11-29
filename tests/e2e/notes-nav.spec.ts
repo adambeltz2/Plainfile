@@ -664,3 +664,23 @@ test('the Notes list can be one flat list: A to Z, by when it changed, or by typ
   await expect(page.locator('.note-total')).toContainText('1 note match');
   expect(await page.evaluate(() => localStorage.getItem('plainfile.notesort'))).toBe('type'); // the choice is remembered
 });
+
+test('if the site was updated while the page was open (the editor file is gone), opening a note reloads the page once instead of showing an error', async ({
+  page,
+}) => {
+  await page.goto('/');
+  // No service worker and no cache, so the missing file really is missing; and the editor file is not loaded yet.
+  await page.evaluate(async () => {
+    for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    for (const k of await caches.keys()) await caches.delete(k);
+  });
+  await page.route(/\/chunk-[^/]*\.js$/, (route) => route.fulfill({ status: 404, body: 'gone' }));
+  await openVault(page, { 'a.md': '# A\nbody\n' }, true, 'home');
+  let loads = 0;
+  page.on('load', () => loads++);
+  await nav(page, 'Notes').click();
+  await (await noteItem(page, /^A$/)).click();
+  await page.waitForTimeout(2000); // the page reloads itself
+  expect(loads).toBeGreaterThanOrEqual(1);
+  expect(await page.evaluate(() => sessionStorage.getItem('plainfile:stale-reload'))).toBe('1');
+});
