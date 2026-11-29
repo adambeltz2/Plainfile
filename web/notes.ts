@@ -756,8 +756,7 @@ export function html(): string {
     (notes.panes.details
       ? ''
       : '<button class="edge-tab edge-right only-wide" data-act="pane-details" aria-label="Expand right pane" title="Show properties, links and history">«</button>') +
-    `<aside class="side">${paneHide('list')}<div class="side-head"><input id="note-filter" class="inp" type="text" placeholder="Filter notes" aria-label="Filter notes" value="${esc(notes.filter)}">` +
-    '<button class="btn primary" data-quick-note title="Named with the date and time, ready to type (Alt+N)">Quick note</button></div>' +
+    `<aside class="side">${paneHide('list')}<div class="side-head"><input id="note-filter" class="inp" type="text" placeholder="Filter notes" aria-label="Filter notes" value="${esc(notes.filter)}"></div>` +
     `<div id="note-list" class="note-list">${listHtml()}</div><div id="note-trash">${trashHtml()}</div></aside>` +
     `<section class="main editor-main">${main}</section>` +
     `<aside class="source" id="note-side">${sideHtml()}</aside></div>`

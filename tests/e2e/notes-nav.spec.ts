@@ -188,6 +188,8 @@ test.describe('quick note', () => {
   test('one click makes a note titled with the date and time and puts the cursor in the body', async ({ page }) => {
     const dir = await openVault(page, VAULT);
     await nav(page, 'Notes').click();
+    // The list on the left is for finding notes: making one is in the page itself, + New, Go to and Alt+N.
+    await expect(page.locator('.side').getByRole('button', { name: 'Quick note' })).toHaveCount(0);
     await page.locator('.notes-home').getByRole('button', { name: 'Quick note' }).click();
     await expect(page.locator('.cm-content')).toBeVisible();
     const path = (await page.locator('.ed-head .path').textContent()) ?? '';
