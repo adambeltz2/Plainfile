@@ -4,7 +4,14 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
-## [2.28.0] - 2026-11-30
+## [2.29.0] - 2026-11-30
+
+### Added
+- **A split view for tasks.** On a wide screen, clicking a task now opens its whole file in the live editor on the right, with the list staying put. It is the same editor as Notes: it autosaves, keeps history and offers type-ahead, and a task line inside a note opens that note at its line. **Open in full ↗** goes to the Notes page at that line, and ✕ closes the editor. The exact lines, Reschedule and Move to Trash are under **Details**. When you tick a task or move its date from the list, what you have typed is saved first and the change is then brought into the editor, so the two cannot conflict, and an edit that changes a task's title, date, status or priority updates the list after it saves. On a phone nothing changes: the task opens as a sheet.
+
+### Changed
+- Clicking a task's title on the Tasks screen used to open its note; it now selects the task and opens the editor beside the list (Open in full is one click away, and the **E** key still opens the note).
+ - 2026-11-30
 
 ### Changed
 - **The Calendar shows everything, and the Journal screen is gone.** The Calendar opens on the **Agenda** (the past two weeks and the next thirty days) with journal entries (▪), notes (◇) and tasks (☐) all showing, and a switch for each kind. A task runs from its `start:` to the day it was finished, or if unfinished to its due date, or sits on its due date alone with no start. A journal is on its day, a meeting on its `date:`, and any other note on the day in its `created:` line. The day panel can start a journal for a day (today's at once, another day asks first), and the bar has **Open today's journal**. Home's journal buttons are unchanged, and **All journals** opens the Calendar. Journal is no longer in the ⋯ menu or the phone More sheet, and a journal note's **‹ Calendar** button comes back to the calendar.

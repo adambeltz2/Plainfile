@@ -10,6 +10,7 @@ import * as health from './health';
 import * as homeScreen from './home';
 import { cacheNamespace } from './handle-store';
 import * as inboxScreen from './inbox';
+import * as taskEditor from './hub';
 import * as reviewScreen from './review';
 import * as reportUi from './report';
 import * as newmenu from './newmenu';
@@ -132,6 +133,7 @@ let hdrMenuOpen = false;
 async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   await notes.flush();
   state.log = undefined; // the readout of the last change belongs to the screen it was made on
+  if (screen !== 'notes') await taskEditor.closeEditor(); // the Tasks split view's editor belongs to that screen
   // Tasks is the project hub over everything, and the place to start the day: it opens on Today. The old Today screen is that view.
   if (screen === 'today') return projectScreen.openTasks('today');
   if (screen === 'tasks') return projectScreen.openTasks(view ?? 'today');
@@ -410,7 +412,7 @@ function render(): void {
       : '';
   const selStart = 'selectionStart' in (active ?? {}) ? (active as HTMLInputElement).selectionStart : null;
   const selEnd = 'selectionEnd' in (active ?? {}) ? (active as HTMLInputElement).selectionEnd : null;
-  const editorFocus = state.screen === 'notes' && notes.hadFocus();
+  const editorFocus = (state.screen === 'notes' || taskEditor.hubState.editing) && notes.hadFocus();
 
   app.innerHTML =
     (state.index && !state.busy ? shell() : standalone && !state.busy ? standalonePage() : landing()) +
@@ -424,6 +426,7 @@ function render(): void {
   foldSidePanels();
   updateTabTitle();
   if (state.index && state.screen === 'notes') notes.afterRender(editorFocus);
+  else if (state.index) notes.mountInPane(editorFocus);
   if (focusId && !editorFocus) {
     const el = document.getElementById(focusId) as HTMLInputElement | null;
     if (el) {

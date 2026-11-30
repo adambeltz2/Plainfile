@@ -1,6 +1,6 @@
 import { fmtDate, localDateOf } from '../src/dates';
 import { save } from './export';
-import { quickHooks, taskPanelHtml } from './today';
+import { quickHooks, selectHooks, taskPanelHtml } from './today';
 import { tasksToCsv, tasksToJson } from '../src/export';
 import { describeRecurrence } from '../src/recur';
 import { applyBulk, planBulk, type BulkAction, type BulkPlan } from '../src/bulk';
@@ -39,7 +39,7 @@ import {
 import { addDays, notStarted } from '../src/query';
 import { setTaskStatus } from '../src/writeback';
 import { errorMessage, justDone, render, rescan, state, today, writeFailure } from './store';
-import { openNote } from './notes';
+import { around, flush, loadNote, notes, openNote } from './notes';
 import { logHtml, row, simpleRow } from './tasks';
 import { quickBar } from './today';
 import { boardHtml, timelineHtml } from './hub-views';
@@ -53,6 +53,10 @@ import { esc } from './util';
 type Tab = 'tasks' | 'board' | 'timeline' | 'notes' | 'activity';
 
 export const hubState = {
+  /** The split-view editor is showing a task's file. */
+  editing: false,
+  /** The Details fold under the editor (the exact lines, Reschedule, Move to Trash). */
+  detailsOpen: false,
   project: '',
   tab: 'tasks' as Tab,
   groupBy: 'due' as GroupBy,
@@ -105,6 +109,50 @@ function readDetailed(): boolean {
 
 const PAGE = 25;
 const isNarrow = (): boolean => window.matchMedia('(max-width: 760px)').matches;
+
+/**
+ * The split view: on a wide screen a selected task's whole file opens in the live editor on the right, with the list
+ * staying where it is. On a phone the task opens as a sheet instead.
+ */
+function wideEditor(): boolean {
+  return !isNarrow() && hubState.tab === 'tasks' && !hubState.selectMode && !!state.selected && !!state.index?.getTask(state.selected);
+}
+
+/** What the open file's tasks look like, so the list is only redrawn when a save changed something it shows. */
+const taskSig = (path: string): string =>
+  JSON.stringify(
+    (state.index?.tasks() ?? []).filter((t) => t.path === path).map((t) => [t.line, t.title, t.done, t.due, t.start, t.status, t.priority, t.tags, t.who]),
+  );
+let editedSig = '';
+
+/** Open the selected task's file in the editor beside the list (wide screens only). */
+export async function openTaskEditor(id: string): Promise<void> {
+  const t = state.index?.getTask(id);
+  if (!t || isNarrow() || hubState.tab !== 'tasks' || hubState.selectMode) return;
+  hubState.editing = true;
+  notes.onSaved = (path) => {
+    const s = taskSig(path);
+    if (s === editedSig) return;
+    editedSig = s;
+    render();
+  };
+  if (notes.handle && notes.path === t.path) notes.pending = { line: t.line };
+  else if ((await loadNote(t.path, { line: t.line })) !== 'ok') hubState.editing = false;
+  editedSig = taskSig(t.path);
+}
+
+/** Put the editor away: save what is typed, and let the Notes screen start fresh. */
+export async function closeEditor(): Promise<void> {
+  if (!hubState.editing) return;
+  hubState.editing = false;
+  await flush();
+  notes.onSaved = undefined;
+  notes.handle?.destroy();
+  notes.handle = undefined;
+  notes.path = undefined;
+}
+
+selectHooks.opened = openTaskEditor;
 const GROUPS: [GroupBy, string][] = [
   ['due', 'Due date'],
   ['status', 'Status'],
@@ -474,6 +522,16 @@ function statusColumn(all: HubTask[]): string {
   const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
   const f = hubState.filters;
   const spark = Math.max(1, ...s.weekly);
+  const sel = state.selected ? state.index?.getTask(state.selected) : undefined;
+  if (wideEditor() && sel && notes.path === sel.path)
+    return (
+      '<aside class="hub-status has-task has-editor" aria-label="Task editor">' +
+      `<div class="te-head"><h3 class="tp-title">${esc(sel.title)}</h3><button class="btn small primary" data-open="${esc(sel.path)}" data-line="${sel.line}" title="Open this note on its own page">Open in full ↗</button><button class="btn small" data-hub-sheet-close aria-label="Close the editor">✕</button></div>` +
+      `<div class="path mono small muted">${esc(sel.path)}${sel.kind === 'inline' ? ` · line ${sel.line}` : ''}</div>` +
+      `<details class="te-details"${hubState.detailsOpen ? ' open' : ''}><summary class="small" data-te-details>Details: the exact lines, reschedule${sel.kind === 'file' ? ', trash' : ''}</summary><div class="hub-taskpanel" aria-live="polite">${taskPanelHtml()}</div></details>` +
+      '<div id="task-editor-slot" class="editor-slot te-slot"></div>' +
+      `<div class="te-foot"><span id="note-status" class="status" role="status">${esc(notes.status)}</span></div></aside>`
+    );
   const panel =
     hubState.tab === 'tasks' && state.selected && state.index?.getTask(state.selected)
       ? `<div class="hub-taskpanel" aria-live="polite"><button class="btn small hub-sheet-x" data-hub-sheet-close aria-label="Close task details">✕</button>${taskPanelHtml()}</div>`
@@ -547,7 +605,7 @@ export function html(path: string): string {
   }
   const log = logHtml();
   return (
-    `<div class="hubwrap${hubState.selectMode || hubState.selected.size ? ' sel-on' : ''}${showPane ? '' : ' nopane'}">${showPane ? filtersPane(all, path, visible.length) : ''}${hubState.flyout && showPane ? '<div class="fly-back" data-hub-pane></div>' : ''}<div class="hub-main">` +
+    `<div class="hubwrap${hubState.selectMode || hubState.selected.size ? ' sel-on' : ''}${showPane ? '' : ' nopane'}${wideEditor() ? ' has-editor' : ''}">${showPane ? filtersPane(all, path, visible.length) : ''}${hubState.flyout && showPane ? '<div class="fly-back" data-hub-pane></div>' : ''}<div class="hub-main">` +
     `<div class="ed-head${everything ? ' all' : ''}"><div style="min-width:0"><h2 class="title">${esc(d.title)}</h2><div class="meta">${everything ? 'Every project' : d.active ? 'Active' : `Archived${d.completed ? ` · closed ${esc(fmtDate(d.completed))}` : ''}`}${d.created ? ` · started ${esc(fmtDate(d.created))}` : ''}${d.lastChange ? ` · last change ${esc(localDateOf(d.lastChange) === today() ? 'today' : fmtDate(localDateOf(d.lastChange)))}` : ''}</div>${next ? `<div class="small hub-nextaction"><b>Next:</b> <button class="link" data-open="${esc(next.path)}" data-line="${next.line}">${esc(next.title)}</button>${next.due ? ` <span class="muted">· ${esc(fmtDate(next.due))}</span>` : ''}</div>` : ''}</div>` +
     (everything
       ? '</div>'
@@ -646,7 +704,7 @@ async function applyPreview(): Promise<void> {
   const p = hubState.preview;
   if (!storage || !index || !p) return;
   try {
-    const changes = await applyBulk(storage, index, p.plan.edits);
+    const changes = await around(() => applyBulk(storage, index, p.plan.edits));
     hubState.last = { label: `${p.label}: changed ${changes.length} note${changes.length === 1 ? '' : 's'}.`, edits: p.plan.edits };
     state.log = changes[changes.length - 1] ?? state.log;
     hubState.selected.clear();
@@ -666,7 +724,7 @@ async function undoLast(): Promise<void> {
   const l = hubState.last;
   if (!storage || !index || !l) return;
   try {
-    await applyBulk(storage, index, l.edits, 'back');
+    await around(() => applyBulk(storage, index, l.edits, 'back'));
     hubState.last = undefined;
     hubState.error = '';
   } catch (e) {
@@ -741,7 +799,7 @@ async function move(id: string, status: string): Promise<void> {
   const { storage, index } = state;
   if (!storage || !index) return;
   try {
-    state.log = await setTaskStatus(storage, index, id, status, { completedOn: today() });
+    state.log = await around(() => setTaskStatus(storage, index, id, status, { completedOn: today() }));
   } catch (e) {
     const friendly = writeFailure(e);
     if (friendly) await rescan();
@@ -825,14 +883,21 @@ export async function click(target: HTMLElement): Promise<boolean> {
     render();
     return true;
   }
+  if (target.closest('[data-te-details]')) {
+    hubState.detailsOpen = !hubState.detailsOpen;
+    render();
+    return true;
+  }
   if (target.closest('[data-hub-sheet-close]')) {
     state.selected = undefined;
     state.context = undefined;
+    await closeEditor();
     render();
     return true;
   }
   const trash = q('data-task-trash');
   if (trash) {
+    await closeEditor(); // the file is about to leave its folder, so the editor lets go of it first
     await trashTask(trash);
     return true;
   }
