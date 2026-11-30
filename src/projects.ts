@@ -2,6 +2,8 @@ import { normalizeDate } from './fields';
 import { setFrontmatterField } from './frontmatter';
 import { dirname, type TaskItem, type VaultIndex } from './index';
 import type { Note } from './parse';
+import { byPriority } from './priority';
+import { notStarted } from './query';
 import type { VaultStorage } from './storage';
 import type { ChangeResult } from './writeback';
 
@@ -414,4 +416,31 @@ export async function setNotProject(storage: VaultStorage, index: VaultIndex, pa
   await index.refreshFile(path);
   const strip = (l: string | undefined): string => (l ?? '').replace(/\r$/, '');
   return { path, line: i + 1, before: strip(a[i]), after: strip(b[i]), written: true };
+}
+
+const STATUS_RANK: Record<string, number> = { doing: 0, todo: 1, waiting: 2 };
+
+/**
+ * The next action in each project: the open task to do next, out of everything the project covers (its sub-projects
+ * included). One that is under way comes first, then the higher priority, then the earlier date, then the order in the
+ * file. A task that is waiting on someone, or whose `start:` day has not come, is only chosen when nothing else is left.
+ * Worked out from the notes each time; nothing is stored.
+ */
+export function nextActions(index: VaultIndex, today: string): Map<string, TaskItem> {
+  const byPath = new Map<string, TaskItem[]>();
+  for (const t of index.tasks()) if (!t.done) byPath.set(t.path, [...(byPath.get(t.path) ?? []), t]);
+  const rank = (t: TaskItem): number => (notStarted(t, today) ? 3 : (STATUS_RANK[t.status ?? 'todo'] ?? 1));
+  const better = (a: TaskItem, b: TaskItem): number =>
+    rank(a) - rank(b) ||
+    byPriority(a.priority, b.priority) ||
+    (a.due ?? '9999').localeCompare(b.due ?? '9999') ||
+    a.path.localeCompare(b.path) ||
+    a.line - b.line;
+  const out = new Map<string, TaskItem>();
+  for (const p of listProjects(index)) {
+    let best: TaskItem | undefined;
+    for (const n of projectNotes(index, p.path)) for (const t of byPath.get(n.path) ?? []) if (!best || better(t, best) < 0) best = t;
+    if (best) out.set(p.path, best);
+  }
+  return out;
 }

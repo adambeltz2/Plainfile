@@ -1045,3 +1045,8 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 
 /* On a narrow phone the header is the logo mark, Go to…, Search, Calendar and + New; the name is on the first screen and in the footer. */
 @media (max-width: 430px) { .bar .logo-text { display: none; } }
+
+/* The next action on a project card, on Home and under a project's name */
+.pnext { grid-column: 2; font-size: 13px; overflow-wrap: anywhere; }
+.hp-next { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.hub-nextaction { margin-top: 2px; }
