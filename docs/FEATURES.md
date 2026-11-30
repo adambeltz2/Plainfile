@@ -86,7 +86,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
   each project's dashboard with its tasks.
 - **Search:** words plus `tag:`, `folder:`, `type:`, `is:open`, `due:`, `@person`, `modified:` and
   `created:`, with "Modified today" chips and a recent-notes list.
-- **Explore** (under the Search tab, switch at the top): related notes (shared tags, links, project, similar text) and a graph.
+- **Explore connections** (the ⋯ menu, or the Explore switch at the top of Search): related notes (shared tags, links, project, similar text) and a graph.
 - **Templates:** markdown files in `.plainfile/templates/`, with questions, date variables and a
   cursor position. Built in: Quick note, Task, Project, Meeting (people and project), Journal, Person. A note with a title of your choosing is made from Go to…: type its name and choose New note.
 - **Rename and links:** renaming a note rewrites every link to it, with a preview. Renames made
