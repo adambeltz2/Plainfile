@@ -26,7 +26,7 @@ export function openProject(path: string): void {
 }
 
 /** The Tasks screen: every task from every project, opened on a quick view (Today unless asked for another). */
-export function openTasks(view: QuickView = 'today'): void {
+export function openTasks(view: QuickView = 'all'): void {
   hub.resetFor(ALL_PROJECTS);
   hub.hubState.filters = filtersForView(newFilters(), view);
   hub.hubState.tab = 'tasks';

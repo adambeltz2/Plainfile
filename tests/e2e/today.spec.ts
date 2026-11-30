@@ -26,10 +26,10 @@ test('landing offers a folder and the sample vault', async ({ page }) => {
   for (const t of ['Your files stay yours.', 'One calm place.', 'Private by design.']) await expect(page.locator('.landing .ethos').getByText(t)).toBeVisible();
 });
 
-test('sample vault shows Today grouped by overdue, today and this week', async ({ page }) => {
+test('sample vault shows the tasks grouped by overdue, today and this week', async ({ page }) => {
   await page.getByRole('button', { name: 'Try the sample vault' }).click();
-  await nav(page, 'Today').click();
-  await expect(page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^Today/ })).toHaveAttribute('aria-pressed', 'true');
+  await nav(page, 'Tasks').click();
+  await expect(page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.grp', { hasText: 'Overdue' })).toContainText('2');
   await expect(page.locator('.grp', { hasText: 'Due today' })).toContainText('2');
   await expect(page.locator('.grp', { hasText: 'This week' })).toContainText('3');

@@ -136,7 +136,7 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   if (screen !== 'notes') await taskEditor.closeEditor(); // the Tasks split view's editor belongs to that screen
   // Tasks is the project hub over everything, and the place to start the day: it opens on Today. The old Today screen is that view.
   if (screen === 'today') return projectScreen.openTasks('today');
-  if (screen === 'tasks') return projectScreen.openTasks(view ?? 'today');
+  if (screen === 'tasks') return projectScreen.openTasks(view ?? 'all');
   // The Projects tab shows the list of projects, not whichever project (or the all-tasks view) was open last.
   if (screen === 'projects') projectScreen.projectState.path = '';
   if (screen === 'review' && state.screen !== 'review') reviewScreen.startReview();

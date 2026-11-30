@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { listFiles, localDate, nav, noteItem, openTaskDetails, openVault, openViewMenu, readFile, showView } from './helpers';
+import { listFiles, localDate, nav, noteItem, openFilterSection, openTaskDetails, openVault, openViewMenu, readFile, showView } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -66,6 +66,57 @@ test.describe('the Tasks screen: filters panel, View menu, short rows', () => {
     await expect(row).toBeVisible();
     await expect(row).toContainText('starts');
     await expect(row.locator('.age')).toHaveCount(0);
+  });
+
+  test('Overdue, Today and Upcoming never overlap, so each click changes the list', async ({ page }) => {
+    await openVault(page, {
+      'a.md': `- [ ] Late one due:${localDate(-2)}\n- [ ] Today one due:${localDate(0)}\n- [ ] Later one due:${localDate(5)}\n- [ ] Undated one\n`,
+    });
+    await nav(page, 'Tasks').click();
+    const views = page.getByRole('group', { name: 'Show' });
+    await expect(views.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true'); // opens on All, grouped by date
+    await views.getByRole('button', { name: /^Late/ }).click();
+    await expect(page.locator('.hub-content .task')).toHaveCount(1);
+    await expect(page.locator('.hub-content')).toContainText('Late one');
+    await views.getByRole('button', { name: /^Today/ }).click();
+    await expect(page.locator('.hub-content .task')).toHaveCount(1);
+    await expect(page.locator('.hub-content')).toContainText('Today one');
+    await expect(page.locator('.hub-content')).not.toContainText('Late one');
+    await views.getByRole('button', { name: /^Upcoming/ }).click();
+    await expect(page.locator('.hub-content')).toContainText('Later one');
+    await expect(page.locator('.hub-content')).not.toContainText('Today one');
+  });
+
+  test('searching looks through every date, so a task with no date is found from the Today view', async ({ page }) => {
+    await openVault(page, { 'a.md': `- [ ] Today one due:${localDate(0)}\n- [ ] Fix TMD-971 before anyone uses the data\n` });
+    await nav(page, 'Tasks').click();
+    await page
+      .getByRole('group', { name: 'Show' })
+      .getByRole('button', { name: /^Today/ })
+      .click();
+    await expect(page.locator('li.task', { hasText: 'TMD-971' })).toHaveCount(0);
+    await page.locator('#hub-q').fill('TMD-971');
+    await expect(page.locator('li.task', { hasText: 'TMD-971' })).toBeVisible();
+    await expect(page.locator('li.task', { hasText: 'Today one' })).toHaveCount(0);
+  });
+
+  test('the Created filter keeps the tasks made in the last 7 days, 30 days, older or with no created date, and clears with its chip', async ({ page }) => {
+    await openVault(page, {
+      'a.md': `- [ ] Made today created:${localDate(0)}\n- [ ] Made last week created:${localDate(-5)}\n- [ ] Made long ago created:${localDate(-100)}\n- [ ] Made unknown\n`,
+    });
+    await nav(page, 'Tasks').click();
+    await openFilterSection(page, 'Created');
+    const opts = page.locator('.fsec[data-sec="created"]');
+    await opts.getByRole('button', { name: /^Last 7 days/ }).click();
+    await expect(page.locator('li.task')).toHaveCount(2);
+    await expect(page.locator('.hub-active')).toContainText('Created: Last 7 days');
+    await opts.getByRole('button', { name: /^Older than 30 days/ }).click();
+    await expect(page.locator('li.task')).toHaveCount(1);
+    await expect(page.locator('li.task')).toContainText('Made long ago');
+    await opts.getByRole('button', { name: /^No created date/ }).click();
+    await expect(page.locator('li.task')).toContainText('Made unknown');
+    await page.getByRole('button', { name: 'Remove the created filter' }).click();
+    await expect(page.locator('li.task')).toHaveCount(4);
   });
 
   test('a click outside the View menu closes it, so it never covers the list', async ({ page }) => {

@@ -69,7 +69,7 @@ describe('hubTasks', () => {
     expect(f({ tags: ['launch'] })).toEqual(['Write copy']);
     expect(f({ statuses: ['doing', 'waiting'] })).toEqual(['Logo', 'Waiting for legal']);
     expect(f({ due: 'overdue' })).toEqual(['Pick a host']);
-    expect(f({ due: 'soon' })).toEqual(['Logo', 'Pick a host', 'Write copy']); // late, and due within a week
+    expect(f({ due: 'today' })).toEqual([]); // nothing in this project is due on the day itself
     expect(f({ due: 'later' })).toEqual(['Logo', 'Send notes', 'Write copy']); // anything after today
     expect(f({ due: 'none' })).toEqual(['Loose task', 'Waiting for legal']);
     expect(f({ phases: ['Phase 2'] })).toEqual(['Waiting for legal', 'Write copy']);
@@ -258,13 +258,13 @@ describe('quick views', () => {
   }
 
   it('counts the open tasks in each view', async () => {
-    // Today is late + due today + due in the next week; Upcoming is anything after today; Inbox is tasks in no project.
-    expect(viewCounts(await tasks(), TODAY, 2)).toEqual({ all: 7, late: 1, today: 4, upcoming: 4, waiting: 1, inbox: 6, none: 1, followups: 2 });
+    // Late is before today, Today is due today, Upcoming is anything after today: they never overlap. Inbox is tasks in no project.
+    expect(viewCounts(await tasks(), TODAY, 2)).toEqual({ all: 7, late: 1, today: 1, upcoming: 4, waiting: 1, inbox: 6, none: 1, followups: 2 });
   });
 
-  it('Today is what needs attention: late, due today and due this week, never a finished task', async () => {
+  it('Today is what is due today, Late is what was due before, and neither includes a finished task', async () => {
     const f = filtersForView(newFilters(), 'today');
-    expect(applyFilters(await tasks(), f, undefined, TODAY).map((t) => t.item.title)).toEqual(['Late one', 'Today one', 'Soon one', 'Filed one']);
+    expect(applyFilters(await tasks(), f, undefined, TODAY).map((t) => t.item.title)).toEqual(['Today one']);
     const fl = filtersForView(newFilters(false), 'late');
     expect(applyFilters(await tasks(), fl, undefined, TODAY).map((t) => t.item.title)).toEqual(['Late one']);
   });
@@ -291,5 +291,42 @@ describe('quick views', () => {
     expect(currentView(filtersForView(up, 'inbox'))).toBe('inbox');
     expect(currentView(filtersForView(up, 'followups'))).toBe('followups');
     expect(currentView({ ...newFilters(), statuses: ['doing'] })).toBeUndefined(); // some other status filter: no quick view is on
+  });
+});
+
+describe('the created-date filter and searching', () => {
+  const T = '2026-11-30';
+  const files = {
+    'a.md':
+      '- [ ] Made today created:2026-11-30\n- [ ] Made last week created:2026-11-25\n- [ ] Made last month created:2026-11-10\n- [ ] Made long ago created:2026-01-05\n- [ ] Made unknown\n- [ ] Fix TMD-971 before anyone uses the data\n- [ ] Overdue one due:2026-11-20 created:2026-11-01\n',
+  };
+  const titles = (xs: { item: { title: string } }[]) => xs.map((t) => t.item.title).sort();
+
+  it('groups tasks by when they were created, counting back from today', async () => {
+    const index = await setup(files);
+    const all = hubTasks(index, '*');
+    const by = (c: 'today' | 'week' | 'month' | 'older' | 'none') => titles(applyFilters(all, { ...newFilters(), created: c }, undefined, T));
+    expect(by('today')).toEqual(['Made today']);
+    expect(by('week')).toEqual(['Made last week', 'Made today']);
+    expect(by('month')).toEqual(['Made last month', 'Made last week', 'Made today', 'Overdue one']);
+    expect(by('older')).toEqual(['Made long ago']);
+    expect(by('none')).toEqual(['Fix TMD-971 before anyone uses the data', 'Made unknown']);
+  });
+
+  it('typing in the search box looks through every date, so a task with no date is found from the Today view', async () => {
+    const index = await setup(files);
+    const all = hubTasks(index, '*');
+    const todayView = filtersForView(newFilters(), 'today');
+    expect(titles(applyFilters(all, todayView, undefined, T))).toEqual([]); // nothing is due on the 30th
+    expect(titles(applyFilters(all, { ...todayView, text: 'TMD-971' }, undefined, T))).toEqual(['Fix TMD-971 before anyone uses the data']);
+    const lateView = filtersForView(newFilters(), 'late');
+    expect(titles(applyFilters(all, { ...lateView, text: 'made' }, undefined, T))).toHaveLength(5);
+  });
+
+  it('still honours the other filters while searching, and shows nothing when nothing matches', async () => {
+    const index = await setup(files);
+    const all = hubTasks(index, '*');
+    expect(titles(applyFilters(all, { ...newFilters(), text: 'made', created: 'today' }, undefined, T))).toEqual(['Made today']);
+    expect(applyFilters(all, { ...newFilters(), text: 'nothing like this' }, undefined, T)).toEqual([]);
   });
 });

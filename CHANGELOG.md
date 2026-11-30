@@ -4,7 +4,18 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
-## [2.29.1] - 2026-11-30
+## [2.30.0] - 2026-11-30
+
+### Added
+- **A Created filter** in the Tasks filters panel: tasks made today, in the last 7 days, in the last 30 days, older than 30 days, or with no created date, with counts and a chip to remove it.
+
+### Fixed
+- **Searching finds tasks that have no date.** Typing in the Tasks search box only searched inside the view you were on (Today, say), so a task with no date, such as one in a meeting note, could not be found from there. Search now looks through every date. Other filters you chose (status, person, tag) still apply.
+
+### Changed
+- **Overdue, Today and Upcoming no longer overlap.** Today used to include everything overdue and the next seven days (20 tasks when 13 were overdue), so clicking Overdue and then Today looked the same. Today is now what is due today, Overdue is before today, Upcoming is after today, and No date has none.
+- **Tasks opens on All, grouped by date** (overdue, due today, this week, later, no date), so the whole day's picture is there when you start without clicking a count.
+ - 2026-11-30
 
 ### Fixed
 - **Suggestions in the task editor.** In the Tasks split view, typing a date, a status or a person (for example `due: fr` or `status: d`) showed the suggestions for a moment and then lost them. The autosave redrew the task list when a saved edit changed something the list shows (a date, a status), and the redraw closed the suggestion box. The list now waits until you leave the editor to catch up, so the editor behaves exactly as it does on the Notes page.
