@@ -4,7 +4,10 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
-## [2.26.1] - 2026-11-30
+## [2.27.0] - 2026-11-30
+
+### Removed
+- **Sub-projects.** They were confusing, so they are gone: no ↳ rows, "Part of" line, Sub-projects section, **+ Sub-project** button, **Not a project** button, **Sits inside** list in the New project form, or rule that a parent must wait for its sub-projects before closing out. A project is a folder with an `index.md` marked as a project, and the folders inside it are just folders for its notes: everything in them, however deep, belongs to the project and counts in it. A folder with its own `index.md` inside a project is an ordinary note, not a project, so a folder you only meant to hold notes never shows up on Projects. Every active project is now numbered. Nothing in your files changes. A `type: note` line that **Not a project** may have written stays, and is harmless. - 2026-11-30
 
 ### Fixed
 - **Open a folder could do nothing after you picked the folder.** The app remembers the folder you chose in a small browser database. In 2.21.8 that database needed an upgrade, and the upgrade waits for any other tab with an older copy of the app (such as one still open on Plainfile) to let go, which it never does, so opening a folder waited for ever. It now stops waiting at once and carries on without the saved copy, other tabs are asked to let go, connections are closed when finished, and the folder step gives up waiting after three seconds. If you saw this, closing the old tab also fixes it; after this update you do not need to.

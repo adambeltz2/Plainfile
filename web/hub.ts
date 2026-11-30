@@ -29,13 +29,10 @@ import {
   ALL_PROJECTS,
   listFollowUps,
   listProjects,
-  openSubProjects,
   nextActions,
   projectDashboard,
   projectNotes,
-  setNotProject,
   setProjectActive,
-  subProjects,
   type Project,
   type ProjectDashboard,
 } from '../src/projects';
@@ -210,8 +207,7 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
     .sort((a, b) => priorityRank(a[0] === '-' ? undefined : a[0]) - priorityRank(b[0] === '-' ? undefined : b[0]))
     .map(([v, n]): [string, string, number] => [v, v === '-' ? 'No priority' : `Priority ${v}`, n]);
   const projects = listProjects(idx);
-  const proj = (p: Project): string =>
-    opt(`${p.parent ? '↳ ' : ''}${esc(p.title)}`, p.openTasks, p.path === path, `data-open-project="${esc(p.path)}"`, !!p.parent);
+  const proj = (p: Project): string => opt(esc(p.title), p.openTasks, p.path === path, `data-open-project="${esc(p.path)}"`);
   const allOpen = tasksOf(idx, ALL_PROJECTS).filter((t) => t.status !== 'done').length;
   const projectBody =
     opt('All tasks', allOpen, everything, `data-open-project="${ALL_PROJECTS}"`) +
@@ -304,40 +300,8 @@ function toolbar(all: HubTask[], tabs: [Tab, string][]): string {
 }
 
 /** Close out, or Reopen, for the project's header. */
-function statusButton(d: ProjectDashboard, blocked: Project[] = []): string {
-  if (!d.active) return '<button class="btn" data-hub-reopen>Reopen</button>';
-  return blocked.length
-    ? `<button class="btn" disabled title="Close out its sub-project${blocked.length === 1 ? '' : 's'} first: ${esc(blocked.map((p) => p.title).join(', '))}">Close out</button>`
-    : '<button class="btn" data-hub-close>Close out</button>';
-}
-
-/** The project's entry in the project list, which says whether it is a sub-project. */
-function projectInfo(path: string): Project | undefined {
-  return state.index ? listProjects(state.index).find((p) => p.path === path) : undefined;
-}
-
-/** The sub-projects of a project: each opens its own page. A project with open sub-projects cannot be closed out. */
-function subsHtml(path: string, folder: string, active: boolean): string {
-  const idx = state.index;
-  if (!idx) return '';
-  const subs = subProjects(idx, path);
-  if (!subs.length) return '';
-  const blocked = openSubProjects(idx, path);
-  return (
-    `<div class="hub-subs"><h3 class="grp">Sub-projects <span>${subs.length}</span></h3><ul class="plain">` +
-    subs
-      .map(
-        (p) =>
-          `<li><button class="link" data-open-project="${esc(p.path)}"><b>${esc(p.title)}</b></button> <span class="muted small">${p.openTasks} open task${p.openTasks === 1 ? '' : 's'}${p.active ? '' : ' · closed out'}</span></li>`,
-      )
-      .join('') +
-    '</ul>' +
-    (folder && active ? `<button class="btn small" data-act="proj-sub" data-path="${esc(path)}">+ Sub-project</button>` : '') +
-    (active && blocked.length
-      ? `<p class="small muted" role="status" style="margin:6px 0 0">Close out ${blocked.length === 1 ? 'the open sub-project' : 'every open sub-project'} before closing this project.</p>`
-      : '') +
-    '</div>'
-  );
+function statusButton(d: ProjectDashboard): string {
+  return d.active ? '<button class="btn" data-hub-close>Close out</button>' : '<button class="btn" data-hub-reopen>Reopen</button>';
 }
 
 /** A project that is a folder with an index.md can move as a folder. Returns that folder, or '' for a single-file project. */
@@ -379,8 +343,7 @@ function moveOption(kind: 'close' | 'reopen', dir: string): string {
 
 /** The close-out confirmation, a nudge when every task is done, or a note that the project is archived. */
 function projectBanner(d: ProjectDashboard, open: number, total: number): string {
-  const dir = d.note && !projectInfo(d.note.path)?.parent ? projectFolder(d.note.path) : ''; // a sub-project stays inside its parent's folder
-  const blocked = state.index && d.note ? openSubProjects(state.index, d.note.path) : [];
+  const dir = d.note ? projectFolder(d.note.path) : '';
   if (hubState.busy)
     return `<div class="notice loading" role="status" aria-live="polite"><b>${esc(hubState.busy)}</b><span class="small muted">Files are being changed one at a time. This can take a little while on Dropbox or a phone. Keep this page open.</span></div>`;
   if (!d.active) {
@@ -401,7 +364,7 @@ function projectBanner(d: ProjectDashboard, open: number, total: number): string
       ' <button class="btn primary small" data-hub-close-go>Close out</button> <button class="btn small" data-hub-close-cancel>Cancel</button></div>'
     );
   }
-  if (total > 0 && open === 0 && !blocked.length) {
+  if (total > 0 && open === 0) {
     return '<div class="notice small" role="status">Every task here is done. <button class="btn small primary" data-hub-close>Close out this project</button></div>';
   }
   return '';
@@ -551,13 +514,7 @@ export function html(path: string): string {
   const covered = projectNotes(idx, path);
   const visible = applyFilters(all, hubState.filters, justDone, today());
   const dir = !d.note ? '' : d.note.name.toLowerCase() === 'index' ? dirname(d.note.path) : '';
-  const me = everything ? undefined : projectInfo(path);
-  const blocked = d.note ? openSubProjects(idx, d.note.path) : [];
   const next = everything || !d.active ? undefined : nextActions(idx, today()).get(path);
-  const notBtn = me?.implicit
-    ? '<button class="btn" data-hub-notproject title="This folder is only listed because it has an index.md inside a project. Marks the note as type: note.">Not a project</button>'
-    : '';
-  const subBtn = dir && d.active && !me?.parent ? `<button class="btn" data-act="proj-sub" data-path="${esc(path)}">+ Sub-project</button>` : '';
   const name = !d.note ? '' : dir ? (dir.split('/').pop() as string) : d.note.name;
   const openCount = all.filter((t) => t.status !== 'done').length;
   const tabs: [Tab, string][] = [
@@ -591,13 +548,13 @@ export function html(path: string): string {
   const log = logHtml();
   return (
     `<div class="hubwrap${hubState.selectMode || hubState.selected.size ? ' sel-on' : ''}${showPane ? '' : ' nopane'}">${showPane ? filtersPane(all, path, visible.length) : ''}${hubState.flyout && showPane ? '<div class="fly-back" data-hub-pane></div>' : ''}<div class="hub-main">` +
-    `<div class="ed-head${everything ? ' all' : ''}"><div style="min-width:0"><h2 class="title">${esc(d.title)}</h2><div class="meta">${me?.parent ? `Part of <button class="link" data-open-project="${esc(me.parent)}">${esc(idx.notes.get(me.parent)?.title ?? 'its project')}</button> · ` : ''}${everything ? 'Every project' : d.active ? 'Active' : `Archived${d.completed ? ` · closed ${esc(fmtDate(d.completed))}` : ''}`}${d.created ? ` · started ${esc(fmtDate(d.created))}` : ''}${d.lastChange ? ` · last change ${esc(localDateOf(d.lastChange) === today() ? 'today' : fmtDate(localDateOf(d.lastChange)))}` : ''}</div>${next ? `<div class="small hub-nextaction"><b>Next:</b> <button class="link" data-open="${esc(next.path)}" data-line="${next.line}">${esc(next.title)}</button>${next.due ? ` <span class="muted">· ${esc(fmtDate(next.due))}</span>` : ''}</div>` : ''}</div>` +
+    `<div class="ed-head${everything ? ' all' : ''}"><div style="min-width:0"><h2 class="title">${esc(d.title)}</h2><div class="meta">${everything ? 'Every project' : d.active ? 'Active' : `Archived${d.completed ? ` · closed ${esc(fmtDate(d.completed))}` : ''}`}${d.created ? ` · started ${esc(fmtDate(d.created))}` : ''}${d.lastChange ? ` · last change ${esc(localDateOf(d.lastChange) === today() ? 'today' : fmtDate(localDateOf(d.lastChange)))}` : ''}</div>${next ? `<div class="small hub-nextaction"><b>Next:</b> <button class="link" data-open="${esc(next.path)}" data-line="${next.line}">${esc(next.title)}</button>${next.due ? ` <span class="muted">· ${esc(fmtDate(next.due))}</span>` : ''}</div>` : ''}</div>` +
     (everything
       ? '</div>'
       : `<div class="ed-actions"><button class="btn primary" data-act="proj-task" data-path="${esc(path)}">+ Task</button>` +
-        `<span class="hub-wide-actions"><button class="btn" data-act="proj-note" data-path="${esc(path)}">+ Note</button><button class="btn" data-act="proj-meeting" data-name="${esc(name)}">+ Meeting</button>${subBtn}<button class="btn" data-report-open="${esc(path)}">Report</button><button class="btn" data-report-open="${esc(path)}" data-report-kind="book" title="Every note in this project as one document">Export notes</button>${statusButton(d, blocked)}${notBtn}<button class="btn" data-open="${esc(path)}">Open note</button></span>` +
-        `<details class="hub-more"><summary class="btn" aria-label="More: new note, new meeting, open the project note">⋯</summary><div class="hub-more-box"><button class="btn" data-act="proj-note" data-path="${esc(path)}">+ Note</button><button class="btn" data-act="proj-meeting" data-name="${esc(name)}">+ Meeting</button>${subBtn}<button class="btn" data-report-open="${esc(path)}">Report</button><button class="btn" data-report-open="${esc(path)}" data-report-kind="book" title="Every note in this project as one document">Export notes</button>${statusButton(d, blocked)}${notBtn}<button class="btn" data-open="${esc(path)}">Open note</button></div></details></div></div>`) +
-    (everything ? '' : projectBanner(d, openCount, all.length) + subsHtml(path, dir, d.active)) +
+        `<span class="hub-wide-actions"><button class="btn" data-act="proj-note" data-path="${esc(path)}">+ Note</button><button class="btn" data-act="proj-meeting" data-name="${esc(name)}">+ Meeting</button><button class="btn" data-report-open="${esc(path)}">Report</button><button class="btn" data-report-open="${esc(path)}" data-report-kind="book" title="Every note in this project as one document">Export notes</button>${statusButton(d)}<button class="btn" data-open="${esc(path)}">Open note</button></span>` +
+        `<details class="hub-more"><summary class="btn" aria-label="More: new note, new meeting, open the project note">⋯</summary><div class="hub-more-box"><button class="btn" data-act="proj-note" data-path="${esc(path)}">+ Note</button><button class="btn" data-act="proj-meeting" data-name="${esc(name)}">+ Meeting</button><button class="btn" data-report-open="${esc(path)}">Report</button><button class="btn" data-report-open="${esc(path)}" data-report-kind="book" title="Every note in this project as one document">Export notes</button>${statusButton(d)}<button class="btn" data-open="${esc(path)}">Open note</button></div></details></div></div>`) +
+    (everything ? '' : projectBanner(d, openCount, all.length)) +
     (everything ? `${quickBar('hub-quick').form}${quickBar('', true).below}` : '') +
     (d.summary && !everything ? `<p class="psummary">${esc(d.summary)}</p>` : '') +
     '<div class="tabsrow">' +
@@ -741,7 +698,7 @@ async function setActive(active: boolean): Promise<void> {
   if (!storage || !index || !hubState.project || hubState.busy) return;
   hubState.closing = false;
   hubState.reopening = false;
-  const dir = projectInfo(hubState.project)?.parent ? '' : projectFolder(hubState.project); // a sub-project stays in its parent's folder
+  const dir = projectFolder(hubState.project);
   const wantMove = dir && (active ? hubState.reopenMove : hubState.closeMove);
   const to = (active ? hubState.reopenTo || restoreDir(dir) : hubState.closeTo || archiveDir(dir)).trim();
   hubState.busy = active ? 'Reopening the project…' : 'Closing out the project…';
@@ -896,24 +853,6 @@ export async function click(target: HTMLElement): Promise<boolean> {
     hubState.closing = true;
     hubState.closeTo = '';
     render();
-    return true;
-  }
-  if (q('data-hub-notproject') !== undefined) {
-    const { storage, index } = state;
-    const path = hubState.project;
-    const parent = projectInfo(path)?.parent;
-    if (!storage || !index || !parent) return true;
-    try {
-      state.log = await setNotProject(storage, index, path);
-      hubState.error = '';
-      hubHooks.moved?.(parent); // the page is no longer a project, so go back to the one it sat in
-      render();
-    } catch (e) {
-      const friendly = writeFailure(e);
-      if (friendly) await rescan();
-      hubState.error = friendly ?? `Could not save that change. ${errorMessage(e)}`;
-      render();
-    }
     return true;
   }
   if (q('data-hub-reopen') !== undefined) {

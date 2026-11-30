@@ -20,7 +20,7 @@ tendfile has a few kinds of thing. Each one is an ordinary markdown file, and ea
 | **Note** | Anything you want to write down and find again. | Any `.md` file. | **+ New → Quick note** (named with the date and time, no questions), or **Notes**. |
 | **Journal** | One page per day: tasks, notes, an end-of-day check. | `journal/2026-11-26.md` | **Journal** in the **⋯** menu, or **Start today's journal** on Home. |
 | **Meeting** | A dated note with people, agenda, decisions and action items. | `meetings/` | **+ New → Meeting**. |
-| **Project** | A group of tasks and notes that belong together. | A folder with an `index.md` inside; a project can hold sub-projects. | **+ New → Project**. |
+| **Project** | A group of tasks and notes that belong together. | A folder with an `index.md` inside it (marked `type: project`). Folders inside it are just folders for its notes. | **+ New → Project**. |
 | **Person** | A contact note. `@dana` in any task or note links to them. | `people/dana.md` | **+ New → Person**, or just write `@dana`. |
 
 A task can be a line inside a note or a note of its own; both show up in the same list. Most of the time you won't care which: use the quick add box and let it decide.
