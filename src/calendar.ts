@@ -1,16 +1,20 @@
 import { normalizeDate } from './fields';
 import { allTasks } from './home';
 import type { VaultIndex } from './index';
+import { journalDay } from './journal';
+import { noteKind } from './note-kind';
 import { addDays } from './query';
 
 /**
- * The calendar: tasks by due date, and notes that carry a `date:` (meetings, journal entries), laid out on a
- * month, a week or an agenda. All of it is read from the notes each time; dragging a task to another day
+ * The calendar: everything with a day on it (tasks across their dates, journal entries, and notes by their `date:` or
+ * `created:`), laid out on a month, a week or an agenda. All of it is read from the notes each time; dragging a task to another day
  * changes its due date in its own file.
  */
+export type CalKind = 'task' | 'note' | 'journal';
+
 export interface CalEvent {
   date: string;
-  kind: 'task' | 'note';
+  kind: CalKind;
   title: string;
   path: string;
   line?: number;
@@ -19,29 +23,76 @@ export interface CalEvent {
   done: boolean;
   /** A note's type, such as `meeting`. */
   type?: string;
+  /** A task that spans several days: its first and last day, and whether this is the first or the last of them. */
+  span?: { from: string; to: string };
 }
 
-/** Everything on the calendar from `from` to `to` (inclusive), by date then title. */
-export function eventsBetween(index: VaultIndex, from: string, to: string): CalEvent[] {
-  const out: CalEvent[] = [];
-  for (const t of allTasks(index)) {
-    if (t.due && t.due >= from && t.due <= to)
-      out.push({ date: t.due, kind: 'task', title: t.item.title, path: t.item.path, line: t.item.line, id: t.item.id, done: t.status === 'done' });
+/** The most days one task is drawn across, so a task with an old start and a far date cannot fill the calendar. */
+const MAX_SPAN = 366;
+
+/**
+ * The days a task is on the calendar. From its `start:` to the day it was finished; if it has no finished day, to its due
+ * date; with no start, on its due date alone. A finished task with no due date and no start is on the day it was finished.
+ * An end before the start counts as the start day. Returns nothing for a task with no date at all.
+ */
+export function taskSpan(t: { start?: string; due?: string; completed?: string; done: boolean }): { from: string; to: string } | undefined {
+  if (t.start) {
+    const end = (t.done ? t.completed : undefined) ?? t.due ?? t.start;
+    return { from: t.start, to: end < t.start ? t.start : end };
   }
+  const day = t.due ?? (t.done ? t.completed : undefined);
+  return day ? { from: day, to: day } : undefined;
+}
+
+/**
+ * Everything on the calendar from `from` to `to` (inclusive), by date then title: tasks across the days they span,
+ * journal entries on their day, and other notes on their `date:` (a meeting) or else the day in their `created:` line.
+ * `kinds` leaves out what is switched off.
+ */
+export function eventsBetween(
+  index: VaultIndex,
+  from: string,
+  to: string,
+  kinds: ReadonlySet<CalKind> = new Set<CalKind>(['task', 'note', 'journal']),
+): CalEvent[] {
+  const out: CalEvent[] = [];
+  if (kinds.has('task'))
+    for (const t of allTasks(index)) {
+      const span = taskSpan({ start: t.item.start, due: t.due, completed: t.item.completed, done: t.status === 'done' });
+      if (!span || span.to < from || span.from > to) continue;
+      const multi = span.from !== span.to;
+      const first = span.from < from ? from : span.from;
+      const last = span.to > to ? to : span.to;
+      let n = 0;
+      for (let d = first; d <= last && n < MAX_SPAN; d = addDays(d, 1), n++)
+        out.push({
+          date: d,
+          kind: 'task',
+          title: t.item.title,
+          path: t.item.path,
+          line: t.item.line,
+          id: t.item.id,
+          done: t.status === 'done',
+          span: multi ? span : undefined,
+        });
+    }
   for (const n of index.notes.values()) {
-    if (n.fileTask) continue; // a task note is already there as a task, by its due date
-    const d = normalizeDate(n.frontmatter.date);
+    if (n.fileTask) continue; // a task note is already there as a task
+    const isJournal = noteKind(n) === 'journal';
+    if (isJournal ? !kinds.has('journal') : !kinds.has('note')) continue;
+    const d = (isJournal ? journalDay(n) : undefined) ?? normalizeDate(n.frontmatter.date) ?? normalizeDate(n.frontmatter.created);
     if (d && d >= from && d <= to)
       out.push({
         date: d,
-        kind: 'note',
+        kind: isJournal ? 'journal' : 'note',
         title: n.title,
         path: n.path,
         done: false,
         type: typeof n.frontmatter.type === 'string' ? n.frontmatter.type : undefined,
       });
   }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || Number(a.kind === 'note') - Number(b.kind === 'note') || a.title.localeCompare(b.title));
+  const rank = (k: CalKind): number => (k === 'journal' ? 0 : k === 'note' ? 1 : 2);
+  return out.sort((a, b) => a.date.localeCompare(b.date) || rank(a.kind) - rank(b.kind) || a.title.localeCompare(b.title));
 }
 
 const first = (iso: string): string => `${iso.slice(0, 7)}-01`;

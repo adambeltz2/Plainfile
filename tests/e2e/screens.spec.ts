@@ -388,10 +388,10 @@ test.describe('phone navigation', () => {
     await views.getByRole('button', { name: /^Inbox/ }).click();
     await expect(views.getByRole('button', { name: /^Inbox/ })).toHaveAttribute('aria-pressed', 'true');
     await page.locator('.fpane .ff').getByRole('button').click();
-    // More holds Search, Journal, People, the weekly review, Insight, Vault health, the cheat sheet, Check for changes and the theme; Calendar is the header icon.
+    // More holds People, the weekly review, Insight, Vault health, the cheat sheet, Check for changes and the theme; Calendar is the header icon.
     await bar.getByRole('button', { name: /^More/ }).click();
     const sheet = page.locator('.more-sheet');
-    for (const n of ['Journal', 'People', 'Explore connections', 'Weekly review', /^Vault health/, 'Cheat sheet', 'Check for changes', 'Light', 'Dark', 'Auto'])
+    for (const n of ['People', 'Explore connections', 'Weekly review', /^Vault health/, 'Cheat sheet', 'Check for changes', 'Light', 'Dark', 'Auto'])
       await expect(sheet.getByRole('button', { name: n })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Calendar' })).toHaveCount(0);
     await sheet.getByRole('button', { name: 'Close' }).click();
@@ -494,7 +494,7 @@ test('a broad search shows the first 100 results, then more on request, and a ne
 });
 
 test.describe('phone layout (2.21.2)', () => {
-  test('Insight, People, Notes sort, Vault health and Journal fit a 390px screen', async ({ page }) => {
+  test('Insight, People, Notes sort, Vault health and Calendar fit a 390px screen', async ({ page }) => {
     await page.goto('/');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Try the sample vault' }).click();
@@ -517,9 +517,9 @@ test.describe('phone layout (2.21.2)', () => {
     expect(table, 'the People table fits').toBeLessThanOrEqual(0);
     await more(/^Vault health/);
     await expect(page.getByRole('button', { name: /What was checked/ })).toBeVisible(); // not an empty box
-    await more('Journal');
-    const title = await page.locator('.calbar h2.title').boundingBox();
-    expect(title!.height, 'the month name is on one line').toBeLessThan(40);
+    await nav(page, 'Calendar').click();
+    const title = await page.locator('.cal-bar h2.title').boundingBox();
+    expect(title!.height, 'the calendar title is on one line').toBeLessThan(40);
     await page.locator('.tabbar').getByRole('button', { name: 'Notes' }).click();
     await page.locator('.side-toggle').click();
     const labels = await page.locator('.note-sort button').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().height));

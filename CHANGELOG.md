@@ -4,7 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
-## [2.27.1] - 2026-11-30
+## [2.28.0] - 2026-11-30
+
+### Changed
+- **The Calendar shows everything, and the Journal screen is gone.** The Calendar opens on the **Agenda** (the past two weeks and the next thirty days) with journal entries (▪), notes (◇) and tasks (☐) all showing, and a switch for each kind. A task runs from its `start:` to the day it was finished, or if unfinished to its due date, or sits on its due date alone with no start. A journal is on its day, a meeting on its `date:`, and any other note on the day in its `created:` line. The day panel can start a journal for a day (today's at once, another day asks first), and the bar has **Open today's journal**. Home's journal buttons are unchanged, and **All journals** opens the Calendar. Journal is no longer in the ⋯ menu or the phone More sheet, and a journal note's **‹ Calendar** button comes back to the calendar.
+ - 2026-11-30
 
 ### Changed
 - **Explore connections is in the ⋯ menu.** The graph of linked notes was still there (the Explore switch inside Search, or ⋯ More → Explore related on a note) but nothing in the header pointed to it. It now has its own entry in the ⋯ menu and in the phone's More sheet.

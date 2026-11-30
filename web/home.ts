@@ -67,7 +67,7 @@ export function html(): string {
       : '') +
     (hj.start ? `<button class="btn${hj.open ? '' : ' primary'}" data-journal-start="${t}">Start today's journal</button>` : '') +
     (yj && yj !== hj.open ? `<button class="btn" data-journal-open="${esc(yj.path)}">Yesterday</button>` : '') +
-    '<button class="btn" data-nav="journal">All journals</button></div></section>';
+    '<button class="btn" data-nav="calendar">All journals</button></div></section>';
   const pins = pinnedNotes(idx);
   h += card(
     'Pinned',
