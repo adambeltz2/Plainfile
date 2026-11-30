@@ -53,8 +53,8 @@ describe('a task that has not started yet', () => {
 
     expect(titles(slipped(index, TODAY))).toEqual(['Late', 'Started']);
     expect(titles(applyFilters(all, { ...NO_FILTERS, due: 'overdue' }, undefined, TODAY))).toEqual(['Late', 'Started']);
-    expect(titles(applyFilters(all, { ...NO_FILTERS, due: 'soon' }, undefined, TODAY))).toEqual(['Late', 'Started']);
-    expect(viewCounts(all, TODAY)).toMatchObject({ late: 2, today: 2, all: 4 });
+    expect(titles(applyFilters(all, { ...NO_FILTERS, due: 'today' }, undefined, TODAY))).toEqual([]);
+    expect(viewCounts(all, TODAY)).toMatchObject({ late: 2, today: 0, all: 4 });
     expect(
       todayView(index.tasks(), TODAY)
         .overdue.map((t) => t.title)

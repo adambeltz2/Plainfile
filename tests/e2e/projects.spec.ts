@@ -850,11 +850,14 @@ test('the Tasks screen has quick views (All, Late, Today, Upcoming, Inbox, No da
     true,
     'home',
   );
-  await nav(page, 'Tasks').click(); // opens on Today: what needs attention
+  await nav(page, 'Tasks').click(); // opens on All, grouped by date: overdue, due today, this week, later, no date
   const views = page.getByRole('group', { name: 'Show' });
-  await expect(views.getByRole('button', { name: /^Today/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.hub-content .task')).toHaveCount(3); // late, today, and soon (within a week)
-  await expect(page.locator('.hub-content')).not.toContainText('Far one');
+  await expect(views.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.hub-content .task')).toHaveCount(7);
+  await views.getByRole('button', { name: /^Today/ }).click(); // Today is what is due today, and nothing else
+  await expect(page.locator('.hub-content .task')).toHaveCount(1);
+  await expect(page.locator('.hub-content')).toContainText('Today one');
+  await expect(page.locator('.hub-content')).not.toContainText('Late one');
   await views.getByRole('button', { name: /^Late/ }).click();
   await expect(page.locator('.hub-content .task')).toHaveCount(1);
   await views.getByRole('button', { name: /^Upcoming/ }).click();

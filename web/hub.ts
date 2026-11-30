@@ -7,6 +7,9 @@ import { applyBulk, planBulk, type BulkAction, type BulkPlan } from '../src/bulk
 import { STATUSES, type Status } from '../src/fields';
 import {
   applyFilters,
+  CREATED_FILTERS,
+  createdMatches,
+  type CreatedFilter,
   currentView,
   EVERYTHING_VIEWS,
   filtersForView,
@@ -225,13 +228,17 @@ function activeChips(): string {
   for (const s of f.statuses) out.push(chip('statuses', s, s));
   for (const p of f.phases) out.push(chip('phases', p, p || 'No phase'));
   for (const p of f.priorities) out.push(chip('priorities', p, p === '-' ? 'No priority' : `Priority ${p}`));
+  if (f.created)
+    out.push(
+      `<span class="chip fchip">Created: ${esc(CREATED_FILTERS.find(([v]) => v === f.created)?.[1] ?? f.created)}<button class="plain-btn x" data-hub-created="${f.created}" aria-label="Remove the created filter">×</button></span>`,
+    );
   // A date view (Overdue, Today, Upcoming, No date) is shown by the counts and the Show list, so it is not repeated here.
   return out.length ? `<div class="chips hub-active">${out.join('')}<button class="btn small" data-hub-clear>Clear all</button></div>` : '';
 }
 
 /** What the filters panel is holding: the facets, not the date views (those are the four counts and the Show list). */
 function filterCount(f: Filters): number {
-  return f.people.length + f.tags.length + f.statuses.length + f.phases.length + f.priorities.length;
+  return f.people.length + f.tags.length + f.statuses.length + f.phases.length + f.priorities.length + (f.created ? 1 : 0);
 }
 
 const countBy = (xs: string[]): [string, number][] =>
@@ -265,6 +272,9 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
   const priorities = countBy(all.map((t) => t.item.priority ?? '-'))
     .sort((a, b) => priorityRank(a[0] === '-' ? undefined : a[0]) - priorityRank(b[0] === '-' ? undefined : b[0]))
     .map(([v, n]): [string, string, number] => [v, v === '-' ? 'No priority' : `Priority ${v}`, n]);
+  const createdOpts = CREATED_FILTERS.map(([v, l]) =>
+    opt(l, all.filter((t) => createdMatches(t.item.created, v, today())).length, f.created === v, `data-hub-created="${v}"`),
+  ).join('');
   const projects = listProjects(idx);
   const proj = (p: Project): string => opt(esc(p.title), p.openTasks, p.path === path, `data-open-project="${esc(p.path)}"`);
   const allOpen = tasksOf(idx, ALL_PROJECTS).filter((t) => t.status !== 'done').length;
@@ -302,6 +312,7 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
       priorities.length > 1 || f.priorities.length ? `<div class="opts">${facet('priorities', priorities)}</div>` : '',
       f.priorities.length > 0,
     ) +
+    sec('created', 'Created', `<div class="opts">${createdOpts}</div>`, !!f.created) +
     sec('phase', 'Phase', phases.length > 1 || f.phases.length ? `<div class="opts">${facet('phases', phases)}</div>` : '', f.phases.length > 0) +
     (tools ? `<h4>Tools</h4>${tools}` : '') +
     '</div>' +
@@ -1015,6 +1026,13 @@ export async function click(target: HTMLElement): Promise<boolean> {
     state.log = undefined;
     hubState.filters = filtersForView(hubState.filters, currentView(hubState.filters) === view && view !== 'all' ? 'all' : view);
     hubState.limits.clear();
+    render();
+    return true;
+  }
+  const created = q<CreatedFilter>('data-hub-created');
+  if (created) {
+    state.log = undefined;
+    hubState.filters.created = hubState.filters.created === created ? undefined : created;
     render();
     return true;
   }

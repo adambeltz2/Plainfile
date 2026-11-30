@@ -53,7 +53,7 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 |---|---|
 | **Home**: a one-line capture bar, week bars and projects at the top, then today, filing, waiting and follow-ups | ![Home](docs/screenshots/home.png) |
 | **Inbox**: what you captured and have not decided about, with File, Do it, Not now, Keep as a note and Discard on each card | ![Inbox](docs/screenshots/inbox.png) |
-| **Tasks**: opens on Today. Search and a View menu, four date counts that filter when tapped, short rows with "3d late" badges, and one filters panel on the left | ![Today](docs/screenshots/today.png) |
+| **Tasks**: opens on All, grouped by date. Search and a View menu, four date counts that filter when tapped, short rows with "3d late" badges, and one filters panel on the left | ![Today](docs/screenshots/today.png) |
 | **Filters**: pick a tag, person, status or project from the panel; counts say what each choice leaves, and Show done brings finished tasks back | ![Tasks](docs/screenshots/tasks.png) |
 | **Task editor**: click a task and its whole file opens in the editor beside the list; Open in full goes to the Notes page | ![Task editor](docs/screenshots/tasks-split.png) |
 | **Group by project**: the same list, side by side by project, from the View menu | ![Tasks by project](docs/screenshots/tasks-by-project.png) |
@@ -78,7 +78,7 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 
 ## Highlights
 
-- **One list of tasks** from inline `- [ ]` lines and one-file-per-task notes, with Tasks (opens on Today; one filters panel for date views, status, project, people and tags; short rows, detail on demand), a project hub (and a Board of status columns), Calendar and a weekly review.
+- **One list of tasks** from inline `- [ ]` lines and one-file-per-task notes, with Tasks (opens on All, grouped by date; one filters panel for date views, status, project, people and tags; short rows, detail on demand), a project hub (and a Board of status columns), Calendar and a weekly review.
 - **A live editor** with `[[links]]`, `#tags`, `@people` and type-ahead; click a link to go there, or to create it.
 - **Safe by design:** every write is the smallest edit, guarded by the file's modified time, with history, a trash, and a readout of the exact lines changed.
 - **Yours:** plain files, no account or server; sync with whatever you already use. Export to Word, PDF, markdown, HTML, CSV and JSON.

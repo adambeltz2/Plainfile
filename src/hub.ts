@@ -24,6 +24,24 @@ export interface HubTask {
 
 export type GroupBy = 'due' | 'status' | 'person' | 'tag' | 'phase' | 'note' | 'project';
 
+export type CreatedFilter = 'today' | 'week' | 'month' | 'older' | 'none';
+export const CREATED_FILTERS: [CreatedFilter, string][] = [
+  ['today', 'Today'],
+  ['week', 'Last 7 days'],
+  ['month', 'Last 30 days'],
+  ['older', 'Older than 30 days'],
+  ['none', 'No created date'],
+];
+
+/** Whether a task created on `created` (if it says so) is in a created-date group, as of `today`. */
+export function createdMatches(created: string | undefined, f: CreatedFilter, today: string): boolean {
+  if (!created) return f === 'none';
+  if (f === 'none') return false;
+  const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${created}T00:00:00Z`)) / 86400000);
+  if (Number.isNaN(days)) return false;
+  return f === 'today' ? days <= 0 : f === 'week' ? days <= 7 : f === 'month' ? days <= 30 : days > 30;
+}
+
 export interface Filters {
   text: string;
   people: string[];
@@ -32,8 +50,10 @@ export interface Filters {
   phases: string[];
   /** Priority letters, and `-` for a task with none. */
   priorities: string[];
-  /** `soon` is late, today and the next seven days (what Today shows); `later` is anything after today (Upcoming). */
-  due?: 'overdue' | 'soon' | 'later' | 'none';
+  /** `overdue` is before today, `today` is due today, `later` is anything after today (Upcoming), `none` has no date. They never overlap. */
+  due?: 'overdue' | 'today' | 'later' | 'none';
+  /** When the task was created (its `created:` date), counting back from today: `week` is the last 7 days and includes today, `month` the last 30. */
+  created?: CreatedFilter;
   /** Hide finished tasks. On by default. */
   hideDone: boolean;
   /** Only tasks that are not filed in any project (the Inbox view). */
@@ -152,23 +172,25 @@ export function hubTasks(index: VaultIndex, projectPath: string): HubTask[] {
 
 export function applyFilters(tasks: HubTask[], f: Filters, keep?: ReadonlySet<string>, today = ''): HubTask[] {
   const q = f.text.trim().toLowerCase();
-  const week = today ? addDays(today, 7) : '';
   return tasks.filter((t) => {
     if (f.hideDone && t.status === 'done' && !keep?.has(t.item.id)) return false;
     if (f.people.length && !f.people.some((p) => t.people.includes(p))) return false;
     if (f.tags.length && !f.tags.some((g) => t.tags.includes(g))) return false;
     if (f.statuses.length && !f.statuses.includes(t.status)) return false;
     if (f.priorities.length && !f.priorities.includes(t.item.priority ?? '-')) return false;
-    if (f.noProject && t.projects?.length) return false;
+    // Typing in the search box looks through every date: a task with no date, or one that is late, is not hidden by the date view.
+    const searching = q.length > 0;
+    if (!searching && f.noProject && t.projects?.length) return false;
     if (f.phases.length && !f.phases.includes(t.phase ?? '')) return false;
+    if (f.created && !createdMatches(t.item.created, f.created, today)) return false;
     // A task just ticked stays in its place (struck through) instead of vanishing from the view it is in.
     const stillOpen = t.status !== 'done' || !!keep?.has(t.item.id);
     // A task that has not started yet is not overdue and is not for today, whatever its due date says.
     const waits = notStarted(t.item, today);
-    if (f.due === 'overdue' && !(t.due && t.due < today && stillOpen && !waits)) return false;
-    if (f.due === 'soon' && !(t.due && t.due <= week && stillOpen && !waits)) return false;
-    if (f.due === 'later' && !(t.due && t.due > today && stillOpen)) return false;
-    if (f.due === 'none' && t.due) return false;
+    if (!searching && f.due === 'overdue' && !(t.due && t.due < today && stillOpen && !waits)) return false;
+    if (!searching && f.due === 'today' && !(t.due === today && stillOpen && !waits)) return false;
+    if (!searching && f.due === 'later' && !(t.due && t.due > today && stillOpen)) return false;
+    if (!searching && f.due === 'none' && t.due) return false;
     if (q && !`${t.item.title} ${t.people.join(' ')} ${t.tags.join(' ')} ${t.phase ?? ''} ${t.note.title}`.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -193,7 +215,7 @@ export const EVERYTHING_VIEWS: QuickView[] = ['inbox', 'followups'];
 export function filtersForView(f: Filters, v: QuickView): Filters {
   const next: Filters = { ...f, statuses: [], due: undefined, noProject: undefined, followups: undefined };
   if (v === 'late') next.due = 'overdue';
-  else if (v === 'today') next.due = 'soon';
+  else if (v === 'today') next.due = 'today';
   else if (v === 'upcoming') next.due = 'later';
   else if (v === 'none') next.due = 'none';
   else if (v === 'waiting') next.statuses = ['waiting'];
@@ -208,7 +230,7 @@ export function currentView(f: Filters): QuickView | undefined {
   if (f.noProject && !f.due && !f.statuses.length) return 'inbox';
   if (f.noProject) return undefined;
   if (f.due === 'overdue' && !f.statuses.length) return 'late';
-  if (f.due === 'soon' && !f.statuses.length) return 'today';
+  if (f.due === 'today' && !f.statuses.length) return 'today';
   if (f.due === 'later' && !f.statuses.length) return 'upcoming';
   if (f.due === 'none' && !f.statuses.length) return 'none';
   if (!f.due && f.statuses.length === 1 && f.statuses[0] === 'waiting') return 'waiting';
@@ -219,11 +241,10 @@ export function currentView(f: Filters): QuickView | undefined {
 /** How many open tasks each quick view would show (`followups` is how many #followup lines there are). */
 export function viewCounts(tasks: HubTask[], today: string, followups = 0): Record<QuickView, number> {
   const open = tasks.filter((t) => t.status !== 'done');
-  const week = addDays(today, 7);
   return {
     all: open.length,
     late: open.filter((t) => t.due && t.due < today && !notStarted(t.item, today)).length,
-    today: open.filter((t) => t.due && t.due <= week && !notStarted(t.item, today)).length,
+    today: open.filter((t) => t.due === today && !notStarted(t.item, today)).length,
     upcoming: open.filter((t) => t.due && t.due > today).length,
     waiting: open.filter((t) => t.status === 'waiting').length,
     inbox: open.filter((t) => !t.projects?.length).length,

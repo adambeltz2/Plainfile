@@ -377,10 +377,10 @@ test.describe('phone navigation', () => {
     for (const n of ['Home', 'Tasks', 'Projects', 'Notes', 'More']) await expect(bar.getByRole('button', { name: new RegExp(`^${n}`) })).toBeVisible();
     const box = await bar.boundingBox();
     expect(box!.y + box!.height).toBeGreaterThan(795); // pinned to the bottom edge
-    // Tasks opens on its Today view, with the four date counts in a row and the work near the top; the other views are in the filters flyout.
+    // Tasks opens on All, grouped by date, with the four date counts in a row and the work near the top; the other views are in the filters flyout.
     await bar.getByRole('button', { name: /^Tasks/ }).click();
     const dates = page.getByRole('group', { name: 'Dates' });
-    await expect(dates.getByRole('button', { name: /^Today/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(dates.getByRole('button', { name: /^Today/ })).toHaveAttribute('aria-pressed', 'false'); // none of the four counts is chosen yet
     const h = await dates.boundingBox();
     expect(h!.y).toBeLessThan(500);
     await page.locator('.hub-filterbtn').click();
