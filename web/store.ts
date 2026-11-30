@@ -16,6 +16,7 @@ export const SAMPLE_DAY = '2026-11-21';
 
 export type ScreenId =
   | 'home'
+  | 'inbox'
   | 'review'
   | 'insight'
   | 'today'

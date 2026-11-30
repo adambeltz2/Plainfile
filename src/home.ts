@@ -26,15 +26,27 @@ export interface TriageItem {
 const hasProject = (n: Note): boolean => listOf(fieldOf(n.frontmatter, 'project')?.value).length > 0;
 const isTaskNote = (n: Note): boolean => !!n.fileTask;
 
+/** A note's `start:` as an ISO day, from the task fields or from the frontmatter of a plain note. */
+function startOf(n: Note): string | undefined {
+  if (n.fileTask?.start) return n.fileTask.start;
+  const v = n.frontmatter.start;
+  if (v instanceof Date && !isNaN(v.getTime())) return v.toISOString().slice(0, 10);
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? v.trim() : undefined;
+}
+
 /**
- * Notes that have not been filed yet: notes in `inbox/` with no project and no tags (a quick note you meant to
- * come back to), and task notes that belong to no project. Newest first.
+ * What is waiting in the Inbox: notes in `inbox/` that have no project and no tags (a quick note you meant to come
+ * back to), and open task notes that belong to no project and have no date or tags. Any decision takes an item out:
+ * filing it, planning it, tagging it, or putting it off until a `start:` day that has not come yet (it returns on
+ * that day). Newest first. Pass `today` to honour put-off items.
  */
-export function triage(index: VaultIndex): TriageItem[] {
+export function triage(index: VaultIndex, today?: string): TriageItem[] {
   const out: TriageItem[] = [];
   for (const n of index.notes.values()) {
+    const later = !!today && (startOf(n) ?? '') > today;
+    if (later) continue;
     if (isTaskNote(n)) {
-      if (!n.fileTask?.done && !hasProject(n) && !/(^|\/)projects\//.test(n.path))
+      if (!n.fileTask?.done && !hasProject(n) && !/(^|\/)projects\//.test(n.path) && !n.fileTask?.due && n.tags.length === 0)
         out.push({ kind: 'task', path: n.path, title: n.title, id: `${n.path}:${n.fileTask?.statusLine}`, created: n.fileTask?.created });
       continue;
     }

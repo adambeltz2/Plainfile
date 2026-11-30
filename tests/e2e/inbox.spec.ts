@@ -1,0 +1,123 @@
+import { expect, test } from '@playwright/test';
+import { listFiles, localDate, nav, openVault, readFile, readFileOrEmpty } from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+});
+
+const TOMORROW = localDate(1);
+const VAULT: Record<string, string> = {
+  'projects/site/index.md': '---\ntitle: Website\ntype: project\nactive: true\n---\n# Website\n',
+  'inbox/2026-11-21 1420.md': '---\ntitle: "Idea about logos"\ncreated: 2026-11-21\nproject:\ntags: []\n---\n\nCall Dana\n',
+  'inbox/plain.md': 'A loose thought',
+  'tasks/Buy bulbs.md': '---\ntitle: Buy bulbs\nstatus: todo\ncreated: 2026-11-21\n---\n',
+  'tasks/Planned.md': '---\ntitle: Planned\nstatus: todo\ndue: 2026-12-01\n---\n',
+};
+const card = (page: import('@playwright/test').Page, title: string) => page.locator('.rv-card', { hasText: title });
+
+async function openInbox(page: import('@playwright/test').Page): Promise<string> {
+  const dir = await openVault(page, VAULT, true, 'home');
+  await nav(page, 'Inbox').click();
+  await expect(page.locator('.title')).toHaveText('Inbox');
+  return dir;
+}
+
+test.describe('the Inbox', () => {
+  test('is a tab with a count, lists what is undecided, and a title opens the note', async ({ page }) => {
+    await openVault(page, VAULT, true, 'home');
+    await expect(
+      page
+        .locator('.nav')
+        .getByRole('button', { name: /^Inbox/ })
+        .locator('.badge'),
+    ).toHaveText('3');
+    await nav(page, 'Inbox').click();
+    for (const t of ['Idea about logos', 'plain', 'Buy bulbs']) await expect(card(page, t)).toBeVisible();
+    await expect(page.locator('.rv-card', { hasText: 'Planned' })).toHaveCount(0); // it has a date, so it is decided
+    await card(page, 'Idea about logos').getByRole('button', { name: 'Idea about logos' }).click();
+    await expect(page.locator('.cm-content')).toContainText('Call Dana');
+  });
+
+  test('File puts a project and tags on a note and shows the exact lines it changed', async ({ page }) => {
+    const dir = await openInbox(page);
+    const c = card(page, 'Idea about logos');
+    await c.locator('select').selectOption({ label: 'Website' });
+    await c.locator('input[data-inbox-tags]').fill('#launch');
+    await c.getByRole('button', { name: 'File' }).click();
+    await expect(card(page, 'Idea about logos')).toHaveCount(0);
+    await expect(page.locator('.notice[role="status"]')).toContainText('Filed “Idea about logos”');
+    await expect(page.locator('.diff')).toBeVisible();
+    const text = await readFile(page, dir, 'inbox/2026-11-21 1420.md');
+    expect(text).toContain('project: site');
+    expect(text).toContain('launch');
+    expect(text).toContain('Call Dana'); // the body is untouched
+  });
+
+  test('File with nothing chosen asks for something instead of doing nothing', async ({ page }) => {
+    await openInbox(page);
+    await card(page, 'plain').getByRole('button', { name: 'File' }).click();
+    await expect(page.locator('.notice.err')).toContainText('Pick a project or type a tag');
+    await expect(card(page, 'plain')).toBeVisible();
+  });
+
+  test('Do it sets a due date on a task and takes it out; Not now puts it off with a start date', async ({ page }) => {
+    const dir = await openInbox(page);
+    await card(page, 'Buy bulbs').getByRole('button', { name: 'Tomorrow' }).first().click();
+    await expect(card(page, 'Buy bulbs')).toHaveCount(0);
+    expect(await readFile(page, dir, 'tasks/Buy bulbs.md')).toContain(`due: ${TOMORROW}`);
+
+    await card(page, 'plain').getByRole('button', { name: 'Next week' }).click();
+    await expect(card(page, 'plain')).toHaveCount(0);
+    expect(await readFile(page, dir, 'inbox/plain.md')).toBe(`---\nstart: ${localDate(7)}\n---\nA loose thought`);
+    await expect(
+      page
+        .locator('.nav')
+        .getByRole('button', { name: /^Inbox/ })
+        .locator('.badge'),
+    ).toHaveText('1');
+  });
+
+  test('Keep as a note moves a quick note to notes/ without changing it', async ({ page }) => {
+    const dir = await openInbox(page);
+    await card(page, 'plain').getByRole('button', { name: 'Keep as a note' }).click();
+    await expect(card(page, 'plain')).toHaveCount(0);
+    const files = await listFiles(page, dir);
+    expect(files).toContain('notes/plain.md');
+    expect(files).not.toContain('inbox/plain.md');
+    expect(await readFile(page, dir, 'notes/plain.md')).toBe('A loose thought');
+  });
+
+  test('Discard moves it to the trash and Undo puts it back', async ({ page }) => {
+    const dir = await openInbox(page);
+    await card(page, 'plain').getByRole('button', { name: 'Discard' }).click();
+    await expect(card(page, 'plain')).toHaveCount(0);
+    expect((await listFiles(page, dir)).some((f) => f.startsWith('.plainfile/trash/'))).toBe(true);
+    expect(await readFileOrEmpty(page, dir, 'inbox/plain.md')).toBe('');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(card(page, 'plain')).toBeVisible();
+    expect(await readFile(page, dir, 'inbox/plain.md')).toBe('A loose thought');
+  });
+
+  test('capturing from the Inbox page adds to it, and an empty Inbox says so', async ({ page }) => {
+    await openVault(page, { 'a.md': '# A\n' }, true, 'home');
+    await nav(page, 'Inbox').click();
+    await expect(page.locator('.empty')).toContainText('The Inbox is clear');
+    await page.locator('#inbox-quick-text, .inbox-quick input').first().fill('Call the plumber');
+    await page.keyboard.press('Enter');
+    await expect(card(page, 'Call the plumber')).toBeVisible();
+  });
+
+  test('on a phone Inbox is in the bottom bar and the six tabs all fit', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openVault(page, VAULT, true, 'home');
+    const bar = page.locator('.tabbar');
+    for (const n of ['Home', 'Inbox', 'Tasks', 'Projects', 'Notes', 'More']) {
+      const box = await bar.getByRole('button', { name: new RegExp(`^${n}`) }).boundingBox();
+      expect(box!.x, n).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, n).toBeLessThanOrEqual(390);
+    }
+    await bar.getByRole('button', { name: /^Inbox/ }).click();
+    await expect(page.locator('.title')).toHaveText('Inbox');
+    await expect(card(page, 'Buy bulbs')).toBeVisible();
+  });
+});

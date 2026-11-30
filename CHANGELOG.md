@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.25.0] - 2026-11-30
+
+### Added
+- **An Inbox.** A new tab (and a phone tab) for what you captured and have not decided about: quick notes in `inbox/` and task notes with no project, date or tags. Each one has a card with **File** (pick a project and tags), **Do it** (a due date, for tasks), **Not now** (Tomorrow or Next week: it writes `start:` and the item returns that day), **Keep as a note** (moves it to `notes/`, fixing links) and **Discard** (to the trash, with Undo). Every choice is one guarded edit and shows the exact lines it changed. The capture box is on the page too. The count shows on the tab.
+
+### Changed
+- **What counts as unfiled.** A task note with a due date or a tag has been decided about, so it no longer appears in the Inbox, Home's Inbox card or the weekly review's triage step. Home's "Needs filing" card is now the Inbox card and opens the Inbox.
+
 ## [2.24.2] - 2026-11-30
 
 ### Changed

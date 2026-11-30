@@ -47,7 +47,7 @@ function stepBar(): string {
 function triageHtml(): string {
   const idx = state.index;
   if (!idx) return '';
-  const items = triage(idx);
+  const items = triage(idx, today());
   const projects = listProjects(idx);
   if (!items.length) return ask('Everything is filed', 'Nothing to do here.');
   return (
