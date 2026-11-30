@@ -845,7 +845,7 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 
 /* The header's folder menu (the ⋯ button): Check for changes and Change folder or service. */
 .hdr-menu-wrap { position: relative; display: inline-block; }
-.hdr-menu-wrap .nav-menu { left: auto; right: 0; min-width: 15rem; }
+.hdr-menu-wrap .nav-menu { left: auto; right: 0; min-width: 16rem; width: max-content; max-width: calc(100vw - 24px); }
 
 /* Quick views above the task list: All, Late, Today, This week, Waiting, No date. */
 
@@ -1049,3 +1049,8 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 .pnext { grid-column: 2; font-size: 13px; overflow-wrap: anywhere; }
 .hp-next { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .hub-nextaction { margin-top: 2px; }
+
+/* A menu entry with a quiet line under it (Check for changes, Change folder or service) */
+.nav-menu button.stack { flex-direction: column; align-items: flex-start; gap: 0; }
+.nav-menu button.stack .muted { font-size: 12px; }
+.nav-menu button.stack:hover .muted, .nav-menu button.stack:focus-visible .muted { color: inherit; opacity: 0.8; }

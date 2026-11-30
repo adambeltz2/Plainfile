@@ -53,7 +53,17 @@ test.describe('the header on a wide screen', () => {
     await more.click();
     const menu = page.locator('.hdr-menu');
     await expect(menu).toBeVisible();
-    for (const t of ['Journal', 'People', 'Weekly review', 'Insight', 'Vault health', 'Cheat sheet', 'Check for changes', 'Change folder or service']) {
+    for (const t of [
+      'Journal',
+      'People',
+      'Explore connections',
+      'Weekly review',
+      'Insight',
+      'Vault health',
+      'Cheat sheet',
+      'Check for changes',
+      'Change folder or service',
+    ]) {
       await expect(menu.getByRole('menuitem', { name: new RegExp(`^${t}`) })).toBeVisible();
     }
     await expect(menu.getByRole('group', { name: 'Color theme' })).toBeVisible();
@@ -140,4 +150,15 @@ test('on a phone the Calendar icon sits in the header and the More sheet no long
   // The header still fits on one line at this width.
   const box = await page.locator('header.bar').boundingBox();
   expect(box!.height).toBeLessThan(80);
+});
+
+test('Explore connections is in the ⋯ menu and opens the graph, wide and on a phone', async ({ page }) => {
+  await openVault(page, { 'a.md': '# A\nSee [[B]].\n', 'b.md': '# B\n' }, true, 'home');
+  await nav(page, 'Explore connections').click();
+  await expect(page.locator('.finder')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveAttribute('aria-current', 'true'); // the menu marks the screen it opened
+  await page.setViewportSize({ width: 390, height: 800 });
+  await nav(page, 'Home').click();
+  await nav(page, 'Explore connections').click();
+  await expect(page.locator('.finder')).toBeVisible();
 });

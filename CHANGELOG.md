@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.27.1] - 2026-11-30
+
+### Changed
+- **Explore connections is in the ⋯ menu.** The graph of linked notes was still there (the Explore switch inside Search, or ⋯ More → Explore related on a note) but nothing in the header pointed to it. It now has its own entry in the ⋯ menu and in the phone's More sheet.
+- **The ⋯ menu reads better.** It is wide enough that "Check for changes" and "Change folder or service…" no longer wrap, with their quiet line underneath.
+
 ## [2.27.0] - 2026-11-30
 
 ### Removed
