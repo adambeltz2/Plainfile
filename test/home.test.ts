@@ -24,9 +24,10 @@ async function setup() {
 }
 
 describe('Home helpers', () => {
-  it('triage lists unfiled quick notes and task notes, newest first, and not what is already filed', async () => {
+  it('triage lists undecided quick notes and task notes, newest first, and not what is filed, planned or tagged', async () => {
     const { index } = await setup();
-    expect(triage(index).map((t) => `${t.kind}:${t.title}`)).toEqual(['note:2026-11-21 14:20', 'task:Call Dana', 'task:Waiting thing', 'note:plain']);
+    // A task note with a date has been planned, so it is not waiting for a decision any more.
+    expect(triage(index).map((t) => `${t.kind}:${t.title}`)).toEqual(['note:2026-11-21 14:20', 'task:Waiting thing', 'note:plain']);
   });
 
   it('finds what slipped, what is waited on and for how long, the week ahead and undated tasks', async () => {

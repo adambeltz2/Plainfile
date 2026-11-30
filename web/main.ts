@@ -8,6 +8,7 @@ import * as guide from './guide';
 import * as changelogScreen from './changelog';
 import * as health from './health';
 import * as homeScreen from './home';
+import * as inboxScreen from './inbox';
 import * as reviewScreen from './review';
 import * as reportUi from './report';
 import * as newmenu from './newmenu';
@@ -111,6 +112,7 @@ function isCurrent(id: ScreenId): boolean {
 /** The tabs used every day sit in the header; the rest are under More, so the bar stays short. */
 const NAV: { id: ScreenId; label: string }[] = [
   { id: 'home', label: 'Home' },
+  { id: 'inbox', label: 'Inbox' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'projects', label: 'Projects' },
   { id: 'notes', label: 'Notes' },
@@ -135,6 +137,7 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   // The Projects tab shows the list of projects, not whichever project (or the all-tasks view) was open last.
   if (screen === 'projects') projectScreen.projectState.path = '';
   if (screen === 'review' && state.screen !== 'review') reviewScreen.startReview();
+  if (screen === 'inbox' && state.screen !== 'inbox') inboxScreen.startInbox();
   state.error = '';
   // Choosing People shows the list of people, not whichever person you looked at last.
   if (screen === 'people') peopleScreen.openList();
@@ -229,7 +232,7 @@ const SIDE_LABEL: Record<string, string> = {
 function tabbar(hc: number): string {
   const open = state.index ? state.index.tasks().filter((t) => !t.done).length : 0;
   const tab = (id: ScreenId, label: string): string =>
-    `<button class="tab-b" data-nav="${id}" aria-current="${isCurrent(id)}">${label}${id === 'tasks' && open ? ` <span class="badge" aria-label="${open} open task${open === 1 ? '' : 's'}">${open}</span>` : ''}</button>`;
+    `<button class="tab-b" data-nav="${id}" aria-current="${isCurrent(id)}">${label}${id === 'inbox' && inboxScreen.inboxCount() ? ` <span class="badge" aria-label="${inboxScreen.inboxCount()} to decide about">${inboxScreen.inboxCount()}</span>` : ''}${id === 'tasks' && open ? ` <span class="badge" aria-label="${open} open task${open === 1 ? '' : 's'}">${open}</span>` : ''}</button>`;
   const sheet = moreOpen
     ? '<div class="more-back" data-act="more-close"><div class="more-sheet" role="dialog" aria-label="More">' +
       ['journal:Journal', 'people:People', 'review:Weekly review', 'insight:Insight', 'health:Vault health', 'guide:Cheat sheet']
@@ -243,19 +246,20 @@ function tabbar(hc: number): string {
       '<button class="btn" data-act="switch-vault" data-more-item>Change folder or service…</button>' +
       `${themeControl()}<button class="btn" data-act="more-close">Close</button></div></div>`
     : '';
-  return `<nav class="tabbar" aria-label="Main">${tab('home', 'Home')}${tab('tasks', 'Tasks')}${tab('projects', 'Projects')}${tab('notes', 'Notes')}<button class="tab-b" data-act="more-toggle" aria-expanded="${moreOpen}">More${hc ? ' •' : ''}</button></nav>${sheet}`;
+  return `<nav class="tabbar" aria-label="Main">${tab('home', 'Home')}${tab('inbox', 'Inbox')}${tab('tasks', 'Tasks')}${tab('projects', 'Projects')}${tab('notes', 'Notes')}<button class="tab-b" data-act="more-toggle" aria-expanded="${moreOpen}">More${hc ? ' •' : ''}</button></nav>${sheet}`;
 }
 
 function shell(): string {
   const hc = healthCount();
   /** Open tasks, for the small number on the Tasks tab. */
   const openTasks = state.index ? state.index.tasks().filter((t) => !t.done).length : 0;
+  const waiting = inboxScreen.inboxCount();
   const focusing = state.screen === 'notes' && notes.notes.focus && !!notes.notes.path;
   let h = `<div class="wrap${focusing ? ' focus' : ''}"><header class="bar"><h1><button class="logo" data-nav="home" aria-label="tendfile, go to Home" title="Home">${LOGO_MARK}<span class="logo-text">tendfile</span></button></h1>`;
   h += `<span class="tag-pill${state.demo ? '' : ' inv'}" title="${esc(state.name)}">${esc(state.name)}</span>`;
   h += '<nav class="nav" aria-label="Screens">';
   for (const n of NAV) {
-    h += `<button class="navbtn" data-nav="${n.id}" aria-current="${isCurrent(n.id)}">${n.label}${n.id === 'tasks' && openTasks ? ` <span class="badge" title="${openTasks} open task${openTasks === 1 ? '' : 's'}" aria-label="${openTasks} open task${openTasks === 1 ? '' : 's'}">${openTasks}</span>` : ''}</button>`;
+    h += `<button class="navbtn" data-nav="${n.id}" aria-current="${isCurrent(n.id)}">${n.label}${n.id === 'inbox' && waiting ? ` <span class="badge" title="${waiting} thing${waiting === 1 ? '' : 's'} to decide about" aria-label="${waiting} thing${waiting === 1 ? '' : 's'} to decide about">${waiting}</span>` : ''}${n.id === 'tasks' && openTasks ? ` <span class="badge" title="${openTasks} open task${openTasks === 1 ? '' : 's'}" aria-label="${openTasks} open task${openTasks === 1 ? '' : 's'}">${openTasks}</span>` : ''}</button>`;
   }
   h += '</nav><span class="grow"></span>';
   h += '<button class="btn" data-act="palette-open" title="Open a note, add a task, or run an action (Ctrl/Cmd+P)" aria-label="Go to">Go to…</button>';
@@ -323,6 +327,9 @@ function shell(): string {
       break;
     case 'review':
       h += reviewScreen.html();
+      break;
+    case 'inbox':
+      h += inboxScreen.html();
       break;
     case 'projects':
       h += projectScreen.html();
@@ -594,6 +601,9 @@ app.addEventListener('click', (e) => {
       case 'review':
         await reviewScreen.click(target);
         break;
+      case 'inbox':
+        await inboxScreen.click(target);
+        break;
       case 'projects':
         await projectScreen.click(target);
         break;
@@ -639,6 +649,7 @@ app.addEventListener('input', (e) => {
   if (state.screen === 'projects' && projectScreen.input(e)) return;
   if (state.screen === 'people' && peopleScreen.input(e)) return;
   if (state.screen === 'review' && reviewScreen.input(e)) return;
+  if (state.screen === 'inbox' && inboxScreen.input(e)) return;
   if (state.screen === 'calendar' && calendarScreen.input(e)) return;
   if (state.screen === 'journal' && journalScreen.input(e)) return;
   if (todayScreen.input(e)) return;
@@ -653,6 +664,7 @@ app.addEventListener('change', (e) => {
   if (state.screen === 'insight' && insightScreen.change(e)) return;
   if ((state.screen === 'today' || state.screen === 'projects') && todayScreen.change(e)) return;
   if (state.screen === 'review' && reviewScreen.change(e)) return;
+  if (state.screen === 'inbox' && inboxScreen.change(e)) return;
   if (state.screen === 'calendar' && calendarScreen.change(e)) return;
   if (rename.change(e)) return;
   notes.change(e);

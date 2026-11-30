@@ -22,7 +22,7 @@ test('Home puts Today beside the other cards, so nothing waits below a tall list
   for (let i = 0; i < 12; i++) files[`tasks/T${i}.md`] = `---\ntitle: Task ${i}\nstatus: todo\ndue: ${TODAY}\n---\n`;
   await openVault(page, files, true, 'home');
   const today = await card(page, 'Today').boundingBox();
-  const filing = await card(page, 'Needs filing').boundingBox();
+  const filing = await card(page, 'Inbox').boundingBox();
   const projects = await card(page, 'Projects').boundingBox();
   expect(today!.x).toBeGreaterThan(projects!.x + projects!.width - 1); // Today is a column to the right
   expect(filing!.y).toBeLessThan(800); // the smaller cards are on the first screen
@@ -89,8 +89,8 @@ test.describe('Home', () => {
   test('is the first screen and shows capture, today, where you left off, filing, waiting, the week and projects', async ({ page }) => {
     await openVault(page, VAULT, true, 'home');
     await expect(page.locator('.home')).toBeVisible();
-    for (const h of ['Today', 'Needs filing', 'Waiting on', 'Projects']) await expect(page.locator('.home-card h3', { hasText: h })).toBeVisible();
-    await expect(card(page, 'Needs filing').locator('.chip.late')).toHaveText('4'); // the quick note and three task notes with no project
+    for (const h of ['Today', 'Inbox', 'Waiting on', 'Projects']) await expect(page.locator('.home-card h3', { hasText: h })).toBeVisible();
+    await expect(card(page, 'Inbox').locator('.chip.late')).toHaveText('2'); // the quick note and the task with no project and no date (the two dated tasks are planned)
     await expect(card(page, 'Waiting on')).toContainText('Waiting one');
     await expect(card(page, 'Waiting on')).toContainText('@pat');
     await expect(card(page, 'Today')).toContainText('Due today');
@@ -112,20 +112,20 @@ test.describe('Home', () => {
     expect((await listFiles(page, dir)).some((f) => /^inbox\/\d{4}-\d{2}-\d{2} \d{4}\.md$/.test(f))).toBe(true);
   });
 
-  test('the buttons lead to the Today view and to the weekly review', async ({ page }) => {
+  test('the buttons lead to the Today view and to the Inbox', async ({ page }) => {
     await openVault(page, VAULT, true, 'home');
     await page.getByRole('button', { name: 'All of Today' }).click();
     await expect(page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^Today/ })).toHaveAttribute('aria-pressed', 'true');
     await nav(page, 'Home').click();
-    await page.getByRole('button', { name: /^File all|File them/ }).click();
-    await expect(page.locator('.title')).toHaveText('Weekly review');
+    await page.getByRole('button', { name: 'Open the Inbox' }).click();
+    await expect(page.locator('.title')).toHaveText('Inbox');
   });
 });
 
 test.describe('Weekly review', () => {
   test('files, reschedules, finishes and plans, each as one guarded edit, then returns Home', async ({ page }) => {
     const dir = await openVault(page, VAULT, true, 'home');
-    await page.getByRole('button', { name: /^File all|File them/ }).click();
+    await nav(page, 'Weekly review').click();
 
     // 1 Triage: file the quick note into the project with a tag. Only those two fields change.
     const quick = page.locator('.rv-card', { hasText: '2026-11-21 14:20' });
@@ -216,7 +216,7 @@ test('Weekly review on a phone: every step tab is fully on screen, and nothing s
   await page.goto('/');
   await page.setViewportSize({ width: 390, height: 844 });
   await openVault(page, VAULT, true, 'home');
-  await page.getByRole('button', { name: /^File all|File them/ }).click();
+  await nav(page, 'Weekly review').click();
   await expect(page.locator('.review')).toBeVisible();
   for (let i = 0; i < 4; i++) {
     const box = await page.getByRole('tab').nth(i).boundingBox();

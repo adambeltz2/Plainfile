@@ -14,7 +14,7 @@ test.describe('the Journal tab', () => {
   test('is under the ⋯ menu, and lands on the calendar with today selected', async ({ page }) => {
     await openVault(page, { [`journal/${Y}.md`]: j(Y), 'a.md': '# A\n' });
     const tabs = await page.locator('.nav .navbtn').allInnerTexts();
-    expect(tabs.map((t) => t.replace(/\s*\d+$/, '').trim())).toEqual(['Home', 'Tasks', 'Projects', 'Notes']);
+    expect(tabs.map((t) => t.replace(/\s*\d+$/, '').trim())).toEqual(['Home', 'Inbox', 'Tasks', 'Projects', 'Notes']);
     await nav(page, 'Journal').click();
     await expect(page.locator('.jgrid')).toBeVisible();
     await expect(page.locator('.jday.sel')).toHaveAttribute('data-j-day', T);

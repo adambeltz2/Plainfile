@@ -23,6 +23,7 @@ export type PaletteItem =
 
 const SCREENS: [string, string][] = [
   ['home', 'Home'],
+  ['inbox', 'Inbox'],
   ['today', 'Today'],
   ['tasks-all', 'All tasks'],
   ['calendar', 'Calendar'],

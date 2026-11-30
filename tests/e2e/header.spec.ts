@@ -32,11 +32,11 @@ test('clicking the tendfile name goes Home, on a wide screen and on a phone', as
 });
 
 test.describe('the header on a wide screen', () => {
-  test('shows four places, a Calendar icon, and everything else under the ⋯ menu', async ({ page }) => {
+  test('shows five places, the Search and Calendar icons, and everything else under the ⋯ menu', async ({ page }) => {
     await openVault(page, { 'a.md': '# A\n' }, true, 'home');
     const nav = page.locator('.nav');
-    for (const t of ['Home', 'Tasks', 'Projects', 'Notes']) await expect(nav.getByRole('button', { name: t, exact: true })).toBeVisible();
-    await expect(nav.getByRole('button')).toHaveCount(4);
+    for (const t of ['Home', 'Inbox', 'Tasks', 'Projects', 'Notes']) await expect(nav.getByRole('button', { name: new RegExp(`^${t}`) })).toBeVisible();
+    await expect(nav.getByRole('button')).toHaveCount(5);
     await expect(nav.getByRole('button', { name: 'Today', exact: true })).toHaveCount(0); // it is the Tasks tab's first view now
     for (const t of ['Calendar', 'Search', 'Journal', 'People', 'Insight']) await expect(nav.getByRole('button', { name: t, exact: true })).toHaveCount(0);
     await expect(page.locator('header.bar').getByRole('button', { name: 'Search', exact: true })).toBeVisible();

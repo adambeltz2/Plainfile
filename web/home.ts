@@ -2,7 +2,8 @@ import { fmtDate, fmtDateLong } from '../src/dates';
 import { portfolio } from '../src/hub';
 import { homeJournal, journalFor, listJournals } from '../src/journal';
 import { addDays } from '../src/query';
-import { triage, waitingOn, weekAhead } from '../src/home';
+import { waitingOn, weekAhead } from '../src/home';
+import { inboxItems } from '../src/inbox';
 import { listFollowUps } from '../src/projects';
 import { todayView } from '../src/query';
 import { justDone, render, state, today } from './store';
@@ -26,7 +27,7 @@ export function html(): string {
   const t = today();
   const v = todayView(idx.tasks(), t, justDone);
   const due = [...v.overdue, ...v.today];
-  const unfiled = triage(idx);
+  const unfiled = inboxItems(idx, t);
   const waiting = waitingOn(idx, t);
   const week = weekAhead(idx, t);
   const peak = Math.max(1, ...week.map((d) => d.open));
@@ -90,7 +91,7 @@ export function html(): string {
       : '<p class="muted small" style="margin:0">No projects yet. Make one from + New.</p>',
   );
   h += card(
-    'Needs filing',
+    'Inbox',
     unfiled.length
       ? list(
           unfiled
@@ -99,8 +100,8 @@ export function html(): string {
               (u) =>
                 `<button class="item note-quick" data-open="${esc(u.path)}"><span>${esc(u.title)}</span><span class="chip quiet">${u.kind === 'task' ? 'task' : 'note'}</span></button>`,
             ),
-        ) + `<button class="btn small primary" data-nav="review">${unfiled.length > 3 ? `File all ${unfiled.length}` : 'File them'}</button>`
-      : '<p class="muted small" style="margin:0">Everything is filed.</p>',
+        ) + `<button class="btn small primary" data-nav="inbox">Open the Inbox</button>`
+      : '<p class="muted small" style="margin:0">The Inbox is clear.</p>',
     unfiled.length ? ` <span class="chip late">${unfiled.length}</span>` : '',
   );
   h += card(

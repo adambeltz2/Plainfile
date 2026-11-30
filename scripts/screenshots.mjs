@@ -25,6 +25,8 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
 
 let page = await session({ width: 1280, height: 800 }, 'light');
 await shot(page, 'home');
+await nav(page, 'Inbox');
+await shot(page, 'inbox');
 await nav(page, 'Tasks');
 await shot(page, 'today');
 await page.locator('#quick-text').fill('Send logos +website-relaunch @dana #launch due:friday');
