@@ -16,21 +16,31 @@ function open(): Promise<IDBDatabase> {
     req.onupgradeneeded = () => {
       for (const s of [STORE, IDS]) if (!req.result.objectStoreNames.contains(s)) req.result.createObjectStore(s);
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      // Let another tab (an older copy of the app, say) upgrade or delete the database instead of waiting on this connection.
+      req.result.onversionchange = () => req.result.close();
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
+    // Another tab still holds an older version open and has not let go. Do not wait for it: say so and carry on without the saved copy.
+    req.onblocked = () => reject(new Error('The saved-folder database is in use by another tab.'));
   });
 }
 
 async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
+  let db: IDBDatabase | undefined;
   try {
-    const db = await open();
+    db = await open();
+    const d = db;
     return await new Promise<T>((resolve, reject) => {
-      const req = fn(db.transaction(STORE, mode).objectStore(STORE));
+      const req = fn(d.transaction(STORE, mode).objectStore(STORE));
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
   } catch {
     return undefined;
+  } finally {
+    db?.close();
   }
 }
 
@@ -77,12 +87,14 @@ interface CacheId {
  * Best effort: if storage is blocked this falls back to the folder name, which is what it used to be.
  */
 export async function cacheNamespace(h: FileSystemDirectoryHandle): Promise<{ id: string; keep: Set<string> }> {
+  let db: IDBDatabase | undefined;
   try {
-    const db = await open();
+    db = await open();
+    const d = db;
     // Read everything first: a transaction closes as soon as we wait on anything but IndexedDB (isSameEntry), so writing comes after.
     const all = await new Promise<{ key: string; value: CacheId }[]>((resolve, reject) => {
       const out: { key: string; value: CacheId }[] = [];
-      const req = db.transaction(IDS, 'readonly').objectStore(IDS).openCursor();
+      const req = d.transaction(IDS, 'readonly').objectStore(IDS).openCursor();
       req.onsuccess = () => {
         const c = req.result;
         if (!c) return resolve(out);
@@ -103,7 +115,7 @@ export async function cacheNamespace(h: FileSystemDirectoryHandle): Promise<{ id
     if (!id) id = crypto.randomUUID();
     keep.add(id);
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(IDS, 'readwrite');
+      const tx = d.transaction(IDS, 'readwrite');
       const store = tx.objectStore(IDS);
       for (const k of forget) store.delete(k);
       store.put({ handle: h, used: now } satisfies CacheId, id);
@@ -113,5 +125,7 @@ export async function cacheNamespace(h: FileSystemDirectoryHandle): Promise<{ id
     return { id, keep };
   } catch {
     return { id: h.name, keep: new Set<string>() };
+  } finally {
+    db?.close();
   }
 }

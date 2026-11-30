@@ -14,5 +14,7 @@ interface Window {
   /** Test hook: open any FileSystemDirectoryHandle as the vault. */
   __plainfile?: {
     openHandle(h: FileSystemDirectoryHandle, name?: string): Promise<void>;
+    /** Test hook: the id the saved index of a folder is kept under. */
+    cacheNamespace(h: FileSystemDirectoryHandle): Promise<{ id: string }>;
   };
 }
