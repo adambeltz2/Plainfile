@@ -124,16 +124,25 @@ const taskSig = (path: string): string =>
     (state.index?.tasks() ?? []).filter((t) => t.path === path).map((t) => [t.line, t.title, t.done, t.due, t.start, t.status, t.priority, t.tags, t.who]),
   );
 let editedSig = '';
+let listStale = false;
 
 /** Open the selected task's file in the editor beside the list (wide screens only). */
 export async function openTaskEditor(id: string): Promise<void> {
   const t = state.index?.getTask(id);
   if (!t || isNarrow() || hubState.tab !== 'tasks' || hubState.selectMode) return;
   hubState.editing = true;
+  // A saved edit that changes what the list shows is drawn when you leave the editor, not while you type in it: a redraw
+  // would close the suggestions (dates, statuses, people) that are open.
   notes.onSaved = (path) => {
     const s = taskSig(path);
     if (s === editedSig) return;
     editedSig = s;
+    if (notes.handle?.hasFocus()) listStale = true;
+    else render();
+  };
+  notes.onBlur = () => {
+    if (!listStale) return;
+    listStale = false;
     render();
   };
   if (notes.handle && notes.path === t.path) notes.pending = { line: t.line };
@@ -147,6 +156,8 @@ export async function closeEditor(): Promise<void> {
   hubState.editing = false;
   await flush();
   notes.onSaved = undefined;
+  notes.onBlur = undefined;
+  listStale = false;
   notes.handle?.destroy();
   notes.handle = undefined;
   notes.path = undefined;

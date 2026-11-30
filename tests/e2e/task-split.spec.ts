@@ -45,8 +45,30 @@ test.describe('the Tasks split view', () => {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('End');
     await page.keyboard.type(' v2');
+    await expect.poll(() => readFile(page, dir, 'tasks/Plan the launch.md')).toContain('title: Plan the launch v2');
+    await expect(row(page, 'Plan the launch v2')).toHaveCount(0); // not redrawn while you are still typing in the editor
+    await page.locator('#hub-q').click(); // leaving the editor
     await expect(row(page, 'Plan the launch v2')).toBeVisible();
     expect(await readFile(page, dir, 'tasks/Plan the launch.md')).toContain('title: Plan the launch v2');
+  });
+
+  test('suggestions for dates, statuses and people work in the pane as in Notes, and survive the autosave', async ({ page }) => {
+    const dir = await openTasks(page);
+    await row(page, 'Plan the launch').locator('.t').click();
+    const content = page.locator('#task-editor-slot .cm-content');
+    await content.click();
+    await page.keyboard.press('Control+Home');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown'); // the due: line
+    await page.keyboard.press('End');
+    for (let i = 0; i < 10; i++) await page.keyboard.press('Backspace');
+    await page.keyboard.type('fr');
+    const popup = page.locator('.cm-tooltip-autocomplete');
+    await expect(popup).toContainText('friday');
+    await page.waitForTimeout(1500); // longer than the autosave pause: a redraw of the list used to close the suggestions here
+    await expect(popup).toContainText('friday');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => readFile(page, dir, 'tasks/Plan the launch.md')).toMatch(/due: \d{4}-\d{2}-\d{2}\n/);
+    expect(await readFile(page, dir, 'tasks/Plan the launch.md')).not.toContain(`due: ${DUE}`);
   });
 
   test('an inline task opens its note at that line', async ({ page }) => {
