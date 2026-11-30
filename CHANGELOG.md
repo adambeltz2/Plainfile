@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.30.1] - 2026-11-30
+
+### Added
+- **`status:` on a task line behaves like `due:`** in the editor: `status:doing`, `waiting`, `todo` and `done` show as a chip, and typing `status:` offers the four values.
+
+### Changed
+- **The Calendar opens on the current month** whenever you arrive from another screen, with today selected.
+- **Faster, tidier checks:** the duplicate phone-fit tests are one test, and CI runs the quick checks and the browser tests in parallel (two shards). `npm run e2e:quick` runs only the browser specs you changed; `npm run docs:assets` regenerates the screenshots and demo GIF.
+
 ## [2.30.0] - 2026-11-30
 
 ### Added

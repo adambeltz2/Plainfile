@@ -143,3 +143,4 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 
 ## 4. Principle from use
 Folders, `status` and `active` can be changed at any time in any editor. The app reads them as they are and never assumes a location or an archive means a task is finished: an open task shows wherever it lives. Apply this to every new view and filter: decide by the task's own state, not by where its file sits.
+- `[FEATURE]` "Make this its own task note" on an inline `- [ ]` line (task pane and editor): create `tasks/<title>.md` (or the project's `tasks/`) with `status`, `due`, `created`, `project`, `tags`, `people` taken from the line, then replace the line with a `[[link]]` to it (or remove it). Needs a guarded two-file write (new note first, then the line edit, stale check on the line) and a test that the source note is byte-identical apart from that line. Affected: `src/capture.ts`, `web/store.ts`, `web/hub.ts`, `web/editor.ts`.

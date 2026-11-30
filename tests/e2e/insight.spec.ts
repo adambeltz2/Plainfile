@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { localDate, nav, openVault, readFileOrEmpty } from './helpers';
+import { localDate, nav, openVault, readFileOrEmpty, expectNoSidewaysScroll } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -59,7 +59,7 @@ test.describe('Insight', () => {
     await openVault(page, FILES);
     await nav(page, 'Insight').click();
     await expect(page.locator('.heat')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });
 

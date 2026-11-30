@@ -200,6 +200,12 @@ function inline(text: string, base: number, start: number, items: Range<Decorati
   scan(new RegExp(DUE.source, 'g'), (_m, s, e) => {
     items.push(mark('cm-chip cm-due').range(base + s, base + e));
   });
+  // `status:doing` on a checkbox line is a chip like `due:`.
+  if (/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(text)) {
+    scan(/(^|\s)(status:(?:todo|doing|waiting|done))(?![\w-])/gi, (_m, s, e) => {
+      items.push(mark('cm-chip cm-status').range(base + s, base + e));
+    });
+  }
   scan(/(^|\s)(@[\w-]+)/g, (_m, s, e) => {
     items.push(mark('cm-chip').range(base + s, base + e));
   });
@@ -420,6 +426,12 @@ function applyLink(insert: string) {
 }
 
 const SCALAR_KEYS: Record<string, SuggestKind> = { project: 'projects', type: 'types', status: 'statuses', company: 'companies' };
+const STATUS_OPTIONS = [
+  { label: 'doing', detail: 'under way', type: 'keyword' },
+  { label: 'waiting', detail: 'waiting on someone', type: 'keyword' },
+  { label: 'todo', detail: 'not started', type: 'keyword' },
+  { label: 'done', detail: 'finished', type: 'keyword' },
+];
 const PRIORITY_OPTIONS = ['A', 'B', 'C'].map((l) => ({ label: l, detail: l === 'A' ? 'first' : undefined, type: 'keyword' }));
 const LIST_KEYS: Record<string, SuggestKind> = { tags: 'tags', people: 'people', attendees: 'people' };
 
@@ -478,6 +490,10 @@ function suggestSource(s: Suggester, today: () => string): CompletionSource {
       if (slash) return { from: ctx.pos - (slash[1] ?? '').length, options: slashOptions(), validFor: /^\/[A-Za-z]*$/ };
       const due = /(?:^|[\s(])#?due:([A-Za-z0-9+-]*)$/i.exec(before);
       if (due) return { from: ctx.pos - (due[1] ?? '').length, options: dueOptions(today()), validFor: /^[A-Za-z0-9+-]*$/ };
+      if (/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(before)) {
+        const st = /(?:^|\s)status:([A-Za-z]*)$/i.exec(before);
+        if (st) return { from: ctx.pos - (st[1] ?? '').length, options: STATUS_OPTIONS, validFor: /^[A-Za-z]*$/ };
+      }
       const tag = /(?:^|[\s(])#([\p{L}\p{N}_/-]*)$/u.exec(before);
       if (tag) return { from: ctx.pos - (tag[1] ?? '').length, options: options('tags'), validFor: /^[\p{L}\p{N}_/-]*$/u };
       const who = /(?:^|[\s(])@([\p{L}\p{N}_-]*)$/u.exec(before);

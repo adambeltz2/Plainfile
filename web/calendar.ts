@@ -14,9 +14,9 @@ import { esc } from './util';
  */
 type View = 'month' | 'week' | 'agenda';
 
-/** Opens on the agenda with everything switched on; the switches and the view last for the session. */
+/** Opens on the current month with everything switched on; the view and the switches last for the session, the month does not. */
 export const cal = {
-  view: 'agenda' as View,
+  view: 'month' as View,
   anchor: '',
   selected: '',
   error: '',
@@ -169,6 +169,13 @@ function dayPanel(): string {
     `<form class="cal-add" data-cal-add><label class="sr" for="cal-add-text">Add a task for this day</label><input id="cal-add-text" class="inp" autocomplete="off" placeholder="Add a task for this day" value="${esc(cal.adding)}"><button class="btn small primary" type="submit">Add</button></form>` +
     `${cal.error ? `<div class="notice err small">${esc(cal.error)}</div>` : ''}${logHtml() ? `<div class="plog">${logHtml()}</div>` : ''}</section>`
   );
+}
+
+/** Landing on the Calendar from another screen: the month (or week) that holds today, with today selected. */
+export function openAtToday(): void {
+  cal.anchor = today();
+  cal.selected = today();
+  cal.confirm = '';
 }
 
 export function html(): string {

@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 export function localDate(offsetDays = 0): string {
@@ -197,4 +198,10 @@ export async function openTaskDetails(page: Page): Promise<void> {
   const d = page.locator('.te-details');
   await d.waitFor(); // the pane appears once the file has loaded
   if ((await d.getAttribute('open')) === null) await d.locator('summary').click();
+}
+
+/** The page never scrolls sideways: nothing is wider than the screen. Used wherever a phone layout is checked. */
+export async function expectNoSidewaysScroll(page: Page, label = 'the page'): Promise<void> {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, `${label} scrolls sideways`).toBeLessThanOrEqual(0);
 }

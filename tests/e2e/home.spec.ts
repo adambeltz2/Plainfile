@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { listFiles, localDate, nav, openVault, readFile, readFileOrEmpty } from './helpers';
+import { listFiles, localDate, nav, openVault, readFile, readFileOrEmpty, expectNoSidewaysScroll } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -75,7 +75,7 @@ test.describe('Home', () => {
   test('on a phone Home has no sideways scroll and the quick bar and stats show', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await openVault(page, { 'a.md': '# A\n' }, true, 'home');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
     await expect(page.locator('#quick-text')).toBeVisible();
     await expect(page.locator('.wday')).toHaveCount(7);
   });
@@ -222,5 +222,5 @@ test('Weekly review on a phone: every step tab is fully on screen, and nothing s
     const box = await page.getByRole('tab').nth(i).boundingBox();
     expect(box!.x + box!.width, `tab ${i + 1} is cut off`).toBeLessThanOrEqual(390);
   }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expectNoSidewaysScroll(page);
 });

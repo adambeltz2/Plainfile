@@ -139,16 +139,4 @@ test.describe('explore', () => {
     await page.locator('#explore-list .item').click();
     await expect(page.locator('.graph-wrap')).toContainText('nothing to draw');
   });
-
-  test('fits a phone without sideways scrolling', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
-    await sample(page);
-    await page.locator('.side-toggle').click();
-    await page
-      .locator('#explore-list')
-      .getByRole('button', { name: /^Website relaunch/ })
-      .click();
-    await page.getByRole('button', { name: '2 hops' }).click();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  });
 });

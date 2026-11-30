@@ -6,6 +6,8 @@ export default defineConfig({
   fullyParallel: true,
   // A browser-storage hiccup (such as "requested file could not be read") has failed an unrelated test once and left a release unpublished. On CI a failing test is run again; a test that fails every time still fails the build.
   retries: process.env.CI ? 2 : 0,
+  // On the two-core CI machines the default would be one test at a time; two keeps the browser busy.
+  workers: process.env.CI ? 2 : undefined,
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:4173',

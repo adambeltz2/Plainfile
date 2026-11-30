@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { listFiles, localDate, openVault, readFile, writeFileExternally, readFileOrEmpty, nav, noteItem } from './helpers';
+import { expectNoSidewaysScroll, listFiles, localDate, openVault, readFile, writeFileExternally, readFileOrEmpty, nav, noteItem } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -293,15 +293,40 @@ test.describe('vault health', () => {
 test('every screen fits a phone without sideways scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.getByRole('button', { name: 'Try the sample vault' }).click();
-  for (const name of ['Today', 'Notes', 'Search', /^Vault health/]) {
+  const check = async (what: string): Promise<void> => expectNoSidewaysScroll(page, what);
+  for (const name of [
+    'Home',
+    'Inbox',
+    'Tasks',
+    'Projects',
+    'Notes',
+    'Calendar',
+    'Search',
+    'People',
+    'Insight',
+    'Weekly review',
+    /^Vault health/,
+    'Cheat sheet',
+  ]) {
     await nav(page, name).click();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow, String(name)).toBeLessThanOrEqual(0);
+    await check(String(name));
   }
+  await nav(page, 'Calendar').click();
+  await check('Calendar month');
+  await page.getByRole('button', { name: 'Agenda', exact: true }).click();
+  await check('Calendar agenda');
+  await nav(page, 'Projects').click();
+  await page.locator('.pcard .pbtn').first().click();
+  await expect(page.locator('.hubwrap')).toBeVisible();
+  await check('a project page');
+  await nav(page, 'Explore').click();
+  await page.locator('.side-toggle').click();
+  await page.locator('#explore-list').getByRole('button').first().click();
+  await page.getByRole('button', { name: '2 hops' }).click();
+  await check('Explore, two hops');
   await page.getByRole('button', { name: '+ New' }).click();
   await expect(page.locator('.modal')).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  await check('the New menu');
 });
 
 test('on a phone the note list gives way to the open note, with an All notes button back', async ({ page }) => {

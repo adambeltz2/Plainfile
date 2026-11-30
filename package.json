@@ -1,6 +1,6 @@
 {
   "name": "tendfile",
-  "version": "2.30.0",
+  "version": "2.30.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/adambeltz2/tendfile.git"
@@ -19,6 +19,8 @@
     "screenshots": "node scripts/screenshots.mjs",
     "demo": "node scripts/demo-gif.mjs",
     "test:e2e": "playwright test --trace off",
+    "e2e:quick": "playwright test --trace off --only-changed=main",
+    "docs:assets": "node scripts/screenshots.mjs && node scripts/demo-gif.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "coverage": "vitest run --coverage --coverage.include=src --coverage.reporter=text-summary --coverage.reporter=text --coverage.reportsDirectory=coverage"

@@ -29,10 +29,7 @@ const cases: { name: string; go: (page: Page) => Promise<void>; click: string; e
   { name: 'Calendar day panel', go: async (p) => nav(p, 'Calendar').click(), click: '.cal-day li.task .t', expect: '' },
   {
     name: 'Calendar event chip',
-    go: async (p) => {
-      await nav(p, 'Calendar').click();
-      await p.getByRole('button', { name: 'Month', exact: true }).click();
-    },
+    go: async (p) => nav(p, 'Calendar').click(),
     click: '.cal-cell.today .cal-ev.task',
     expect: '',
   },

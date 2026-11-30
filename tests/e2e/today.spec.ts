@@ -144,15 +144,6 @@ test('real folder: Rescan picks up a new file', async ({ page }) => {
   await expect(page.locator('.task')).toHaveCount(2);
 });
 
-test('works at phone width without sideways scrolling', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
-  await page.getByRole('button', { name: 'Try the sample vault' }).click();
-  await nav(page, 'Today').click();
-  await expect(page.locator('.hub-content').getByText('File estimated tax payment')).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-});
-
 test('the quick add box empties at once, so a line typed during the save is not lost', async ({ page }) => {
   await page.goto('/');
   const dir = await openVault(page, { 'a.md': '# A\n' });

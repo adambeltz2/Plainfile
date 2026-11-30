@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { nav, noteItem, openVault, readFile, readFileOrEmpty } from './helpers';
+import { nav, noteItem, openVault, readFile, readFileOrEmpty, expectNoSidewaysScroll } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -167,7 +167,7 @@ test.describe('tables', () => {
     await page.locator('.cm-table .cv', { hasText: 'Pens' }).click();
     await page.keyboard.type('s');
     await expect(page.locator('.cm-table .tb')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 
   test('a table in a code block or frontmatter stays as text', async ({ page }) => {
