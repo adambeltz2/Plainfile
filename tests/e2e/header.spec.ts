@@ -38,11 +38,11 @@ test.describe('the header on a wide screen', () => {
     for (const t of ['Home', 'Inbox', 'Tasks', 'Projects', 'Notes']) await expect(nav.getByRole('button', { name: new RegExp(`^${t}`) })).toBeVisible();
     await expect(nav.getByRole('button')).toHaveCount(5);
     await expect(nav.getByRole('button', { name: 'Today', exact: true })).toHaveCount(0); // it is the Tasks tab's first view now
-    for (const t of ['Calendar', 'Search', 'Journal', 'People', 'Insight']) await expect(nav.getByRole('button', { name: t, exact: true })).toHaveCount(0);
+    for (const t of ['Calendar', 'Search', 'People', 'Insight']) await expect(nav.getByRole('button', { name: t, exact: true })).toHaveCount(0);
     await expect(page.locator('header.bar').getByRole('button', { name: 'Search', exact: true })).toBeVisible();
     await page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click(); // the icon
     await expect(page.locator('header.bar').getByRole('button', { name: 'Calendar' })).toHaveAttribute('aria-current', 'true');
-    await expect(page.locator('.cal-grid')).toBeVisible();
+    await expect(page.locator('.cal-bar')).toBeVisible();
   });
 
   test('⋯ opens one menu with the other screens, the cheat sheet, folder actions and the theme; it goes to a screen, marks it current, and closes on Escape or an outside click', async ({
@@ -54,7 +54,6 @@ test.describe('the header on a wide screen', () => {
     const menu = page.locator('.hdr-menu');
     await expect(menu).toBeVisible();
     for (const t of [
-      'Journal',
       'People',
       'Explore connections',
       'Weekly review',
@@ -73,10 +72,10 @@ test.describe('the header on a wide screen', () => {
     await page.locator('h1').click(); // away from the menu
     await expect(page.locator('.hdr-menu')).toHaveCount(0);
     await more.click();
-    await page.locator('.hdr-menu').getByRole('menuitem', { name: 'Journal' }).click();
+    await page.locator('.hdr-menu').getByRole('menuitem', { name: 'People' }).click();
     await expect(page.locator('.hdr-menu')).toHaveCount(0);
     await expect(more).toHaveAttribute('aria-current', 'true');
-    await expect(page.locator('.jgrid')).toBeVisible();
+    await expect(page).toHaveTitle('People · tendfile');
   });
 });
 
@@ -146,7 +145,7 @@ test('on a phone the Calendar icon sits in the header and the More sheet no long
   await expect(page.locator('.more-sheet').getByRole('button', { name: 'Weekly review' })).toBeVisible();
   await page.locator('.more-sheet').getByRole('button', { name: 'Close' }).click();
   await page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click();
-  await expect(page.locator('.cal-grid')).toBeVisible();
+  await expect(page.locator('.cal-bar')).toBeVisible();
   // The header still fits on one line at this width.
   const box = await page.locator('header.bar').boundingBox();
   expect(box!.height).toBeLessThan(80);

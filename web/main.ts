@@ -120,7 +120,6 @@ const NAV: { id: ScreenId; label: string }[] = [
 ];
 /** Everything else is under the ⋯ menu (and Calendar has its own icon), so the header stays at four places. */
 const NAV_MORE: { id: ScreenId; label: string }[] = [
-  { id: 'journal', label: 'Journal' },
   { id: 'people', label: 'People' },
   { id: 'explore', label: 'Explore connections' },
   { id: 'review', label: 'Weekly review' },
@@ -237,7 +236,7 @@ function tabbar(hc: number): string {
     `<button class="tab-b" data-nav="${id}" aria-current="${isCurrent(id)}">${label}${id === 'inbox' && inboxScreen.inboxCount() ? ` <span class="badge" aria-label="${inboxScreen.inboxCount()} to decide about">${inboxScreen.inboxCount()}</span>` : ''}${id === 'tasks' && open ? ` <span class="badge" aria-label="${open} open task${open === 1 ? '' : 's'}">${open}</span>` : ''}</button>`;
   const sheet = moreOpen
     ? '<div class="more-back" data-act="more-close"><div class="more-sheet" role="dialog" aria-label="More">' +
-      ['journal:Journal', 'people:People', 'explore:Explore connections', 'review:Weekly review', 'insight:Insight', 'health:Vault health', 'guide:Cheat sheet']
+      ['people:People', 'explore:Explore connections', 'review:Weekly review', 'insight:Insight', 'health:Vault health', 'guide:Cheat sheet']
         .map((x) => {
           const [id, label] = x.split(':') as [ScreenId, string];
           const n = id === 'health' ? hc : id === 'tasks' ? open : 0;
@@ -320,9 +319,6 @@ function shell(): string {
       break;
     case 'calendar':
       h += calendarScreen.html();
-      break;
-    case 'journal':
-      h += journalScreen.html();
       break;
     case 'home':
       h += homeScreen.html();
@@ -647,7 +643,6 @@ app.addEventListener('input', (e) => {
   if (state.screen === 'review' && reviewScreen.input(e)) return;
   if (state.screen === 'inbox' && inboxScreen.input(e)) return;
   if (state.screen === 'calendar' && calendarScreen.input(e)) return;
-  if (state.screen === 'journal' && journalScreen.input(e)) return;
   if (todayScreen.input(e)) return;
   if (explore.input(e)) return;
   if (rename.input(e)) return;

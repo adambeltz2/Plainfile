@@ -19,12 +19,13 @@ test.describe('Calendar', () => {
   test('shows tasks by due date and notes by date on a month, with today marked and the day listed below', async ({ page }) => {
     await openVault(page, FILES);
     await nav(page, 'Calendar').click();
+    await page.getByRole('button', { name: 'Month', exact: true }).click();
     const cell = page.locator('.cal-cell.today');
     await expect(cell).toBeVisible();
     await expect(cell.locator('.cal-ev.task', { hasText: 'Pay invoice' })).toBeVisible();
     await expect(cell.locator('.cal-ev.done', { hasText: 'Book flights' })).toBeVisible();
-    await expect(cell.locator('.cal-ev', { hasText: 'Task note' })).toBeVisible();
-    await expect(cell.locator('.cal-more')).toHaveText('+1 more'); // three show, the meeting note is the fourth
+    await expect(cell.locator('.cal-ev', { hasText: 'Kickoff' })).toBeVisible(); // notes come before tasks
+    await expect(cell.locator('.cal-more')).toHaveText('+1 more'); // three show, the task note is the fourth
     await expect(page.locator('.cal-ev', { hasText: 'Undated task' })).toHaveCount(0);
     const panel = page.locator('.cal-day');
     await expect(panel).toContainText('today');
@@ -35,6 +36,7 @@ test.describe('Calendar', () => {
   test('changing the date in the day panel, or dragging the task to another day, rewrites only its due date', async ({ page }) => {
     const dir = await openVault(page, FILES);
     await nav(page, 'Calendar').click();
+    await page.getByRole('button', { name: 'Month', exact: true }).click();
     const tomorrow = nearby(1);
     const row = page.locator('.cal-trow', { hasText: 'Pay invoice' });
     await row.locator('input[type="date"]').fill(tomorrow);
@@ -57,6 +59,7 @@ test.describe('Calendar', () => {
   test('moves between months, switches to Week and Agenda, and adds a task for the chosen day', async ({ page }) => {
     const dir = await openVault(page, FILES);
     await nav(page, 'Calendar').click();
+    await page.getByRole('button', { name: 'Month', exact: true }).click();
     const label = await page.locator('.cal-bar .title').textContent();
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(page.locator('.cal-bar .title')).not.toHaveText(label ?? '');
@@ -79,6 +82,7 @@ test.describe('Calendar', () => {
     await page.setViewportSize({ width: 390, height: 800 });
     await openVault(page, FILES);
     await nav(page, 'Calendar').click();
+    await page.getByRole('button', { name: 'Month', exact: true }).click();
     await expect(page.locator('.cal-cell.today .cal-count')).toBeVisible();
     await expect(page.locator('.cal-cell.today .cal-ev').first()).toBeHidden();
     await page

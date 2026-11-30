@@ -1,6 +1,7 @@
-import { addMonths, eventsBetween, monthGrid, monthLabel, weekOf, type CalEvent } from '../src/calendar';
+import { addMonths, eventsBetween, monthGrid, monthLabel, weekOf, type CalEvent, type CalKind } from '../src/calendar';
 import { fmtDate, fmtDateLong } from '../src/dates';
 import { reschedule } from '../src/home';
+import { homeJournal, journalFor, listJournals } from '../src/journal';
 import { addDays } from '../src/query';
 import { errorMessage, quickAddTask, render, rescan, state, today, writeFailure } from './store';
 import { logHtml, openTaskRow, row, toggleTask } from './tasks';
@@ -13,7 +14,17 @@ import { esc } from './util';
  */
 type View = 'month' | 'week' | 'agenda';
 
-export const cal = { view: 'month' as View, anchor: '', selected: '', error: '', adding: '' };
+/** Opens on the agenda with everything switched on; the switches and the view last for the session. */
+export const cal = {
+  view: 'agenda' as View,
+  anchor: '',
+  selected: '',
+  error: '',
+  adding: '',
+  /** A day whose journal is waiting for a yes before it is made (today's is made at once). */
+  confirm: '',
+  kinds: new Set<CalKind>(['journal', 'note', 'task']),
+};
 
 const MAX_CHIPS = 3;
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -23,8 +34,35 @@ function ensure(): void {
   if (!cal.selected) cal.selected = today();
 }
 
-const chip = (e: CalEvent): string =>
-  `<button class="cal-ev ${e.kind}${e.done ? ' done' : ''}"${e.kind === 'task' && e.id ? ` draggable="true" data-cal-task="${esc(e.id)}"` : ''} data-open="${esc(e.path)}"${e.line ? ` data-line="${e.line}"` : ''} title="${esc(e.title)}${e.kind === 'note' ? ' (note)' : ''}">${e.kind === 'task' ? (e.done ? '☑' : '☐') : '◇'} ${esc(e.title)}</button>`;
+const GLYPH: Record<CalKind, string> = { task: '☐', note: '◇', journal: '▪' };
+
+const chip = (e: CalEvent): string => {
+  const cont = !!e.span && e.date !== e.span.from;
+  const glyph = e.kind === 'task' ? (cont ? '↳' : e.done ? '☑' : '☐') : GLYPH[e.kind];
+  const range = e.span ? ` (${fmtDate(e.span.from)} to ${fmtDate(e.span.to)})` : '';
+  const what = e.kind === 'note' ? ' (note)' : e.kind === 'journal' ? ' (journal)' : '';
+  return `<button class="cal-ev ${e.kind}${e.done ? ' done' : ''}${cont ? ' cont' : ''}${e.span ? ' span' : ''}"${e.kind === 'task' && e.id ? ` draggable="true" data-cal-task="${esc(e.id)}"` : ''} data-open="${esc(e.path)}"${e.line ? ` data-line="${e.line}"` : ''} title="${esc(e.title)}${range}${what}">${glyph} ${esc(e.title)}</button>`;
+};
+
+/** The three switches for what the calendar shows, and a button to today's journal. */
+function kindSwitches(): string {
+  const idx = state.index;
+  const hj = idx ? homeJournal(listJournals(idx), today()) : undefined;
+  const todays = hj?.open && hj.open.date === today() ? hj.open : undefined;
+  const sw = (k: CalKind, label: string): string =>
+    `<button class="btn small" data-cal-kind="${k}" aria-pressed="${cal.kinds.has(k)}">${GLYPH[k]} ${label}</button>`;
+  return (
+    '<div class="cal-kinds" role="group" aria-label="Show on the calendar"><span class="muted small">Show</span>' +
+    sw('journal', 'Journal') +
+    sw('note', 'Notes') +
+    sw('task', 'Tasks') +
+    '<span class="grow"></span>' +
+    (todays
+      ? `<button class="btn small" data-journal-open="${esc(todays.path)}">Open today's journal</button>`
+      : `<button class="btn small" data-journal-start="${today()}">Start today's journal</button>`) +
+    '</div>'
+  );
+}
 
 function monthHtml(): string {
   const idx = state.index;
@@ -32,7 +70,7 @@ function monthHtml(): string {
   const weeks = monthGrid(cal.anchor);
   const from = weeks[0]?.[0] ?? cal.anchor;
   const to = weeks.at(-1)?.[6] ?? cal.anchor;
-  const ev = eventsBetween(idx, from, to);
+  const ev = eventsBetween(idx, from, to, cal.kinds);
   const by = new Map<string, CalEvent[]>();
   for (const e of ev) by.set(e.date, [...(by.get(e.date) ?? []), e]);
   const month = cal.anchor.slice(0, 7);
@@ -60,7 +98,7 @@ function weekHtml(): string {
   const idx = state.index;
   if (!idx) return '';
   const days = weekOf(cal.anchor);
-  const ev = eventsBetween(idx, days[0] as string, days[6] as string);
+  const ev = eventsBetween(idx, days[0] as string, days[6] as string, cal.kinds);
   return (
     '<div class="cal-week">' +
     days
@@ -81,9 +119,10 @@ function weekHtml(): string {
 function agendaHtml(): string {
   const idx = state.index;
   if (!idx) return '';
-  const from = cal.anchor;
-  const ev = eventsBetween(idx, from, addDays(from, 30));
-  if (!ev.length) return '<div class="empty">Nothing dated in the next 30 days. Give a task a due date, or a note a <code>date:</code>.</div>';
+  const from = addDays(cal.anchor, -14);
+  const ev = eventsBetween(idx, from, addDays(cal.anchor, 30), cal.kinds);
+  if (!ev.length)
+    return '<div class="empty">Nothing on the calendar for these days with the current switches. A task needs a due or start date, a journal or meeting a <code>date:</code>, and any other note a <code>created:</code> line.</div>';
   const days = [...new Set(ev.map((e) => e.date))];
   return `<div class="cal-agenda">${days
     .map(
@@ -100,12 +139,20 @@ function dayPanel(): string {
   const idx = state.index;
   if (!idx) return '';
   const d = cal.selected;
-  const ev = eventsBetween(idx, d, d);
+  const ev = eventsBetween(idx, d, d, cal.kinds);
   const tasks = ev
     .filter((e) => e.kind === 'task' && e.id)
     .map((e) => idx.getTask(e.id as string))
     .filter((t) => !!t);
   const notes = ev.filter((e) => e.kind === 'note');
+  const journals = ev.filter((e) => e.kind === 'journal');
+  const hasJournal = !!journalFor(listJournals(idx), d);
+  const makeJournal =
+    cal.kinds.has('journal') && !hasJournal
+      ? cal.confirm === d
+        ? `<div class="notice small" role="group" aria-label="Make a journal">Make a journal for ${esc(fmtDateLong(d))}? <button class="btn small primary" data-journal-start="${d}">Make it</button> <button class="btn small" data-cal-confirm="">Cancel</button></div>`
+        : `<button class="btn small" ${d === today() ? `data-journal-start="${d}"` : `data-cal-confirm="${d}"`}>Start the journal for this day</button>`
+      : '';
   return (
     `<section class="cal-day card" aria-label="${esc(fmtDateLong(d))}"><h3>${esc(fmtDateLong(d))}${d === today() ? ' · today' : ''}</h3>` +
     (tasks.length
@@ -116,6 +163,8 @@ function dayPanel(): string {
           )
           .join('')
       : '<p class="muted small" style="margin:0 0 6px">No tasks this day.</p>') +
+    (journals.length ? `<h4 class="small muted" style="margin:8px 0 4px">Journal</h4><div class="cal-day-list">${journals.map(chip).join('')}</div>` : '') +
+    (makeJournal ? `<div style="margin:6px 0">${makeJournal}</div>` : '') +
     (notes.length ? `<h4 class="small muted" style="margin:8px 0 4px">Notes</h4><div class="cal-day-list">${notes.map(chip).join('')}</div>` : '') +
     `<form class="cal-add" data-cal-add><label class="sr" for="cal-add-text">Add a task for this day</label><input id="cal-add-text" class="inp" autocomplete="off" placeholder="Add a task for this day" value="${esc(cal.adding)}"><button class="btn small primary" type="submit">Add</button></form>` +
     `${cal.error ? `<div class="notice err small">${esc(cal.error)}</div>` : ''}${logHtml() ? `<div class="plog">${logHtml()}</div>` : ''}</section>`
@@ -124,17 +173,13 @@ function dayPanel(): string {
 
 export function html(): string {
   ensure();
-  const label =
-    cal.view === 'month'
-      ? monthLabel(cal.anchor)
-      : cal.view === 'week'
-        ? `Week of ${fmtDate(weekOf(cal.anchor)[0] as string)}`
-        : `Next 30 days from ${fmtDate(cal.anchor)}`;
+  const label = cal.view === 'month' ? monthLabel(cal.anchor) : cal.view === 'week' ? `Week of ${fmtDate(weekOf(cal.anchor)[0] as string)}` : 'Agenda';
   const view = (v: View, l: string): string => `<button class="btn small" data-cal-view="${v}" aria-pressed="${cal.view === v}">${l}</button>`;
   return (
     '<div class="frame" style="grid-template-columns:minmax(0,1fr)"><section class="main calendar">' +
-    `<div class="cal-bar"><h2 class="title" style="margin:0">${esc(label)}</h2><span class="grow"></span><button class="btn small" data-cal-nav="-1" aria-label="Previous">‹</button><button class="btn small" data-cal-nav="0">Today</button><button class="btn small" data-cal-nav="1" aria-label="Next">›</button>${view('month', 'Month')}${view('week', 'Week')}${view('agenda', 'Agenda')}</div>` +
-    `<p class="muted small" style="margin:4px 0 8px">☐ tasks by due date, ◇ notes with a date. Drag a task to another day to change its due date.</p>` +
+    `<div class="cal-bar"><h2 class="title" style="margin:0">${esc(label)}</h2><span class="grow"></span><button class="btn small" data-cal-nav="-1" aria-label="Previous">‹</button><button class="btn small" data-cal-nav="0">Today</button><button class="btn small" data-cal-nav="1" aria-label="Next">›</button>${view('agenda', 'Agenda')}${view('month', 'Month')}${view('week', 'Week')}</div>` +
+    kindSwitches() +
+    `<p class="muted small" style="margin:4px 0 8px">▪ journal, ◇ notes (by date or created), ☐ tasks from start to done or due.${cal.view === 'agenda' ? ` Showing ${esc(fmtDate(addDays(cal.anchor, -14)))} to ${esc(fmtDate(addDays(cal.anchor, 30)))}.` : ''} Drag a task to another day to change its due date.</p>` +
     (cal.view === 'month' ? monthHtml() : cal.view === 'week' ? weekHtml() : agendaHtml()) +
     dayPanel() +
     '</section></div>'
@@ -164,6 +209,19 @@ export async function click(target: HTMLElement): Promise<boolean> {
     if (n === 0) cal.anchor = cal.selected = today();
     else if (cal.view === 'month') cal.anchor = addMonths(cal.anchor, n);
     else cal.anchor = addDays(cal.anchor, n * (cal.view === 'week' ? 7 : 30));
+    render();
+    return true;
+  }
+  const kind = target.closest<HTMLElement>('[data-cal-kind]')?.dataset.calKind as CalKind | undefined;
+  if (kind) {
+    if (cal.kinds.has(kind)) cal.kinds.delete(kind);
+    else cal.kinds.add(kind);
+    render();
+    return true;
+  }
+  const confirm = target.closest<HTMLElement>('[data-cal-confirm]')?.dataset.calConfirm;
+  if (confirm !== undefined) {
+    cal.confirm = confirm;
     render();
     return true;
   }
