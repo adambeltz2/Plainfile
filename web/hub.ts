@@ -30,6 +30,7 @@ import {
   listFollowUps,
   listProjects,
   openSubProjects,
+  nextActions,
   projectDashboard,
   projectNotes,
   setNotProject,
@@ -533,7 +534,7 @@ function statusColumn(all: HubTask[]): string {
           .join('')}</div>`
       : '') +
     (s.next.length
-      ? `<h3>Next up</h3><ol class="small hub-next">${s.next.map((t) => `<li><button class="link" data-open="${esc(t.item.path)}" data-line="${t.item.line}">${esc(t.item.title)}</button>${t.due ? ` <span class="muted">${esc(fmtDate(t.due))}</span>` : ''}</li>`).join('')}</ol>`
+      ? `<h3>Due soonest</h3><ol class="small hub-next">${s.next.map((t) => `<li><button class="link" data-open="${esc(t.item.path)}" data-line="${t.item.line}">${esc(t.item.title)}</button>${t.due ? ` <span class="muted">${esc(fmtDate(t.due))}</span>` : ''}</li>`).join('')}</ol>`
       : '') +
     `<h3>Done per week <span class="muted" title="From the day a task was finished where it says so, otherwise from when its note was last changed">(estimate)</span></h3><div class="spark" aria-label="Tasks finished in each of the last six weeks">${s.weekly.map((n) => `<i style="height:${Math.max(6, Math.round((n / spark) * 100))}%" title="${n} done"></i>`).join('')}</div>` +
     '</details></aside>'
@@ -552,6 +553,7 @@ export function html(path: string): string {
   const dir = !d.note ? '' : d.note.name.toLowerCase() === 'index' ? dirname(d.note.path) : '';
   const me = everything ? undefined : projectInfo(path);
   const blocked = d.note ? openSubProjects(idx, d.note.path) : [];
+  const next = everything || !d.active ? undefined : nextActions(idx, today()).get(path);
   const notBtn = me?.implicit
     ? '<button class="btn" data-hub-notproject title="This folder is only listed because it has an index.md inside a project. Marks the note as type: note.">Not a project</button>'
     : '';
@@ -589,7 +591,7 @@ export function html(path: string): string {
   const log = logHtml();
   return (
     `<div class="hubwrap${hubState.selectMode || hubState.selected.size ? ' sel-on' : ''}${showPane ? '' : ' nopane'}">${showPane ? filtersPane(all, path, visible.length) : ''}${hubState.flyout && showPane ? '<div class="fly-back" data-hub-pane></div>' : ''}<div class="hub-main">` +
-    `<div class="ed-head${everything ? ' all' : ''}"><div style="min-width:0"><h2 class="title">${esc(d.title)}</h2><div class="meta">${me?.parent ? `Part of <button class="link" data-open-project="${esc(me.parent)}">${esc(idx.notes.get(me.parent)?.title ?? 'its project')}</button> · ` : ''}${everything ? 'Every project' : d.active ? 'Active' : `Archived${d.completed ? ` · closed ${esc(fmtDate(d.completed))}` : ''}`}${d.created ? ` · started ${esc(fmtDate(d.created))}` : ''}${d.lastChange ? ` · last change ${esc(localDateOf(d.lastChange) === today() ? 'today' : fmtDate(localDateOf(d.lastChange)))}` : ''}</div></div>` +
+    `<div class="ed-head${everything ? ' all' : ''}"><div style="min-width:0"><h2 class="title">${esc(d.title)}</h2><div class="meta">${me?.parent ? `Part of <button class="link" data-open-project="${esc(me.parent)}">${esc(idx.notes.get(me.parent)?.title ?? 'its project')}</button> · ` : ''}${everything ? 'Every project' : d.active ? 'Active' : `Archived${d.completed ? ` · closed ${esc(fmtDate(d.completed))}` : ''}`}${d.created ? ` · started ${esc(fmtDate(d.created))}` : ''}${d.lastChange ? ` · last change ${esc(localDateOf(d.lastChange) === today() ? 'today' : fmtDate(localDateOf(d.lastChange)))}` : ''}</div>${next ? `<div class="small hub-nextaction"><b>Next:</b> <button class="link" data-open="${esc(next.path)}" data-line="${next.line}">${esc(next.title)}</button>${next.due ? ` <span class="muted">· ${esc(fmtDate(next.due))}</span>` : ''}</div>` : ''}</div>` +
     (everything
       ? '</div>'
       : `<div class="ed-actions"><button class="btn primary" data-act="proj-task" data-path="${esc(path)}">+ Task</button>` +

@@ -4,7 +4,7 @@ import { homeJournal, journalFor, listJournals } from '../src/journal';
 import { addDays } from '../src/query';
 import { waitingOn, weekAhead } from '../src/home';
 import { inboxItems } from '../src/inbox';
-import { listFollowUps } from '../src/projects';
+import { listFollowUps, nextActions } from '../src/projects';
 import { todayView } from '../src/query';
 import { justDone, render, state, today } from './store';
 import { logHtml, openTaskRow, row, toggleTask } from './tasks';
@@ -38,6 +38,7 @@ export function html(): string {
     .slice(0, 5)
     .flatMap((r) => [r, ...live.filter((s) => s.project.parent === r.project.path)]);
 
+  const nexts = nextActions(idx, t);
   const card = (title: string, body: string, extra = ''): string => `<section class="card home-card"><h3>${esc(title)}${extra}</h3>${body}</section>`;
   const list = (items: string[]): string => `<ul class="plain home-rows">${items.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 
@@ -85,7 +86,7 @@ export function html(): string {
       ? rows
           .map(
             (r) =>
-              `<button class="home-proj${r.project.parent ? ' sub' : ''}" data-open-project="${esc(r.project.path)}"><span>${r.project.parent ? '↳' : (r.project.number ?? '–')} ${esc(r.project.title)}</span><span class="small muted">${r.open} open${r.overdue ? ` · ${r.overdue} late` : ''}</span>${r.project.parent ? '' : `<span class="prog"><i style="width:${r.total ? Math.round((r.done / r.total) * 100) : 0}%"></i></span>`}</button>`,
+              `<button class="home-proj${r.project.parent ? ' sub' : ''}" data-open-project="${esc(r.project.path)}"><span>${r.project.parent ? '↳' : (r.project.number ?? '–')} ${esc(r.project.title)}</span><span class="small muted">${r.open} open${r.overdue ? ` · ${r.overdue} late` : ''}</span>${nexts.has(r.project.path) ? `<span class="hp-next muted small">Next: ${esc(nexts.get(r.project.path)?.title ?? '')}</span>` : ''}${r.project.parent ? '' : `<span class="prog"><i style="width:${r.total ? Math.round((r.done / r.total) * 100) : 0}%"></i></span>`}</button>`,
           )
           .join('')
       : '<p class="muted small" style="margin:0">No projects yet. Make one from + New.</p>',

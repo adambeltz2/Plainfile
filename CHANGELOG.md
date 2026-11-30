@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.26.0] - 2026-11-30
+
+### Added
+- **Each project shows its next action.** On a project card, on Home's Projects card and under the project's name: the open task to do next, and clicking it on the project page opens the task. A task under way comes first, then the higher priority, then the earlier date; a task that is waiting on someone, or whose `start:` day has not come, is chosen only when nothing else is open. A project's sub-projects count toward it, and a project with nothing open shows none. The side list that was called "Next up" (the next three by date) is now "Due soonest", so the two do not look like the same thing.
+
 ## [2.25.0] - 2026-11-30
 
 ### Added

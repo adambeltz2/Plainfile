@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 import { parseNote } from '../src/parse';
-import { listFollowUps, listProjects, projectContents, projectDashboard } from '../src/projects';
+import { listFollowUps, listProjects, nextActions, projectContents, projectDashboard } from '../src/projects';
 
 const parse = (text: string, path = 'a.md') => parseNote(path, text, { mtime: 1, size: 0 });
 
@@ -202,5 +202,38 @@ describe('follow-ups across the vault', () => {
       ['n.md', 1, 'Call back'],
       ['tasks/doing things.md', 1, 'doing things'],
     ]);
+  });
+});
+
+describe('the next action in a project', () => {
+  const FILES: Record<string, string> = {
+    'projects/site/index.md':
+      '---\ntitle: Site\ntype: project\nactive: true\n---\n- [ ] Later thing due:2026-12-20\n- [ ] Soon thing due:2026-12-01\n- [x] Done thing due:2026-11-01\n',
+    'projects/site/launch/index.md': '---\ntitle: Launch\ntype: project\nactive: true\n---\n- [ ] (A) Urgent launch task due:2026-12-10\n',
+    'projects/site/tasks/Waiting.md': '---\ntitle: Waiting\nstatus: waiting\ndue: 2026-11-25\nproject: site\n---\n',
+    'projects/site/tasks/Doing.md': '---\ntitle: Doing now\nstatus: doing\ndue: 2026-12-30\nproject: site\n---\n',
+    'projects/empty/index.md': '---\ntitle: Empty\ntype: project\nactive: true\n---\n- [x] All done\n',
+    'projects/held/index.md': '---\ntitle: Held\ntype: project\nactive: true\n---\n- [ ] Not yet start:2026-12-15 due:2026-11-30\n- [ ] Plain one\n',
+  };
+  const setup = async () => {
+    const index = new VaultIndex(new MemoryStorage(FILES));
+    await index.scan();
+    return nextActions(index, '2026-11-30');
+  };
+
+  it('is the task under way first, then priority, then the earliest date, across sub-projects too', async () => {
+    const next = await setup();
+    expect(next.get('projects/site/index.md')?.title).toBe('Doing now'); // under way beats a sooner date
+    expect(next.get('projects/site/launch/index.md')?.title).toBe('Urgent launch task');
+  });
+
+  it('leaves out done tasks, and a project with nothing open has none', async () => {
+    const next = await setup();
+    expect(next.has('projects/empty/index.md')).toBe(false);
+  });
+
+  it('prefers a task that has started over one that is waiting or not yet started', async () => {
+    const next = await setup();
+    expect(next.get('projects/held/index.md')?.title).toBe('Plain one');
   });
 });

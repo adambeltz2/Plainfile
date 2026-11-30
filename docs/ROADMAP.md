@@ -8,13 +8,14 @@ Back to the [README](../README.md). Work is small, independently testable pull r
 - Tasks (inline and as files), projects with sub-projects, notes, journal, calendar, people, search, the weekly review, vault health.
 - A simpler header: four places, a Calendar icon and one ⋯ menu.
 - Home and navigation: a Search icon, and Home without its row of shortcut chips.
+- Next action on each project, on its card, on Home and on its page.
 - The Inbox: a tab and a workflow to file, plan, put off, keep or discard each captured item.
 - Trust fixes from the technical review: no test hooks in the shipped app, dependency audit, exact pins, saving on tab hide, a cache keyed by folder.
 
 ## Next, in order
 
 1. **Product documents** (this set). Agree the decisions they record.
-4. **Projects.** Each project shows its outcome, next action and progress, on its card and on Home.
+4. **Projects.** Outcome and progress are shown; the next action is done. What remains is a clearer outcome line on a project.
 5. **First-run vault.** A new, empty folder offers the recommended structure, without touching existing vaults.
 6. **The `.tendfile/` folder.** An explicit, optional, reversible update of the hidden folder, with both names read forever.
 
