@@ -826,6 +826,7 @@ palette.setRunner(async (item) => {
 });
 
 app.addEventListener('contextmenu', (e) => {
+  if (menu.editorContextMenu(e)) return;
   if (state.screen === 'notes') menu.contextMenu(e);
 });
 
