@@ -4,7 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
-## [2.26.0] - 2026-11-30
+## [2.26.1] - 2026-11-30
+
+### Fixed
+- **Open a folder could do nothing after you picked the folder.** The app remembers the folder you chose in a small browser database. In 2.21.8 that database needed an upgrade, and the upgrade waits for any other tab with an older copy of the app (such as one still open on Plainfile) to let go, which it never does, so opening a folder waited for ever. It now stops waiting at once and carries on without the saved copy, other tabs are asked to let go, connections are closed when finished, and the folder step gives up waiting after three seconds. If you saw this, closing the old tab also fixes it; after this update you do not need to.
+ - 2026-11-30
 
 ### Added
 - **Each project shows its next action.** On a project card, on Home's Projects card and under the project's name: the open task to do next, and clicking it on the project page opens the task. A task under way comes first, then the higher priority, then the earlier date; a task that is waiting on someone, or whose `start:` day has not come, is chosen only when nothing else is open. A project's sub-projects count toward it, and a project with nothing open shows none. The side list that was called "Next up" (the next three by date) is now "Due soonest", so the two do not look like the same thing.

@@ -8,6 +8,7 @@ import * as guide from './guide';
 import * as changelogScreen from './changelog';
 import * as health from './health';
 import * as homeScreen from './home';
+import { cacheNamespace } from './handle-store';
 import * as inboxScreen from './inbox';
 import * as reviewScreen from './review';
 import * as reportUi from './report';
@@ -830,6 +831,7 @@ app.addEventListener('contextmenu', (e) => {
 window.__plainfile = {
   // Opened by name, without a folder id: the browser tests' headless Chromium on CI crashes when an origin-private handle is stored in IndexedDB.
   openHandle: (h, name) => loadVault(new FsaStorage(h), name ?? h.name, false),
+  cacheNamespace: (h) => cacheNamespace(h),
 };
 
 installDiagnostics();

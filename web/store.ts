@@ -153,7 +153,11 @@ export function cancelLoad(): void {
 
 /** Opens a folder from the browser: its saved index is kept under the folder's own id, not its display name. */
 export async function loadFolder(h: FileSystemDirectoryHandle, name: string = h.name): Promise<void> {
-  const ns = await cacheNamespace(h);
+  // Never let the saved-index bookkeeping hold up opening a folder: if it has not answered in a moment, use the folder's name.
+  const ns = await Promise.race([
+    cacheNamespace(h),
+    new Promise<{ id: string; keep: Set<string> }>((r) => setTimeout(() => r({ id: h.name, keep: new Set<string>() }), 3000)),
+  ]);
   void pruneCaches(ns.keep);
   return loadVault(new FsaStorage(h), name, false, ns.id);
 }
