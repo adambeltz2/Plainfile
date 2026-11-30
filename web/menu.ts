@@ -4,7 +4,9 @@ import * as explore from './explore';
 import { copyFormatted, downloadDocx, downloadHtml, downloadMarkdown, keepMarkers, printDocument, setKeepMarkers } from './export';
 import { MOD } from './keys';
 import * as move from './move';
-import { applyProperty, copyFilePath, notes, openNote, click as notesClick } from './notes';
+import { applyProperty, copyFilePath, flush, notes, openNote, click as notesClick } from './notes';
+import { setStatus as setNoteStatus } from './notes-state';
+import { makeOwn } from './today';
 import * as rename from './rename';
 import { errorMessage, render, state } from './store';
 import { esc } from './util';
@@ -33,6 +35,7 @@ export type NoteAction =
   | 'copypath'
   | 'setbase'
   | 'frontmatter'
+  | 'maketask'
   | 'delete';
 
 export const KEYS: Partial<Record<NoteAction, string>> = {
@@ -42,7 +45,10 @@ export const KEYS: Partial<Record<NoteAction, string>> = {
   rename: 'F2',
 };
 
-export const menu = { open: undefined as undefined | { path: string; inNote: boolean; x: number; y: number } };
+export const menu = {
+  open: undefined as
+    undefined | { path: string; inNote: boolean; x: number; y: number; /** A right-click on a checkbox line in the editor: its line number. */ line?: number },
+};
 
 export function isPinned(path: string): boolean {
   const v = state.index?.notes.get(path)?.frontmatter.pinned;
@@ -61,8 +67,12 @@ interface Item {
   label: string;
 }
 
-export function itemsFor(path: string, inNote: boolean): (Item | '-')[] {
+export function itemsFor(path: string, inNote: boolean, line?: number): (Item | '-')[] {
   const items: (Item | '-')[] = [];
+  const here: Item = { action: 'maketask', label: 'Make this its own task note' };
+  // Away from the Notes screen (the Tasks pane) a right-click on a task line offers only this.
+  if (line !== undefined && state.screen !== 'notes') return [here];
+  if (line !== undefined) items.push(here, '-');
   if (inNote)
     items.push(
       { action: 'xray', label: 'Show raw markdown (X-ray)' },
@@ -97,7 +107,7 @@ export function itemsFor(path: string, inNote: boolean): (Item | '-')[] {
 export function html(): string {
   const m = menu.open;
   if (!m) return '';
-  const list = itemsFor(m.path, m.inNote);
+  const list = itemsFor(m.path, m.inNote, m.line);
   const rows = list
     .map((i) =>
       i === '-'
@@ -110,8 +120,8 @@ export function html(): string {
   return `<div class="menu-back" data-menu-back><div class="ctx" role="menu" aria-label="Note actions" style="left:${left}px;top:${top}px"><div class="ctx-t">${esc(state.index?.notes.get(m.path)?.title ?? m.path)}</div>${rows}</div></div>`;
 }
 
-export function openMenu(path: string, inNote: boolean, x: number, y: number): void {
-  menu.open = { path, inNote, x, y };
+export function openMenu(path: string, inNote: boolean, x: number, y: number, line?: number): void {
+  menu.open = { path, inNote, x, y, line };
   render();
   fitOnScreen();
   document.querySelector<HTMLElement>('.ctx [role="menuitem"]')?.focus();
@@ -132,7 +142,7 @@ export function closeMenu(): void {
 }
 
 /** Run an action on a note, opening it first when it is not the one in the editor. */
-export async function run(action: NoteAction, path: string): Promise<void> {
+export async function run(action: NoteAction, path: string, line = menu.open?.line): Promise<void> {
   menu.open = undefined;
   const fake = (act: string, data: Record<string, string> = {}): HTMLElement => {
     const b = document.createElement('button');
@@ -140,6 +150,19 @@ export async function run(action: NoteAction, path: string): Promise<void> {
     for (const [k, v] of Object.entries(data)) b.dataset[k] = v;
     return b;
   };
+  if (action === 'maketask') {
+    // Save what is typed first, so the line numbers are the ones in the index, then make sure the line is still a plain task.
+    await flush();
+    const id = `${path}:${line ?? 0}`;
+    if (state.index?.getTask(id)?.kind !== 'inline') {
+      setNoteStatus('That line is no longer a task line, so nothing was made.');
+      return render();
+    }
+    const made = await makeOwn(id);
+    if (made) setNoteStatus(`Made “${made.title}” its own task note.`);
+    else if (state.log && 'message' in state.log) setNoteStatus(state.log.message);
+    return render();
+  }
   const noOpen = new Set<NoteAction>(['copylink', 'copypath', 'setbase', 'open', 'copyrich', 'docx', 'markdown', 'html', 'print', 'markers']);
   if (!noOpen.has(action) && notes.path !== path) await openNote(path);
   switch (action) {
@@ -256,6 +279,26 @@ export async function click(target: HTMLElement): Promise<boolean> {
     return true;
   }
   return false;
+}
+
+const LINK_LINE = /^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+\[\[[^\]]+\]\]\s*$/;
+const TASK_LINE = /^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+\S/;
+
+/**
+ * Right-click on a checkbox line in the open note's editor: a menu with "Make this its own task note". Any other right-click in the
+ * editor keeps the browser's own menu (spelling, copy, paste), and so does Shift+right-click on a task line.
+ */
+export function editorContextMenu(e: MouseEvent): boolean {
+  const view = notes.handle?.view;
+  const path = notes.path;
+  if (!view || !path || e.shiftKey || !(e.target as HTMLElement).closest('.cm-content')) return false;
+  const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
+  if (pos === null) return false;
+  const line = view.state.doc.lineAt(pos);
+  if (!TASK_LINE.test(line.text) || LINK_LINE.test(line.text)) return false; // a line that is only a link to a task note is one already
+  e.preventDefault();
+  openMenu(path, true, e.clientX, e.clientY, line.number);
+  return true;
 }
 
 /** Right-click, or a long press on a phone, on a note in the list. Returns true if it opened a menu. */

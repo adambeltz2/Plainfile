@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.31.1] - 2026-11-30
+
+### Added
+- **Right-click a task line in the editor to make it its own task note.** It works in Notes and in the Tasks pane. Only a checkbox line gets the menu; every other right-click, and Shift+right-click on a task line, keeps the browser's own menu (spelling, copy, paste). A line that is already a link to a task note is left alone.
+
 ## [2.31.0] - 2026-11-30
 
 ### Added

@@ -94,6 +94,38 @@ test.describe('a task line that becomes its own note', () => {
     await expect(page.locator('#note-status')).toContainText('its own task note');
   });
 
+  test('right-clicking a task line in the editor offers it, and other lines keep the browser menu', async ({ page }) => {
+    const dir = await openVault(page, FILES);
+    await nav(page, 'Notes').click();
+    await (await noteItem(page, 'Media plan')).first().click();
+    // A heading line: no menu of ours.
+    await page.locator('.cm-line', { hasText: 'Overview of Tasks' }).click({ button: 'right' });
+    await expect(page.locator('.ctx')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    // A task line: the menu opens with the action first.
+    await page.locator('.cm-line', { hasText: 'Set up workflows' }).click({ button: 'right', position: { x: 200, y: 8 } });
+    const item = page.locator('.ctx').getByRole('menuitem', { name: 'Make this its own task note' });
+    await expect(item).toBeVisible();
+    await item.click();
+    await expect.poll(() => readFile(page, dir, 'tasks/Set up workflows.md')).toContain('source: "[[Media plan]]"');
+    await expect.poll(() => readFile(page, dir, 'Media plan.md')).toContain('- [ ] [[Set up workflows]]');
+    await expect(page.locator('#note-status')).toContainText('its own task note');
+    // The line is a link now, so the same right-click leaves the browser's menu alone.
+    await page.locator('.cm-line', { hasText: 'Set up workflows' }).click({ button: 'right', position: { x: 200, y: 8 } });
+    await expect(page.locator('.ctx')).toHaveCount(0);
+  });
+
+  test('in the Tasks pane the right-click menu holds only that action', async ({ page }) => {
+    const dir = await openTasks(page);
+    await row(page, 'Product images').locator('.t').click();
+    const content = page.locator('#task-editor-slot .cm-content');
+    await expect(content).toContainText('Product images');
+    await content.locator('.cm-line', { hasText: 'Product images' }).click({ button: 'right', position: { x: 200, y: 8 } });
+    await expect(page.locator('.ctx [role="menuitem"]')).toHaveCount(1);
+    await page.locator('.ctx').getByRole('menuitem', { name: 'Make this its own task note' }).click();
+    await expect.poll(() => readFile(page, dir, 'tasks/Product images.md')).toContain(`due: ${DUE}`);
+  });
+
   test('the action is not offered on a task that is already a note', async ({ page }) => {
     await openVault(page, { ...FILES, 'tasks/Pay rent.md': `---\ntitle: Pay rent\nstatus: todo\ndue: ${DUE}\n---\n` });
     await nav(page, 'Tasks').click();
