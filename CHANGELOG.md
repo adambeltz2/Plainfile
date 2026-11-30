@@ -4,7 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
-## [2.29.0] - 2026-11-30
+## [2.29.1] - 2026-11-30
+
+### Fixed
+- **Suggestions in the task editor.** In the Tasks split view, typing a date, a status or a person (for example `due: fr` or `status: d`) showed the suggestions for a moment and then lost them. The autosave redrew the task list when a saved edit changed something the list shows (a date, a status), and the redraw closed the suggestion box. The list now waits until you leave the editor to catch up, so the editor behaves exactly as it does on the Notes page.
+ - 2026-11-30
 
 ### Added
 - **A split view for tasks.** On a wide screen, clicking a task now opens its whole file in the live editor on the right, with the list staying put. It is the same editor as Notes: it autosaves, keeps history and offers type-ahead, and a task line inside a note opens that note at its line. **Open in full ↗** goes to the Notes page at that line, and ✕ closes the editor. The exact lines, Reschedule and Move to Trash are under **Details**. When you tick a task or move its date from the list, what you have typed is saved first and the change is then brought into the editor, so the two cannot conflict, and an edit that changes a task's title, date, status or priority updates the list after it saves. On a phone nothing changes: the task opens as a sheet.

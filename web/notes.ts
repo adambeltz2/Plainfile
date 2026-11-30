@@ -814,12 +814,19 @@ export function afterRender(refocus: boolean): void {
   if (notes.versions.length === 0 && notes.path) void refreshVersions();
 }
 
+const watched = new WeakSet<HTMLElement>();
+
 /** Call after the Tasks screen's HTML is in the page: puts the editor into the split view's slot, if the view is open. */
 export function mountInPane(refocus: boolean): void {
   const slot = document.getElementById('task-editor-slot');
   const h = notes.handle;
   if (!slot || !h) return;
   slot.appendChild(h.host);
+  if (!watched.has(h.host)) {
+    watched.add(h.host);
+    // Tell the Tasks screen when the keyboard leaves the editor, so it can redraw its list then and not while you type.
+    h.host.addEventListener('focusout', () => window.setTimeout(() => !h.hasFocus() && notes.onBlur?.(), 0));
+  }
   const p = notes.pending;
   notes.pending = {};
   // Putting the cursor on the task's line must not take the keyboard from the list (j and k move through it).

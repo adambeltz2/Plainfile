@@ -60,6 +60,8 @@ export const notes = {
   deleting: false,
   /** Called after a save has been written, with the path (the Tasks split view uses it to refresh its list). */
   onSaved: undefined as undefined | ((path: string) => void),
+  /** Called when the editor in the Tasks split view loses the keyboard. */
+  onBlur: undefined as undefined | (() => void),
   lastDeleted: undefined as undefined | { title: string; path: string; trashPath?: string },
   trash: [] as TrashItem[],
   trashOpen: false,
