@@ -94,6 +94,12 @@ export interface TaskNoteInput {
   people?: string[];
   /** The project name written as `project:`, and the folder whose `tasks/` folder the note goes in. */
   project?: { name: string; dir: string };
+  /** Where it began, written as `source: "[[Note]]"`: the note whose checkbox line it was made from. */
+  source?: string;
+  /** `doing`, `waiting`, `done`: for a task made from a line that already had one. Default `todo`. */
+  status?: string;
+  /** The day it was finished, written as `completed:`. */
+  completed?: string;
 }
 
 /**
@@ -109,13 +115,15 @@ export async function addTaskNote(storage: VaultStorage, index: VaultIndex, inpu
     ...new Set((xs ?? []).map((x) => x.trim().replace(re, '').replace(/\s+/g, '-')).filter(Boolean)),
   ];
   const build = (shown: string): string[] => {
-    const fm = [`title: ${yamlText(shown)}`, 'status: todo'];
+    const fm = [`title: ${yamlText(shown)}`, `status: ${input.status && /^[a-z-]+$/i.test(input.status) ? input.status.toLowerCase() : 'todo'}`];
     if (input.due) fm.push(`due: ${input.due}`);
     if (input.start) fm.push(`start: ${input.start}`);
     if (input.priority && /^[A-Z]$/.test(input.priority)) fm.push(`priority: ${input.priority}`);
     if (input.repeat && /^\+?\d{1,3}[dwmy]$/i.test(input.repeat)) fm.push(`repeat: ${input.repeat.toLowerCase()}`);
     fm.push(`created: ${input.created}`);
+    if (input.completed) fm.push(`completed: ${input.completed}`);
     if (input.project) fm.push(`project: ${yamlText(input.project.name)}`);
+    if (input.source) fm.push(`source: ${JSON.stringify(input.source)}`);
     fm.push(`tags: ${flow(clean(input.tags, /^#/))}`, `people: ${flow(clean(input.people, /^@/))}`);
     return fm;
   };

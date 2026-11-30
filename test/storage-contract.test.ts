@@ -14,6 +14,7 @@ import { NodeStorage } from '../src/node-storage';
 import { planDelete, deleteNote } from '../src/delete';
 import { applyRename, planRename } from '../src/rename';
 import { ConflictError, ExistsError, type VaultStorage } from '../src/storage';
+import { makeTaskNote, syncTaskLinks } from '../src/tasklink';
 import { setTaskDone, setTaskStatus } from '../src/writeback';
 import { FakeDropbox } from './helpers/fake-dropbox';
 import { FakeOneDrive } from './helpers/fake-onedrive';
@@ -242,6 +243,22 @@ for (const { name, make } of ADAPTERS) {
       await setTaskDone(s, index, doneAt.taskId, false, { completedOn: '2026-11-23' });
       expect((await s.read(doneAt.path)).includes('completed')).toBe(false);
       await s.remove(doneAt.path, (await s.stat(doneAt.path)).mtime);
+      await index.scan();
+
+      // A task line made into its own note leaves a link, and ticking either one ticks both (the same files on every adapter).
+      await s.create('link.md', '# Plan\n- [ ] Link me due:2026-11-25\n');
+      await index.refreshFile('link.md');
+      const own = await makeTaskNote(s, index, 'link.md:2', '2026-11-24');
+      expect(await s.read('link.md')).toBe('# Plan\n- [ ] [[Link me]]\n');
+      expect(await s.read(own.path)).toBe(
+        '---\ntitle: Link me\nstatus: todo\ndue: 2026-11-25\ncreated: 2026-11-24\nsource: "[[link]]"\ntags: []\npeople: []\n---\n\n',
+      );
+      await setTaskDone(s, index, own.taskId, true);
+      expect((await syncTaskLinks(s, index)).changes).toHaveLength(1);
+      expect(await s.read('link.md')).toBe('# Plan\n- [x] [[Link me]]\n');
+      expect((await s.read(own.path)).split('\n')[2]).toBe('status: done');
+      await s.remove('link.md', (await s.stat('link.md')).mtime);
+      await s.remove(own.path, (await s.stat(own.path)).mtime);
       await index.scan();
 
       // Finishing a repeating task adds its next copy just below it, and unticking takes that copy away.

@@ -323,3 +323,22 @@ export function nextActions(index: VaultIndex, today: string): Map<string, TaskI
   }
   return out;
 }
+
+/** The name a project goes by in `project:`, and the folder its task notes are filed in. */
+export function projectRef(p: Pick<Project, 'path'>): { name: string; dir: string } {
+  const dir = dirname(p.path);
+  const file = (p.path.split('/').pop() ?? p.path).replace(/\.md$/i, '');
+  return { name: file.toLowerCase() === 'index' && dir ? (dir.split('/').pop() as string) : file, dir };
+}
+
+/** The project a note belongs to: the one whose folder holds it (the innermost), else the one its `project:` names. */
+export function projectOfNote(index: VaultIndex, n: Note): { name: string; dir: string } | undefined {
+  const refs = listProjects(index).map(projectRef);
+  const inside = refs.filter((r) => r.dir && n.path.startsWith(`${r.dir}/`)).sort((a, b) => b.dir.length - a.dir.length)[0];
+  if (inside) return inside;
+  for (const v of noteProjects(n)) {
+    const hit = refs.find((r) => slug(r.name) === slug(v));
+    if (hit) return hit;
+  }
+  return undefined;
+}

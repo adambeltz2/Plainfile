@@ -32,7 +32,7 @@ import { nameForTitle } from '../src/rename';
 import { groupNotes, NOTE_SORTS, type NoteSort } from '../src/notelist';
 import { readingStats } from '../src/render';
 import { MOD } from './keys';
-import { errorMessage, onVaultChange, projectRef, render, state, today } from './store';
+import { errorMessage, logSync, onVaultChange, projectRef, render, state, syncLinks, today } from './store';
 import { esc } from './util';
 
 import { notes, setStatus, type At } from './notes-state';
@@ -97,6 +97,12 @@ async function save(): Promise<void> {
     refreshSide();
     refreshList();
     notes.onSaved?.(path);
+    // A checkbox line ticked here on a link to a task note ticks that note too. This note is open, so it is not written into.
+    void syncLinks(path).then((changes) => {
+      if (!changes.length) return;
+      logSync(changes);
+      render();
+    });
   } catch (e) {
     if (e instanceof ConflictError) {
       notes.conflict = true;
@@ -117,11 +123,21 @@ async function save(): Promise<void> {
  */
 export async function around<T>(write: () => Promise<T>): Promise<T> {
   await flush();
+  let result: T;
   try {
-    return await write();
-  } finally {
+    result = await write();
+  } catch (e) {
     await checkExternal().catch(() => undefined);
+    throw e;
   }
+  // A task note ticked here brings the checkbox line that links to it along (and the other way round); the readout shows both files.
+  const synced = await syncLinks().catch(() => []);
+  if (synced.length && result && typeof result === 'object' && 'written' in result && 'path' in result) {
+    const r = result as { more?: { path: string; line: number; before: string; after: string }[] };
+    r.more = [...(r.more ?? []), ...synced.map((c) => ({ path: c.path, line: c.line, before: c.before, after: c.after }))];
+  }
+  await checkExternal().catch(() => undefined);
+  return result;
 }
 
 /** Save any pending edit now. Call before leaving the note or the screen. */

@@ -1,6 +1,8 @@
 import { fmtDate } from '../src/dates';
 import { addDays } from '../src/query';
+import type { TaskItem } from '../src/index';
 import { reschedule, setPriority } from '../src/home';
+import { makeTaskNote, taskOrigin } from '../src/tasklink';
 import { describeRecurrence, parseRepeatField, type Recurrence } from '../src/recur';
 import { errorMessage, loadContext, planQuickLine, quickAddLine, render, rescan, state, today, writeFailure } from './store';
 import { around, openNote } from './notes';
@@ -88,15 +90,56 @@ async function movePriority(letter: string | null): Promise<void> {
 }
 
 /** The panel for the selected task: its lines in the file, Open note, and Reschedule. Used on the Tasks screen. */
-export function taskPanelHtml(): string {
-  return source(false, true);
+export function taskPanelHtml(inEditor = false): string {
+  return source(false, true, !inEditor);
 }
 
-function source(withLog = true, withTrash = false): string {
+/** For a task that is its own note: the note it came from, and the heading it sat under, as a link back to the line. */
+export function originHtml(task: TaskItem): string {
+  if (task.kind !== 'file' || !state.index) return '';
+  const o = taskOrigin(state.index, task.path);
+  if (!o) return '';
+  const where = `${esc(o.title)}${o.heading ? ` › ${esc(o.heading)}` : ''}`;
+  return `<p class="small te-from" style="margin:2px 0 6px"><span class="muted">From</span> <button class="link" data-open="${esc(o.path)}"${o.line ? ` data-line="${o.line}"` : ''}>${where}</button></p>`;
+}
+
+/** The button that turns a checkbox line into a task note of its own and leaves a link in its place. Only for a line. */
+export function makeOwnButton(task: TaskItem): string {
+  return task.kind === 'inline'
+    ? `<button class="btn small" data-task-own="${esc(task.id)}" title="Make a task note from this line and leave a link to it here. Ticking either one ticks both.">Make this its own task note</button>`
+    : '';
+}
+
+/** Make the selected checkbox line its own task note, then show that note. The line it came from shows as the readout. */
+export async function makeOwn(id: string): Promise<{ title: string; path: string } | undefined> {
+  const { storage, index } = state;
+  if (!storage || !index) return undefined;
+  try {
+    const r = await around(() => makeTaskNote(storage, index, id, today()));
+    state.log = {
+      ...r.line,
+      more: [{ path: r.note.path, line: r.note.line, before: '', after: `${r.note.after}  (new task note)` }],
+    };
+    // On the Tasks screen the new note opens beside the list. From the Notes editor you stay where you are.
+    if (state.screen !== 'notes') {
+      state.selected = r.taskId;
+      await select(r.taskId);
+    } else render();
+    return { title: index.notes.get(r.path)?.title ?? r.path, path: r.path };
+  } catch (e) {
+    const friendly = writeFailure(e);
+    if (friendly) await rescan();
+    state.log = { message: friendly ?? `Could not make that task note. ${errorMessage(e)}` };
+  }
+  render();
+  return undefined;
+}
+
+function source(withLog = true, withTrash = false, withActions = true): string {
   const c = state.context;
   const task = withTrash && state.selected ? state.index?.getTask(state.selected) : undefined;
   let h = task
-    ? `<h3 class="tp-title">${esc(task.title)}</h3><p class="tp-kind">${task.kind === 'file' ? 'Task note' : `Task line ${task.line}`} · ${esc(task.path)}</p><h2>In your file</h2>`
+    ? `<h3 class="tp-title">${esc(task.title)}</h3><p class="tp-kind">${task.kind === 'file' ? 'Task note' : `Task line ${task.line}`} · ${esc(task.path)}</p>${withActions ? originHtml(task) : ''}<h2>In your file</h2>`
     : '<h2>In your file</h2>';
   if (!c)
     h +=
@@ -109,7 +152,7 @@ function source(withLog = true, withTrash = false): string {
     });
     // A task that is its own note can go to the trash; a task line inside another note has no file of its own to remove.
     const own = withTrash && state.selected && state.index?.getTask(state.selected)?.kind === 'file';
-    h += `</div><div class="row-gap"><button class="btn small primary" data-open="${esc(c.path)}" data-line="${c.hi}">Open note</button>${own ? `<button class="btn small" data-task-trash="${esc(c.path)}">Move to Trash</button>` : ''}</div>`;
+    h += `</div><div class="row-gap"><button class="btn small primary" data-open="${esc(c.path)}" data-line="${c.hi}">Open note</button>${withActions && task ? makeOwnButton(task) : ''}${own ? `<button class="btn small" data-task-trash="${esc(c.path)}">Move to Trash</button>` : ''}</div>`;
     h += rescheduleHtml();
   }
   if (withLog) h += logHtml();

@@ -52,6 +52,7 @@ import {
   type ScreenId,
 } from './store';
 import * as todayScreen from './today';
+import { setStatus as setNoteStatus } from './notes-state';
 import type { QuickView } from '../src/hub';
 import { esc } from './util';
 import { LOGO_MARK } from './logo';
@@ -808,6 +809,12 @@ palette.setRunner(async (item) => {
       const err = await quickAddLine(item.line);
       if (err) state.error = err;
       else state.error = '';
+      return requestRender();
+    }
+    case 'make-task-note': {
+      const made = await todayScreen.makeOwn(item.id);
+      if (made) setNoteStatus(`Made “${made.title}” its own task note.`);
+      else if (state.log && 'message' in state.log) setNoteStatus(state.log.message);
       return requestRender();
     }
     case 'new-task':

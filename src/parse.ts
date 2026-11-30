@@ -244,6 +244,14 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
 
   const tags = new Set<string>(toStringList(fm.tags).map((t) => t.replace(/^#/, '').toLowerCase()));
   const links: LinkRef[] = [];
+  // A task note's `source: "[[Note]]"` says which note it came from. It is the one frontmatter value read as a link, so a rename or a
+  // broken link in it is seen like any other.
+  if (fmEnd > 0) {
+    for (let i = 1; i < fmEnd; i++) {
+      const m = /^source:\s*["']?\[\[([^\]|#]+?)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]["']?\s*$/.exec(lines[i] ?? '');
+      if (m?.[1]?.trim()) links.push({ kind: 'wiki', target: m[1].trim(), line: i + 1 });
+    }
+  }
   const embeds: EmbedRef[] = [];
   const tasks: InlineTask[] = [];
   const followups: Note['followups'] = [];
@@ -374,4 +382,13 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
     mtime: meta.mtime,
     size: meta.size,
   };
+}
+
+/**
+ * An inline task whose whole text is one link, `- [ ] [[Task note]]`: it stands for the task note it names. Returns the link's
+ * target, or undefined for any other line.
+ */
+export function linkLineTarget(title: string): string | undefined {
+  const m = /^\[\[([^\]|#]+?)(?:\|[^\]]*)?\]\]$/.exec(title.trim());
+  return m?.[1]?.trim() || undefined;
 }
