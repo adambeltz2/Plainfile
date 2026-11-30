@@ -122,6 +122,7 @@ const NAV: { id: ScreenId; label: string }[] = [
 const NAV_MORE: { id: ScreenId; label: string }[] = [
   { id: 'journal', label: 'Journal' },
   { id: 'people', label: 'People' },
+  { id: 'explore', label: 'Explore connections' },
   { id: 'review', label: 'Weekly review' },
   { id: 'insight', label: 'Insight' },
   { id: 'health', label: 'Vault health' },
@@ -236,7 +237,7 @@ function tabbar(hc: number): string {
     `<button class="tab-b" data-nav="${id}" aria-current="${isCurrent(id)}">${label}${id === 'inbox' && inboxScreen.inboxCount() ? ` <span class="badge" aria-label="${inboxScreen.inboxCount()} to decide about">${inboxScreen.inboxCount()}</span>` : ''}${id === 'tasks' && open ? ` <span class="badge" aria-label="${open} open task${open === 1 ? '' : 's'}">${open}</span>` : ''}</button>`;
   const sheet = moreOpen
     ? '<div class="more-back" data-act="more-close"><div class="more-sheet" role="dialog" aria-label="More">' +
-      ['journal:Journal', 'people:People', 'review:Weekly review', 'insight:Insight', 'health:Vault health', 'guide:Cheat sheet']
+      ['journal:Journal', 'people:People', 'explore:Explore connections', 'review:Weekly review', 'insight:Insight', 'health:Vault health', 'guide:Cheat sheet']
         .map((x) => {
           const [id, label] = x.split(':') as [ScreenId, string];
           const n = id === 'health' ? hc : id === 'tasks' ? open : 0;
@@ -282,8 +283,8 @@ function shell(): string {
         ).join('') +
         '<div class="menu-sep" role="separator"></div>' +
         `<button role="menuitem" data-nav="guide" aria-current="${state.screen === 'guide'}">Cheat sheet</button>` +
-        '<button role="menuitem" data-act="rescan"><span>Check for changes</span><span class="muted small">read the folder again</span></button>' +
-        '<button role="menuitem" data-act="switch-vault"><span>Change folder or service…</span><span class="muted small">back to the first screen</span></button>' +
+        '<button role="menuitem" class="stack" data-act="rescan"><span>Check for changes</span><span class="muted small">read the folder again</span></button>' +
+        '<button role="menuitem" class="stack" data-act="switch-vault"><span>Change folder or service…</span><span class="muted small">back to the first screen</span></button>' +
         `<div class="menu-theme">${themeControl()}</div>` +
         '</div>'
       : '') +
