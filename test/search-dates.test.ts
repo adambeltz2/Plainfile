@@ -84,3 +84,19 @@ describe('a task that is its own note is listed once', () => {
     ]);
   });
 });
+
+describe('search with a limit (the Go to palette shows only the first few)', () => {
+  it('stops after that many notes, and returns the same first hits as the full search', () => {
+    const idx = fakeIndex();
+    const all = search(idx, 'a', TODAY).filter((h) => h.kind === 'note');
+    expect(all.length).toBeGreaterThan(1);
+    const few = search(idx, 'a', TODAY, 1).filter((h) => h.kind === 'note');
+    expect(few).toHaveLength(1);
+    expect(few[0]).toEqual(all[0]);
+  });
+
+  it('without a limit it returns everything, as Search does', () => {
+    const idx = fakeIndex();
+    expect(search(idx, 'a', TODAY)).toEqual(search(idx, 'a', TODAY, undefined));
+  });
+});

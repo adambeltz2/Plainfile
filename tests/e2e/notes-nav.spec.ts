@@ -112,6 +112,44 @@ test.describe('command palette and keys', () => {
     await expect(page.locator('.pal')).toHaveCount(0);
   });
 
+  test('also finds text inside notes and tasks, under its own results, and can hand the search to Search', async ({ page }) => {
+    await openVault(page, {
+      ...VAULT,
+      'ref/Pricing.md': '# Pricing\nThe zebra tier costs more.\n',
+      'a.md': '- [ ] Email about the zebra contract due:2026-12-01\n',
+    });
+    await page.keyboard.press('Control+p');
+    await page.keyboard.type('zebra');
+    // Nothing is called "zebra", so only the text matches show, under their own heading, then the way into Search.
+    await expect(page.locator('.pal-sec')).toHaveText('In your notes and tasks');
+    const items = page.locator('.pal-item');
+    await expect(items.filter({ hasText: 'Pricing' })).toContainText('The zebra tier costs more.');
+    await expect(items.filter({ hasText: 'Task: Email about the zebra contract' })).toBeVisible();
+    await expect(items.filter({ hasText: 'Search all notes and tasks for “zebra”' })).toBeVisible();
+    // A note found by its title is not listed a second time as a text match.
+    await page.locator('#pal-q').fill('Pricing');
+    await expect(page.locator('.pal-item', { hasText: /^Pricing/ })).toHaveCount(1);
+    // Choosing a text match opens that note.
+    await page.locator('#pal-q').fill('zebra tier');
+    await page.locator('.pal-item', { hasText: 'Pricing' }).click();
+    await expect(page.locator('.cm-content')).toContainText('The zebra tier costs more.');
+    // And the last row opens Search with the same words.
+    await page.keyboard.press('Control+p');
+    await page.keyboard.type('zebra');
+    await page.locator('.pal-item', { hasText: 'Search all notes and tasks' }).click();
+    await expect(page.locator('#search-q')).toHaveValue('zebra');
+    await expect(page.locator('.pal')).toHaveCount(0);
+  });
+
+  test('a short word, or an action on a named note, does not search the text', async ({ page }) => {
+    await openVault(page, { ...VAULT, 'ref/Pricing.md': '# Pricing\nkickoff is mentioned here.\n' });
+    await page.keyboard.press('Control+p');
+    await page.keyboard.type('ki');
+    await expect(page.locator('.pal-sec')).toHaveCount(0);
+    await page.locator('#pal-q').fill('move kick');
+    await expect(page.locator('.pal-sec')).toHaveCount(0);
+  });
+
   test('offers to create a note, run an action on the open note, or move a note you name', async ({ page }) => {
     await openVault(page, VAULT);
     await page.keyboard.press('Control+p');
@@ -601,7 +639,7 @@ test('the header box is "Go to": a sentence offers Add task first, and Enter mak
   const dir = await openVault(page, { 'people/Ken Moore.md': '---\ntitle: Ken Moore\ntype: person\n---\n', 'a.md': '# A\n' });
   await page.getByRole('button', { name: 'Go to', exact: true }).click();
   // The box is for going somewhere, so it does not suggest typing a task.
-  await expect(page.locator('#pal-q')).toHaveAttribute('placeholder', 'Go to a note or screen');
+  await expect(page.locator('#pal-q')).toHaveAttribute('placeholder', 'Go to a note or screen, or search your text');
   await page.locator('#pal-q').fill('Call Dana about logos @dana due:2026-12-01');
   const first = page.locator('.pal-item').first();
   await expect(first).toContainText('Add task: Call Dana about logos');

@@ -455,6 +455,7 @@ progress:indeterminate { background: repeating-linear-gradient(90deg, var(--fg) 
 .pal-list { margin: 8px 0 0; max-height: 60vh; overflow: auto; }
 .pal-item { display: flex; justify-content: space-between; gap: 12px; text-align: left; background: none; border: 0; border-radius: 6px; padding: 7px 10px; color: inherit; font: inherit; cursor: pointer; }
 .pal-item span { opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
+.pal-sec { padding: 8px 10px 2px; text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
 .pal-item[aria-selected='true'], .pal-item:hover { background: var(--fg); color: var(--bg); }
 .notes-home { max-width: 52rem; }
 .note-quick { font-weight: 400; }

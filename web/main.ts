@@ -803,6 +803,11 @@ palette.setRunner(async (item) => {
     }
     case 'screen':
       return item.screen === 'tasks-all' ? go('tasks', 'all') : go(item.screen as ScreenId);
+    case 'hit':
+      return notes.openNote(item.path, item.line ? { line: item.line } : undefined);
+    case 'search-all':
+      searchState.q = item.q;
+      return go('search');
     case 'quick-note':
       return newmenu.quickNote();
     case 'add-task': {

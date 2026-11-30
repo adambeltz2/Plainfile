@@ -1,9 +1,11 @@
 import { isPinned, KEYS, run, type NoteAction } from './menu';
 import { notes } from './notes';
 import { render, state } from './store';
+import { MOD } from './keys';
 import { altName, esc } from './util';
 import { fmtDate } from '../src/dates';
 import { looksLikeTask, parseQuickLine } from '../src/quickline';
+import { search } from '../src/query';
 import { today } from './store';
 
 /**
@@ -20,6 +22,8 @@ export type PaletteItem =
   | { kind: 'add-task'; label: string; hint: string; line: string }
   | { kind: 'quick-note'; label: string; hint: string }
   | { kind: 'make-task-note'; label: string; hint: string; id: string }
+  | { kind: 'hit'; label: string; hint: string; path: string; line?: number }
+  | { kind: 'search-all'; label: string; hint: string; q: string }
   | { kind: 'action'; label: string; hint: string; action: NoteAction; path: string };
 
 const SCREENS: [string, string][] = [
@@ -164,7 +168,42 @@ export function items(): PaletteItem[] {
     if (looksLikeTask(raw) && !named) out.unshift(addTaskItem(raw));
     else out.push(addTaskItem(raw));
   }
-  return out.slice(0, 14);
+  return [...out.slice(0, 14), ...textMatches(raw, verbAction !== undefined, out)];
+}
+
+/** How many matches from inside your notes and tasks the box shows under its own results. */
+const TEXT_HITS = 3;
+
+/**
+ * Below the box's own results (notes by title, screens, actions): the first few notes and tasks that mention what was typed, found
+ * the way Search finds them (so `tag:launch` and `due:today` work here too), and a way to open them all in Search. A note already
+ * listed by its title is not repeated.
+ */
+let textMemo: { q: string; version: number; key: string; out: PaletteItem[] } | undefined;
+function textMatches(raw: string, isVerb: boolean, listed: PaletteItem[]): PaletteItem[] {
+  const idx = state.index;
+  if (!idx || raw.length < 3 || isVerb) return [];
+  // The list is asked for several times for one keystroke (drawing, the arrow keys, Enter), so the search is done once.
+  const key = listed.map((i) => (i.kind === 'note' || i.kind === 'action' ? i.path : '')).join('|');
+  if (textMemo && textMemo.q === raw && textMemo.version === idx.version && textMemo.key === key) return textMemo.out;
+  const out = findText(idx, raw, listed);
+  textMemo = { q: raw, version: idx.version, key, out };
+  return out;
+}
+
+function findText(idx: NonNullable<typeof state.index>, raw: string, listed: PaletteItem[]): PaletteItem[] {
+  const have = new Set(listed.flatMap((i) => (i.kind === 'note' || i.kind === 'action' ? [i.path] : [])));
+  const hits = search(idx, raw, today(), TEXT_HITS + have.size + 1)
+    .filter((h) => !(h.kind === 'note' && have.has(h.path)))
+    .slice(0, TEXT_HITS);
+  if (!hits.length) return [];
+  const found: PaletteItem[] = hits.map((h) =>
+    h.kind === 'task'
+      ? { kind: 'hit', label: `Task: ${h.title}`, hint: [h.due ? fmtDate(h.due) : '', h.path].filter(Boolean).join(' · '), path: h.path, line: h.line }
+      : { kind: 'hit', label: h.title, hint: h.snippet || h.path, path: h.path },
+  );
+  found.push({ kind: 'search-all', label: `Search all notes and tasks for “${raw}”`, hint: `${MOD}K`, q: raw });
+  return found;
 }
 
 export function html(): string {
@@ -173,11 +212,11 @@ export function html(): string {
   pal.sel = Math.min(pal.sel, Math.max(0, list.length - 1));
   return (
     '<div class="modal-back pal-back" data-pal-backdrop><div class="modal pal" role="dialog" aria-modal="true" aria-label="Go to">' +
-    `<input id="pal-q" class="inp" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list" placeholder="Go to a note or screen" value="${esc(pal.q)}">` +
+    `<input id="pal-q" class="inp" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list" placeholder="Go to a note or screen, or search your text" value="${esc(pal.q)}">` +
     `<ul id="pal-list" class="plain pal-list" role="listbox">${list
       .map(
         (it, i) =>
-          `<li><button role="option" class="pal-item" data-pal="${i}" aria-selected="${i === pal.sel}"><b>${esc(it.label)}</b><span class="mono small">${esc(it.hint)}</span></button></li>`,
+          `${it.kind === 'hit' && list[i - 1]?.kind !== 'hit' ? '<li class="pal-sec small muted" role="presentation">In your notes and tasks</li>' : ''}<li><button role="option" class="pal-item" data-pal="${i}" aria-selected="${i === pal.sel}"><b>${esc(it.label)}</b><span class="mono small">${esc(it.hint)}</span></button></li>`,
       )
       .join('')}${list.length ? '' : '<li class="muted small" style="padding:8px">Nothing matches.</li>'}</ul>` +
     '<p class="muted small" style="margin:8px 0 0">↑ ↓ to choose, Enter to run, Esc to close.</p></div></div>'
