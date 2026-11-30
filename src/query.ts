@@ -158,17 +158,22 @@ function snippet(text: string, words: string[]): string {
   return (hit ?? lines.find((l) => l.trim() && !l.startsWith('---')) ?? '').trim().slice(0, 140);
 }
 
-export function search(index: VaultIndex, q: string, today: string = localToday()): SearchHit[] {
+/** `limit` stops looking after that many notes and that many tasks, for a box that only shows the first few (the Go to palette). */
+export function search(index: VaultIndex, q: string, today: string = localToday(), limit?: number): SearchHit[] {
   const p = parseQuery(q, today);
   const hits: SearchHit[] = [];
   for (const n of index.notes.values()) {
+    if (limit && hits.length >= limit) break;
     if (noteMatches(n, p)) hits.push({ kind: 'note', path: n.path, title: n.title, snippet: snippet(n.text, p.words), tags: n.tags, mtime: n.mtime });
   }
   // A task that is its own note would be listed twice: as the note and as the task. Keep the task, which has the tick box and the
   // date. A note that matched only by its body has no task hit, so it stays.
   const taskNotes = new Set<string>();
+  let taskHits = 0;
   for (const t of index.tasks()) {
+    if (limit && taskHits >= limit) break;
     if (taskMatches(t, index.notes.get(t.path), p)) {
+      taskHits++;
       hits.push({ kind: 'task', path: t.path, title: t.title, line: t.line, tags: t.tags, due: t.due, done: t.done, id: t.id });
       if (t.kind === 'file') taskNotes.add(t.path);
     }

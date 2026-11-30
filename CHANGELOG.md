@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.32.0] - 2026-11-30
+
+### Added
+- **Go to… also searches your text.** Type three or more letters and, under its own results (notes by title, screens, actions), it lists the first three notes and tasks that mention them, found the way Search finds them (so `tag:launch` and `due:today` work too), with the matching line beside each. Choosing one opens it at the task's line. A last row, "Search all notes and tasks for …", opens the Search screen with the same words. A note already listed by its title is not repeated, and an action on a named note ("move kick") does not search.
+
 ## [2.31.2] - 2026-11-30
 
 ### Fixed
