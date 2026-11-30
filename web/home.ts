@@ -31,12 +31,9 @@ export function html(): string {
   const waiting = waitingOn(idx, t);
   const week = weekAhead(idx, t);
   const peak = Math.max(1, ...week.map((d) => d.open));
-  // Main projects, each followed by its sub-projects (indented), so the two kinds read differently.
-  const live = portfolio(idx, t).filter((r) => r.project.active);
-  const rows = live
-    .filter((r) => !r.project.parent)
-    .slice(0, 5)
-    .flatMap((r) => [r, ...live.filter((s) => s.project.parent === r.project.path)]);
+  const rows = portfolio(idx, t)
+    .filter((r) => r.project.active)
+    .slice(0, 5);
 
   const nexts = nextActions(idx, t);
   const card = (title: string, body: string, extra = ''): string => `<section class="card home-card"><h3>${esc(title)}${extra}</h3>${body}</section>`;
@@ -86,7 +83,7 @@ export function html(): string {
       ? rows
           .map(
             (r) =>
-              `<button class="home-proj${r.project.parent ? ' sub' : ''}" data-open-project="${esc(r.project.path)}"><span>${r.project.parent ? '↳' : (r.project.number ?? '–')} ${esc(r.project.title)}</span><span class="small muted">${r.open} open${r.overdue ? ` · ${r.overdue} late` : ''}</span>${nexts.has(r.project.path) ? `<span class="hp-next muted small">Next: ${esc(nexts.get(r.project.path)?.title ?? '')}</span>` : ''}${r.project.parent ? '' : `<span class="prog"><i style="width:${r.total ? Math.round((r.done / r.total) * 100) : 0}%"></i></span>`}</button>`,
+              `<button class="home-proj" data-open-project="${esc(r.project.path)}"><span>${r.project.number ?? '–'} ${esc(r.project.title)}</span><span class="small muted">${r.open} open${r.overdue ? ` · ${r.overdue} late` : ''}</span>${nexts.has(r.project.path) ? `<span class="hp-next muted small">Next: ${esc(nexts.get(r.project.path)?.title ?? '')}</span>` : ''}<span class="prog"><i style="width:${r.total ? Math.round((r.done / r.total) * 100) : 0}%"></i></span></button>`,
           )
           .join('')
       : '<p class="muted small" style="margin:0">No projects yet. Make one from + New.</p>',

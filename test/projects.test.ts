@@ -221,7 +221,7 @@ describe('the next action in a project', () => {
     return nextActions(index, '2026-11-30');
   };
 
-  it('is the task under way first, then priority, then the earliest date, across sub-projects too', async () => {
+  it('is the task under way first, then priority, then the earliest date, across every folder inside the project', async () => {
     const next = await setup();
     expect(next.get('projects/site/index.md')?.title).toBe('Doing now'); // under way beats a sooner date
     expect(next.get('projects/site/launch/index.md')?.title).toBe('Urgent launch task');

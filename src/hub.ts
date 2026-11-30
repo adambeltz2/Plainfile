@@ -113,12 +113,12 @@ export function hubTasks(index: VaultIndex, projectPath: string): HubTask[] {
     const of = new Map<string, Project[]>();
     const live = new Set<string>();
     for (const p of listProjects(index)) {
-      for (const n of projectNotes(index, p.path, true)) {
+      for (const n of projectNotes(index, p.path)) {
         of.set(n.path, [...(of.get(n.path) ?? []), p]);
         if (p.active) live.add(n.path);
       }
     }
-    // A note in a sub-project's folder is grouped under the sub-project, not under its parent as well.
+    // A note inside the folder of a project that sits deeper is grouped under that project only.
     const titles = (path: string): string[] => {
       const all = of.get(path) ?? [];
       return all

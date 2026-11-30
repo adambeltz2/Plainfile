@@ -47,7 +47,7 @@ export type Modal =
       error: string;
       busy?: boolean;
     }
-  | { step: 'template'; name: string; values: Record<string, string>; extras: Record<string, string>; error: string; busy?: boolean; parent?: string };
+  | { step: 'template'; name: string; values: Record<string, string>; extras: Record<string, string>; error: string; busy?: boolean };
 
 export interface Context {
   path: string;
