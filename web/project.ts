@@ -137,8 +137,8 @@ export async function click(target: HTMLElement): Promise<boolean> {
   if (projectState.path && !hub.hubState.selectMode) {
     const row = target.closest<HTMLElement>('li.task[data-id]');
     if (row?.dataset.id && !target.closest('button, input, select, a, label')) {
-      // On a phone a tap selects the task and its sheet slides up (Open note is in the sheet); on a wide screen the title opens the note.
-      if (target.closest('.t') && !window.matchMedia('(max-width: 760px)').matches) return openTaskRow(target);
+      // A click selects the task. On a wide screen its whole file opens in the editor beside the list (Open in full is in that
+      // pane); on a phone its sheet slides up (Open note is in the sheet).
       await todayScreen.select(row.dataset.id);
       return true;
     }

@@ -96,6 +96,7 @@ async function save(): Promise<void> {
     setStatus('Saved');
     refreshSide();
     refreshList();
+    notes.onSaved?.(path);
   } catch (e) {
     if (e instanceof ConflictError) {
       notes.conflict = true;
@@ -108,6 +109,19 @@ async function save(): Promise<void> {
     notes.saving = false;
   }
   if (!notes.conflict && h.getText() !== notes.saved) schedule();
+}
+
+/**
+ * Run a write that may change the note open in the editor (ticking a task, moving its date, a bulk change): save what
+ * is typed first so nothing is lost or in conflict, then, once the write is done, pick up the new text from disk.
+ */
+export async function around<T>(write: () => Promise<T>): Promise<T> {
+  await flush();
+  try {
+    return await write();
+  } finally {
+    await checkExternal().catch(() => undefined);
+  }
 }
 
 /** Save any pending edit now. Call before leaving the note or the screen. */
@@ -247,10 +261,14 @@ export async function copyFilePath(path = notes.path, forceAsk = false): Promise
 export const isStaleBuild = (e: unknown): boolean =>
   /dynamically imported module|importing a module script|loading chunk|chunk .* failed/i.test(e instanceof Error ? e.message : String(e));
 
-export async function openNote(path: string, at: At = {}): Promise<void> {
+/**
+ * Load a note into the one editor without going to the Notes screen. The Notes screen and the Tasks split view both
+ * show this editor. Returns 'reloading' when the page is being reloaded because the site was updated.
+ */
+export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error' | 'reloading'> {
   await flush();
   const { storage } = state;
-  if (!storage) return;
+  if (!storage) return 'error';
   try {
     const stat = await storage.stat(path);
     const raw = await storage.read(path);
@@ -301,10 +319,19 @@ export async function openNote(path: string, at: At = {}): Promise<void> {
       } catch {
         again = true;
       }
-      if (!again) return void location.reload();
+      if (!again) {
+        location.reload();
+        return 'reloading';
+      }
       state.error = 'tendfile was updated while this page was open. Reload the page to get the new version.';
     } else state.error = `Could not open ${path}. ${errorMessage(e)}`;
+    return 'error';
   }
+  return 'ok';
+}
+
+export async function openNote(path: string, at: At = {}): Promise<void> {
+  if ((await loadNote(path, at)) === 'reloading') return;
   state.screen = 'notes';
   render();
 }
@@ -785,6 +812,23 @@ export function afterRender(refocus: boolean): void {
   }
   updateHistoryButtons();
   if (notes.versions.length === 0 && notes.path) void refreshVersions();
+}
+
+/** Call after the Tasks screen's HTML is in the page: puts the editor into the split view's slot, if the view is open. */
+export function mountInPane(refocus: boolean): void {
+  const slot = document.getElementById('task-editor-slot');
+  const h = notes.handle;
+  if (!slot || !h) return;
+  slot.appendChild(h.host);
+  const p = notes.pending;
+  notes.pending = {};
+  // Putting the cursor on the task's line must not take the keyboard from the list (j and k move through it).
+  if (p.line) h.scrollToLine(p.line);
+  else if (p.offset !== undefined) h.goToOffset(p.offset);
+  if (refocus) h.focus();
+  h.setXray(false);
+  setStatus(notes.status);
+  updateHistoryButtons();
 }
 
 /** True if the editor has the keyboard focus, so a redraw can give it back. */

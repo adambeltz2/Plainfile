@@ -55,6 +55,7 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 | **Inbox**: what you captured and have not decided about, with File, Do it, Not now, Keep as a note and Discard on each card | ![Inbox](docs/screenshots/inbox.png) |
 | **Tasks**: opens on Today. Search and a View menu, four date counts that filter when tapped, short rows with "3d late" badges, and one filters panel on the left | ![Today](docs/screenshots/today.png) |
 | **Filters**: pick a tag, person, status or project from the panel; counts say what each choice leaves, and Show done brings finished tasks back | ![Tasks](docs/screenshots/tasks.png) |
+| **Task editor**: click a task and its whole file opens in the editor beside the list; Open in full goes to the Notes page | ![Task editor](docs/screenshots/tasks-split.png) |
 | **Group by project**: the same list, side by side by project, from the View menu | ![Tasks by project](docs/screenshots/tasks-by-project.png) |
 | **Quick add**: `Send logos +website-relaunch @dana #launch due:friday`, with a live preview | ![Quick add](docs/screenshots/quick-add.png) |
 | **Project hub**: tasks grouped and filtered, progress, next action, tabs and bulk changes | ![Project hub](docs/screenshots/project.png) |

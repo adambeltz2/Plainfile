@@ -522,6 +522,8 @@ export interface EditorHandle {
   canUndo(): boolean;
   canRedo(): boolean;
   goToLine(line: number): void;
+  /** Put the cursor on a line and scroll to it, without taking the keyboard focus. */
+  scrollToLine(line: number): void;
   /** Save image files (from a file picker) beside the note and put them in at the cursor, as if pasted. */
   insertImageFiles(files: File[]): Promise<void>;
   goToOffset(offset: number): void;
@@ -747,6 +749,10 @@ export function createEditor(o: {
           files.filter((f) => f.type.startsWith('image/')),
           o.pasteImage,
         );
+    },
+    scrollToLine(n) {
+      const line = view.state.doc.line(Math.max(1, Math.min(n, view.state.doc.lines)));
+      view.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) });
     },
     goToLine(n) {
       const line = view.state.doc.line(Math.max(1, Math.min(n, view.state.doc.lines)));

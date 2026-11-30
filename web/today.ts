@@ -3,7 +3,7 @@ import { addDays } from '../src/query';
 import { reschedule, setPriority } from '../src/home';
 import { describeRecurrence, parseRepeatField, type Recurrence } from '../src/recur';
 import { errorMessage, loadContext, planQuickLine, quickAddLine, render, rescan, state, today, writeFailure } from './store';
-import { openNote } from './notes';
+import { around, openNote } from './notes';
 import { logHtml, toggleTask } from './tasks';
 import { esc } from './util';
 
@@ -41,7 +41,7 @@ export function quickPreview(line: string): string {
 /* ---------- rendering ---------- */
 
 /** Move the chosen task's due date with one click: tomorrow, next Monday, in a week, a date you pick, or none. */
-function rescheduleHtml(): string {
+export function rescheduleHtml(): string {
   const t = state.selected ? state.index?.getTask(state.selected) : undefined;
   if (!t || t.done) return '';
   const d = today();
@@ -60,7 +60,7 @@ async function moveDue(date: string): Promise<void> {
   const t = state.selected ? index?.getTask(state.selected) : undefined;
   if (!storage || !index || !t) return;
   try {
-    state.log = await reschedule(storage, index, t, date || null);
+    state.log = await around(() => reschedule(storage, index, t, date || null));
   } catch (e) {
     const friendly = writeFailure(e);
     if (friendly) await rescan();
@@ -77,7 +77,7 @@ async function movePriority(letter: string | null): Promise<void> {
   const t = state.selected ? index?.getTask(state.selected) : undefined;
   if (!storage || !index || !t) return;
   try {
-    state.log = await setPriority(storage, index, t, letter);
+    state.log = await around(() => setPriority(storage, index, t, letter));
   } catch (e) {
     const friendly = writeFailure(e);
     if (friendly) await rescan();
@@ -118,9 +118,13 @@ function source(withLog = true, withTrash = false): string {
 
 /* ---------- events ---------- */
 
+/** The Tasks screen sets this to open the task's file in its split-view editor when there is room for it. */
+export const selectHooks: { opened?: (id: string) => Promise<void> } = {};
+
 export async function select(id: string): Promise<void> {
   state.selected = id;
   await loadContext(id);
+  await selectHooks.opened?.(id);
   render();
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { listFiles, localDate, nav, noteItem, openVault, openViewMenu, readFile, showView } from './helpers';
+import { listFiles, localDate, nav, noteItem, openTaskDetails, openVault, openViewMenu, readFile, showView } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -81,7 +81,7 @@ test.describe('the Tasks screen: filters panel, View menu, short rows', () => {
       .locator('.tmeta')
       .click({ position: { x: 20, y: 5 } }); // the left of the row, clear of the menu
     await expect(page.locator('.hub-viewbox')).toBeHidden();
-    await expect(page.locator('.hub-taskpanel')).toBeVisible(); // and the click still did its job
+    await expect(page.getByRole('complementary', { name: 'Task editor' })).toBeVisible(); // and the click still did its job
   });
 
   test('choosing Group by closes the View menu', async ({ page }) => {
@@ -130,9 +130,11 @@ test.describe('the selected task', () => {
     await nav(page, 'Tasks').click();
     await showView(page, 'All');
     await page.locator('li.task', { hasText: 'Inline job' }).locator('.tmeta').click();
+    await openTaskDetails(page);
     await expect(page.locator('.hub-taskpanel')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Move to Trash' })).toHaveCount(0);
     await page.locator('li.task', { hasText: 'Late one' }).locator('.tmeta').click();
+    await openTaskDetails(page);
     const before = await readFile(page, dir, 'tasks/Late one.md');
     await page.getByRole('button', { name: 'Move to Trash' }).click();
     await expect(page.locator('.notice.ok', { hasText: 'to the trash' })).toBeVisible();

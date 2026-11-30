@@ -191,3 +191,10 @@ export async function showView(page: Page, view: string): Promise<void> {
     .click();
   if (narrow) await page.locator('.fpane .ff').getByRole('button').click();
 }
+
+/** On a wide screen a selected task opens in the editor pane; its Details fold (exact lines, Reschedule, Move to Trash) is closed until asked for. */
+export async function openTaskDetails(page: Page): Promise<void> {
+  const d = page.locator('.te-details');
+  await d.waitFor(); // the pane appears once the file has loaded
+  if ((await d.getAttribute('open')) === null) await d.locator('summary').click();
+}

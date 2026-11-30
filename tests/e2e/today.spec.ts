@@ -1,5 +1,17 @@
 import { expect, test } from '@playwright/test';
-import { listFiles, localDate, openFilterSection, openVault, readFile, readFileOrEmpty, writeFileExternally, nav, rescanApp, showView } from './helpers';
+import {
+  listFiles,
+  localDate,
+  openTaskDetails,
+  openFilterSection,
+  openVault,
+  readFile,
+  readFileOrEmpty,
+  writeFileExternally,
+  nav,
+  rescanApp,
+  showView,
+} from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -217,6 +229,7 @@ test.describe('reschedule from Today', () => {
     const text = `- [ ] Pay rent due:${TODAY}\n- [ ] Other due:${TODAY}\n`;
     const dir = await openVault(page, { 'a.md': text });
     await page.locator('li.task', { hasText: 'Pay rent' }).locator('.tmeta').click(); // the date line selects it, and shows Reschedule
+    await openTaskDetails(page);
     const panel = page.getByRole('group', { name: 'Reschedule this task' });
     await panel.getByRole('button', { name: 'Tomorrow' }).click();
     await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`- [ ] Pay rent due:${localDate(1)}\n- [ ] Other due:${TODAY}\n`);
@@ -229,6 +242,7 @@ test.describe('reschedule from Today', () => {
     await page.goto('/');
     const dir = await openVault(page, { 'a.md': `- [ ] Pay rent due:${TODAY}\n` });
     await page.locator('li.task', { hasText: 'Pay rent' }).locator('.tmeta').click();
+    await openTaskDetails(page);
     await page.locator('[data-resched-pick]').fill(localDate(3));
     await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`- [ ] Pay rent due:${localDate(3)}\n`);
   });
@@ -327,18 +341,20 @@ test('status:doing on a checkbox line shows as a status, stays out of the title,
     );
 });
 
-test('on Tasks, the title opens the task note at its line, and the date selects it to show its lines and Reschedule', async ({ page }) => {
+test('on Tasks, a click selects the task: its lines and Reschedule are under Details, and its file is in the editor beside the list', async ({ page }) => {
   await openVault(page, {
     'work.md': `# Work\nIntro line\n- [ ] Draft the memo due:${localDate(0)}\n- [ ] Second job due:${localDate(0)}\n`,
     'other.md': '# Other\n',
   });
   await nav(page, 'Tasks').click();
   await page.locator('li.task', { hasText: 'Draft the memo' }).locator('.tmeta').click();
+  await openTaskDetails(page);
   await expect(page.locator('.hub-taskpanel')).toContainText('work.md');
   await expect(page.locator('.hub-taskpanel')).toContainText('Reschedule');
-  await expect(page.locator('.cm-content')).toHaveCount(0); // selecting does not leave the list
-  await page.locator('li.task', { hasText: 'Draft the memo' }).locator('.t').click();
-  await expect(page.locator('.cm-content')).toContainText('Draft the memo');
+  await expect(page.locator('.frame.notes')).toHaveCount(0); // selecting does not leave the list
+  await page.locator('li.task', { hasText: 'Second job' }).locator('.t').click(); // a click on the title selects too: the file opens in the editor beside the list
+  await expect(page.locator('#task-editor-slot .cm-content')).toContainText('Second job');
+  await expect(page.getByRole('button', { name: /^Open in full/ })).toBeVisible();
 });
 
 test('ticking a task note records when it was finished, shows both changed lines, and unticking removes it', async ({ page }) => {

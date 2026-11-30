@@ -2,7 +2,7 @@ import { fmtDate } from '../src/dates';
 import { describeRecurrence } from '../src/recur';
 import type { TaskItem } from '../src/index';
 import { setTaskDone } from '../src/writeback';
-import { openNote } from './notes';
+import { around, openNote } from './notes';
 import { errorMessage, justDone, loadContext, render, rescan, state, today, writeFailure } from './store';
 import { esc } from './util';
 
@@ -62,7 +62,7 @@ export async function toggleTask(id: string): Promise<void> {
   const t = index?.getTask(id);
   if (!index || !storage || !t) return;
   try {
-    const r = await setTaskDone(storage, index, id, !t.done, { completedOn: today() });
+    const r = await around(() => setTaskDone(storage, index, id, !t.done, { completedOn: today() }));
     if (!t.done) justDone.add(id);
     else justDone.delete(id);
     state.log = r;

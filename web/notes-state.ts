@@ -58,6 +58,8 @@ export const notes = {
   missingLink: undefined as undefined | { path: string; title: string; content: string },
   /** A delete is in progress, so the buttons say so and cannot be pressed twice. */
   deleting: false,
+  /** Called after a save has been written, with the path (the Tasks split view uses it to refresh its list). */
+  onSaved: undefined as undefined | ((path: string) => void),
   lastDeleted: undefined as undefined | { title: string; path: string; trashPath?: string },
   trash: [] as TrashItem[],
   trashOpen: false,

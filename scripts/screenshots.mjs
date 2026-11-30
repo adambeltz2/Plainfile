@@ -74,6 +74,10 @@ await page
   .click();
 await page.getByRole('button', { name: /^#launch/ }).click();
 await shot(page, 'tasks');
+await page.locator('li.task .t', { hasText: 'Photograph team' }).click();
+await page.locator('#task-editor-slot .cm-content').waitFor();
+await shot(page, 'tasks-split');
+await page.getByRole('button', { name: 'Close the editor' }).click();
 await page.getByRole('button', { name: 'Clear filters' }).click();
 await page.locator('.hub-viewmenu > summary').click();
 await page.locator('#hub-group').selectOption('project');
