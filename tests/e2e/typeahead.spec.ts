@@ -153,6 +153,19 @@ test.describe('dates', () => {
     await expect.poll(() => readFileOrEmpty(page, dir, 'draft.md'), { timeout: 5000 }).toBe(`Draft\n- [ ] Buy milk due:${localDate(1)}`);
   });
 
+  test('status: on a task line offers the statuses and shows as a chip', async ({ page }) => {
+    const dir = await openVault(page, VAULT);
+    await open(page, 'draft');
+    await typeAtEnd(page, '\n- [ ] Call Dana status:wa');
+    await expect(options(page)).toHaveText([/waiting/]);
+    await settle(page);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => readFileOrEmpty(page, dir, 'draft.md'), { timeout: 5000 }).toBe('Draft\n- [ ] Call Dana status:waiting');
+    await page.keyboard.type('\nplain');
+    await expect(page.locator('.cm-chip.cm-status')).toHaveText('status:waiting');
+  });
+
   test('due: in the frontmatter offers them too, and the one-line quick add offers the day word', async ({ page }) => {
     await openVault(page, VAULT);
     await open(page, 'X');

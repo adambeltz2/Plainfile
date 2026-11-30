@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFileExternally, listFiles, openVault, readFile, removeFileExternally, noteMenu, nav, noteItem, rescanApp } from './helpers';
+import { addFileExternally, listFiles, openVault, readFile, removeFileExternally, noteMenu, nav, noteItem, rescanApp, expectNoSidewaysScroll } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -100,5 +100,5 @@ test('Rename fits a phone', async ({ page }) => {
   await nav(page, 'Notes').click();
   await (await noteItem(page, 'Pricing research')).click();
   await noteMenu(page, /^Rename/);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expectNoSidewaysScroll(page);
 });

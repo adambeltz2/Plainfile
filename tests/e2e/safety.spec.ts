@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { listFiles, openVault, readFile, readFileOrEmpty, nav, noteItem } from './helpers';
+import { listFiles, openVault, readFile, readFileOrEmpty, nav, noteItem, expectNoSidewaysScroll } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -156,7 +156,7 @@ test.describe('focus mode', () => {
     await page.getByRole('button', { name: 'Focus', exact: true }).click();
     await expect(page.locator('.bar')).toBeHidden();
     await expect(page.locator('.cm-content')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
     await page.getByRole('button', { name: 'Exit focus' }).click();
     await expect(page.locator('.bar')).toBeVisible();
   });

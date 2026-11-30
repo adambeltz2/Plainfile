@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { listFiles, openVault, readFile, writeFileExternally, noteMenu, nav, noteItem } from './helpers';
+import { listFiles, openVault, readFile, writeFileExternally, noteMenu, nav, noteItem, expectNoSidewaysScroll } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -120,7 +120,7 @@ test('the delete confirmation fits a phone', async ({ page }) => {
   await noteMenu(page, /^Delete/);
   await page.getByRole('button', { name: 'Delete permanently…' }).click();
   await expect(page.locator('#note-banner')).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expectNoSidewaysScroll(page);
 });
 
 test('a file the browser lists but will not look up by name can still be opened and moved to the trash', async ({ page }) => {

@@ -16,7 +16,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  # The fast checks run first and on their own, so a typing or formatting slip fails in about half a minute and not after the browser tests.
+  check:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -43,14 +44,34 @@ jobs:
       - name: Unit tests
         run: npm test
 
+  # The browser tests run at the same time as the checks, split across two machines.
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
       - name: Install browser
         run: npx playwright install --with-deps chromium
 
-      - name: Browser tests
-        run: npm run test:e2e
+      - name: Browser tests (half)
+        run: npx playwright test --shard=${{ matrix.shard }}/2
 
   build:
-    needs: test
+    needs: [check, browser]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

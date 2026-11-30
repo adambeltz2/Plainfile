@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { openVault, nav } from './helpers';
+import { openVault, nav, expectNoSidewaysScroll } from './helpers';
 
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version as string;
 
@@ -64,7 +64,7 @@ test.describe('cheat sheet', () => {
     await nav(page, 'Cheat sheet').click(); // on a phone it is under More
     await expect(page.locator('#sec-vault')).toContainText('No tags yet');
     await expect(page.locator('#sec-vault')).toContainText('None of your notes have frontmatter yet');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });
 

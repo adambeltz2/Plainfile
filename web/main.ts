@@ -141,6 +141,7 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   if (screen === 'projects') projectScreen.projectState.path = '';
   if (screen === 'review' && state.screen !== 'review') reviewScreen.startReview();
   if (screen === 'inbox' && state.screen !== 'inbox') inboxScreen.startInbox();
+  if (screen === 'calendar' && state.screen !== 'calendar') calendarScreen.openAtToday();
   state.error = '';
   // Choosing People shows the list of people, not whichever person you looked at last.
   if (screen === 'people') peopleScreen.openList();

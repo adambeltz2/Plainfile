@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { listFiles, localDate, nav, openVault, readFile } from './helpers';
+import { listFiles, localDate, nav, openVault, readFile, expectNoSidewaysScroll } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -11,7 +11,7 @@ const PAST = localDate(-3);
 const j = (d: string, body = 'Notes\n'): string => `---\ntitle: ${d}\ntype: journal\ndate: ${d}\n---\n${body}`;
 
 test.describe('journals on the Calendar', () => {
-  test('the Calendar opens on the agenda with journals, notes and tasks all showing, each marked as what it is', async ({ page }) => {
+  test('the Calendar opens on the current month; the agenda lists journals, notes and tasks, all showing and each marked as what it is', async ({ page }) => {
     await openVault(page, {
       [`journal/${Y}.md`]: j(Y, 'Plenty of text here\n'),
       'inbox/idea.md': `---\ntitle: An idea\ncreated: ${Y}\n---\nText\n`,
@@ -19,7 +19,9 @@ test.describe('journals on the Calendar', () => {
     });
     await expect(page.locator('.nav .navbtn')).toHaveCount(5); // Journal is not a tab, and not a screen of its own
     await nav(page, 'Calendar').click();
-    await expect(page.getByRole('button', { name: 'Agenda', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Month', exact: true })).toHaveAttribute('aria-pressed', 'true'); // opens on the current month
+    await expect(page.locator('.cal-cell.today')).toBeVisible();
+    await page.getByRole('button', { name: 'Agenda', exact: true }).click();
     for (const k of ['Journal', 'Notes', 'Tasks'])
       await expect(page.getByRole('group', { name: 'Show on the calendar' }).getByRole('button', { name: new RegExp(k) })).toHaveAttribute(
         'aria-pressed',
@@ -35,6 +37,7 @@ test.describe('journals on the Calendar', () => {
   test('each switch hides and shows its kind', async ({ page }) => {
     await openVault(page, { [`journal/${Y}.md`]: j(Y), 'inbox/idea.md': `---\ntitle: An idea\ncreated: ${Y}\n---\n`, 'a.md': `- [ ] Pay invoice due:${T}\n` });
     await nav(page, 'Calendar').click();
+    await page.getByRole('button', { name: 'Agenda', exact: true }).click();
     const sw = (n: string) => page.getByRole('group', { name: 'Show on the calendar' }).getByRole('button', { name: new RegExp(n) });
     await sw('Tasks').click();
     await expect(page.locator('.cal-agenda .cal-ev.task')).toHaveCount(0);
@@ -52,6 +55,7 @@ test.describe('journals on the Calendar', () => {
       'a.md': `- [ ] Long job start:${localDate(-2)} due:${localDate(1)}\n- [x] Quick one start:${localDate(-3)} due:${localDate(2)} done:${localDate(-2)}\n`,
     });
     await nav(page, 'Calendar').click();
+    await page.getByRole('button', { name: 'Agenda', exact: true }).click();
     // Long job: four days (two ago to tomorrow), the first marked as its start and the rest as continuing it.
     await expect(page.locator('.cal-agenda .cal-ev', { hasText: 'Long job' })).toHaveCount(4);
     await expect(page.locator('.cal-agenda .cal-ev.cont', { hasText: 'Long job' })).toHaveCount(3);
@@ -62,7 +66,6 @@ test.describe('journals on the Calendar', () => {
   test('today with no journal starts at once; another day asks first, and Cancel makes nothing', async ({ page }) => {
     const dir = await openVault(page, { 'a.md': '# A\n' });
     await nav(page, 'Calendar').click();
-    await page.getByRole('button', { name: 'Month', exact: true }).click();
     await page.locator(`.cal-cell[data-cal-day="${PAST}"] .cal-num`).click();
     await page.getByRole('button', { name: 'Start the journal for this day' }).click();
     await expect(page.getByRole('group', { name: 'Make a journal' })).toBeVisible();
@@ -91,11 +94,12 @@ test.describe('journals on the Calendar', () => {
     await expect(page.locator('.cal-bar')).toBeVisible();
   });
 
-  test('on a phone the Calendar icon opens the agenda and nothing scrolls sideways', async ({ page }) => {
+  test('on a phone the Calendar icon opens the month and the agenda still fits', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await openVault(page, { [`journal/${Y}.md`]: j(Y), 'a.md': `- [ ] Pay invoice due:${T}\n` });
     await nav(page, 'Calendar').click();
+    await page.getByRole('button', { name: 'Agenda', exact: true }).click();
     await expect(page.locator('.cal-agenda')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

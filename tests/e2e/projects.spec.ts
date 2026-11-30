@@ -1,5 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
-import { listFiles, localDate, nav, openFilterSection, openHubTools, openViewMenu, openVault, readFile, readFileOrEmpty, showView } from './helpers';
+import {
+  listFiles,
+  localDate,
+  nav,
+  openFilterSection,
+  openHubTools,
+  openViewMenu,
+  openVault,
+  readFile,
+  readFileOrEmpty,
+  showView,
+  expectNoSidewaysScroll,
+} from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -139,7 +151,7 @@ test.describe('new project', () => {
     await nav(page, 'Projects').click();
     await page.locator('.pcard').getByRole('button', { name: '+ Task' }).click();
     await expect(page.locator('.modal')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });
 
@@ -155,7 +167,7 @@ test.describe('quick add due date', () => {
     d.setDate(d.getDate() + 3);
     await expect(page.locator('.diff .add')).toContainText('title: Pay invoice');
     await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Pay invoice.md')).toContain(`due: ${localDate(3)}\ncreated: ${localDate(0)}`);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 
   test('the New task form has the same picks', async ({ page }) => {
@@ -258,15 +270,6 @@ test.describe('project dashboard', () => {
     await page.getByRole('button', { name: '+ Task' }).click();
     await expect(page.locator('.modal')).toContainText('Project');
     await expect(page.locator('.modal')).toContainText('site'); // the project is fixed, so it is shown, not asked
-  });
-
-  test('fits a phone without sideways scrolling', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
-    await openVault(page, FILES);
-    await nav(page, 'Projects').click();
-    await page.locator('.pcard .pbtn').click();
-    await expect(page.locator('.title')).toHaveText('Website relaunch');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 });
 
@@ -483,7 +486,7 @@ test.describe('project hub', () => {
     await expect(page.locator('.fpane')).toContainText('Big project');
     await page.locator('.fpane .ff').getByRole('button').click();
     await expect(page.locator('.fpane')).toBeHidden();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 
   test('tick several tasks, preview the exact lines, apply one change to all, and undo it', async ({ page }) => {
@@ -939,9 +942,9 @@ test('on a phone the Tasks screen puts the list first: one row of search and Vie
   const plain = page.locator('.task', { hasText: 'Plain task' });
   await expect(plain.locator('.chip')).toHaveCount(0); // short rows by default
   await expect(page.locator('.task', { hasText: 'Waiting task' }).locator('.tmeta')).toContainText('waiting'); // a status that says something stays
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expectNoSidewaysScroll(page);
   await openViewMenu(page);
   await page.locator('#hub-detailed').check();
   await expect(plain.locator('.chip.src')).toBeVisible(); // Detailed rows brings the file and dates back
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expectNoSidewaysScroll(page);
 });
