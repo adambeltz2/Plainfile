@@ -1,6 +1,6 @@
 import { fmtDate, localDateOf } from '../src/dates';
 import { save } from './export';
-import { quickHooks, selectHooks, taskPanelHtml } from './today';
+import { makeOwn, makeOwnButton, originHtml, quickHooks, selectHooks, taskPanelHtml } from './today';
 import { tasksToCsv, tasksToJson } from '../src/export';
 import { describeRecurrence } from '../src/recur';
 import { applyBulk, planBulk, type BulkAction, type BulkPlan } from '../src/bulk';
@@ -548,9 +548,9 @@ function statusColumn(all: HubTask[]): string {
   if (wideEditor() && sel && notes.path === sel.path)
     return (
       '<aside class="hub-status has-task has-editor" aria-label="Task editor">' +
-      `<div class="te-head"><h3 class="tp-title">${esc(sel.title)}</h3><button class="btn small primary" data-open="${esc(sel.path)}" data-line="${sel.line}" title="Open this note on its own page">Open in full ↗</button><button class="btn small" data-hub-sheet-close aria-label="Close the editor">✕</button></div>` +
-      `<div class="path mono small muted">${esc(sel.path)}${sel.kind === 'inline' ? ` · line ${sel.line}` : ''}</div>` +
-      `<details class="te-details"${hubState.detailsOpen ? ' open' : ''}><summary class="small" data-te-details>Details: the exact lines, reschedule${sel.kind === 'file' ? ', trash' : ''}</summary><div class="hub-taskpanel" aria-live="polite">${taskPanelHtml()}</div></details>` +
+      `<div class="te-head"><h3 class="tp-title">${esc(sel.title)}</h3><button class="btn small primary" data-open="${esc(sel.path)}" data-line="${sel.line}" title="Open this note on its own page">Open in full ↗</button>${makeOwnButton(sel)}<button class="btn small" data-hub-sheet-close aria-label="Close the editor">✕</button></div>` +
+      `<div class="path mono small muted">${esc(sel.path)}${sel.kind === 'inline' ? ` · line ${sel.line}` : ''}</div>${originHtml(sel)}` +
+      `<details class="te-details"${hubState.detailsOpen ? ' open' : ''}><summary class="small" data-te-details>Details: the exact lines, reschedule${sel.kind === 'file' ? ', trash' : ''}</summary><div class="hub-taskpanel" aria-live="polite">${taskPanelHtml(true)}</div></details>` +
       '<div id="task-editor-slot" class="editor-slot te-slot"></div>' +
       `<div class="te-foot"><span id="note-status" class="status" role="status">${esc(notes.status)}</span></div></aside>`
     );
@@ -915,6 +915,11 @@ export async function click(target: HTMLElement): Promise<boolean> {
     state.context = undefined;
     await closeEditor();
     render();
+    return true;
+  }
+  const own = q('data-task-own');
+  if (own) {
+    await makeOwn(own);
     return true;
   }
   const trash = q('data-task-trash');

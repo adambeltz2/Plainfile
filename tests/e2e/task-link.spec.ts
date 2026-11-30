@@ -1,0 +1,103 @@
+import { expect, test, type Page } from '@playwright/test';
+import { localDate, nav, noteItem, openVault, readFile, rescanApp, writeFileExternally } from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+});
+
+const DUE = localDate(3);
+const NOTE = `# Media plan\n\n## Overview of Tasks\n\n- [ ] Set up workflows @dana #media due:${DUE}\n- [ ] Product images due:${DUE}\n`;
+const FILES: Record<string, string> = { 'Media plan.md': NOTE };
+const row = (page: Page, t: string) => page.locator('li.task', { hasText: t });
+
+async function openTasks(page: Page) {
+  const dir = await openVault(page, FILES);
+  await nav(page, 'Tasks').click();
+  return dir;
+}
+
+test.describe('a task line that becomes its own note', () => {
+  test('the button makes the note, leaves a link in the line, and shows both files', async ({ page }) => {
+    const dir = await openTasks(page);
+    await row(page, 'Set up workflows').locator('.t').click();
+    const pane = page.getByRole('complementary', { name: 'Task editor' });
+    await pane.getByRole('button', { name: 'Make this its own task note' }).click();
+
+    // The note exists with the line's date, person and tag, and says where it came from.
+    await expect.poll(() => readFile(page, dir, 'tasks/Set up workflows.md')).toContain(`due: ${DUE}`);
+    const made = await readFile(page, dir, 'tasks/Set up workflows.md');
+    expect(made).toContain('people: [dana]');
+    expect(made).toContain('tags: [media]');
+    expect(made).toContain('source: "[[Media plan]]"');
+    // Only that one line of the source note changed.
+    expect(await readFile(page, dir, 'Media plan.md')).toBe(NOTE.replace(`- [ ] Set up workflows @dana #media due:${DUE}`, '- [ ] [[Set up workflows]]'));
+
+    // The new note opens in the pane, says where it came from, and the list shows the task once.
+    await expect(pane.locator('.cm-content')).toContainText('title: Set up workflows');
+    await expect(pane.locator('.te-from')).toContainText('Media plan › Overview of Tasks');
+    await expect(row(page, 'Set up workflows')).toHaveCount(1);
+    await expect(row(page, 'Product images')).toBeVisible();
+    // The readout above the list shows the exact before and after.
+    await expect(page.locator('.diff')).toContainText('- [ ] [[Set up workflows]]');
+    await expect(page.locator('.diff')).toContainText('(new task note)');
+  });
+
+  test('ticking the task in the list ticks the line that links to it, and shows both changes', async ({ page }) => {
+    const dir = await openTasks(page);
+    await row(page, 'Set up workflows').locator('.t').click();
+    const pane = page.getByRole('complementary', { name: 'Task editor' });
+    await pane.getByRole('button', { name: 'Make this its own task note' }).click();
+    await expect(pane.locator('.te-from')).toBeVisible();
+    await page.locator('#hub-q').click(); // leave the editor so the list can redraw
+    await row(page, 'Set up workflows').locator('.cb').click();
+    await expect.poll(() => readFile(page, dir, 'tasks/Set up workflows.md')).toContain('status: done');
+    await expect.poll(() => readFile(page, dir, 'Media plan.md')).toContain('- [x] [[Set up workflows]]');
+  });
+
+  test('ticking the line in the note ticks the task note too', async ({ page }) => {
+    const dir = await openTasks(page);
+    await row(page, 'Set up workflows').locator('.t').click();
+    await page.getByRole('complementary', { name: 'Task editor' }).getByRole('button', { name: 'Make this its own task note' }).click();
+    await expect.poll(() => readFile(page, dir, 'tasks/Set up workflows.md')).toContain('status: todo');
+    await nav(page, 'Notes').click();
+    await (await noteItem(page, 'Media plan')).first().click();
+    await page.locator('.cm-cb').first().click();
+    await expect.poll(() => readFile(page, dir, 'tasks/Set up workflows.md')).toContain('status: done');
+    await expect.poll(() => readFile(page, dir, 'Media plan.md')).toContain('- [x] [[Set up workflows]]');
+  });
+
+  test('a tick made in another program is brought across when the app checks for changes', async ({ page }) => {
+    const dir = await openTasks(page);
+    await row(page, 'Set up workflows').locator('.t').click();
+    await page.getByRole('complementary', { name: 'Task editor' }).getByRole('button', { name: 'Make this its own task note' }).click();
+    await expect.poll(() => readFile(page, dir, 'tasks/Set up workflows.md')).toContain('status: todo');
+    const text = await readFile(page, dir, 'Media plan.md');
+    await writeFileExternally(page, dir, 'Media plan.md', text.replace('- [ ] [[Set up workflows]]', '- [x] [[Set up workflows]]'));
+    await rescanApp(page);
+    await expect.poll(() => readFile(page, dir, 'tasks/Set up workflows.md')).toContain('status: done');
+  });
+
+  test('the Go to palette offers it for the task line under the cursor in a note', async ({ page }) => {
+    const dir = await openVault(page, FILES);
+    await nav(page, 'Notes').click();
+    await (await noteItem(page, 'Media plan')).first().click();
+    const content = page.locator('.cm-content');
+    await content.click();
+    await page.keyboard.press('Control+Home');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown'); // the first task line
+    await page.keyboard.press('Control+p');
+    await page.keyboard.type('make this task');
+    await page.locator('.pal-item', { hasText: 'Make this task line its own task note' }).click();
+    await expect.poll(() => readFile(page, dir, 'tasks/Set up workflows.md')).toContain('source: "[[Media plan]]"');
+    await expect(content).toContainText('Set up workflows');
+    await expect(page.locator('#note-status')).toContainText('its own task note');
+  });
+
+  test('the action is not offered on a task that is already a note', async ({ page }) => {
+    await openVault(page, { ...FILES, 'tasks/Pay rent.md': `---\ntitle: Pay rent\nstatus: todo\ndue: ${DUE}\n---\n` });
+    await nav(page, 'Tasks').click();
+    await row(page, 'Pay rent').locator('.t').click();
+    await expect(page.getByRole('button', { name: 'Make this its own task note' })).toHaveCount(0);
+  });
+});

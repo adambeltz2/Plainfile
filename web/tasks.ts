@@ -91,6 +91,12 @@ export function logHtml(): string {
     `<div class="diff"><div class="cap">What changed on disk</div><div class="muted">${esc(log.path)}:${log.line}</div>` +
     (log.before ? `<div class="del"><span class="sg">−</span><span>${esc(log.before)}</span></div>` : '') +
     `<div class="add"><span class="sg">+</span><span>${esc(log.after)}</span></div>` +
+    (log.more ?? [])
+      .map(
+        (m) =>
+          `<div class="muted">${esc(m.path)}:${m.line}</div>${m.before ? `<div class="del"><span class="sg">−</span><span>${esc(m.before)}</span></div>` : ''}<div class="add"><span class="sg">+</span><span>${esc(m.after)}</span></div>`,
+      )
+      .join('') +
     (log.also
       ? `<div class="muted">${esc(log.path)}:${log.also.line}</div>${log.also.before ? `<div class="del"><span class="sg">−</span><span>${esc(log.also.before)}</span></div>` : ''}${log.also.after ? `<div class="add"><span class="sg">+</span><span>${esc(log.also.after)}</span></div>` : ''}`
       : '') +

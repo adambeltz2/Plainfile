@@ -19,6 +19,7 @@ export type PaletteItem =
   | { kind: 'new-task'; label: string; hint: string }
   | { kind: 'add-task'; label: string; hint: string; line: string }
   | { kind: 'quick-note'; label: string; hint: string }
+  | { kind: 'make-task-note'; label: string; hint: string; id: string }
   | { kind: 'action'; label: string; hint: string; action: NoteAction; path: string };
 
 const SCREENS: [string, string][] = [
@@ -92,6 +93,15 @@ function addTaskItem(raw: string): PaletteItem {
   return { kind: 'add-task', label: `Add task: ${p.title || p.text}`, hint: bits.join(' · '), line: raw };
 }
 
+/** The checkbox line under the cursor in the open note, if the index knows it as an ordinary inline task. */
+function cursorTask(path: string): { id: string; line: number } | undefined {
+  const view = notes.handle?.view;
+  if (!view) return undefined;
+  const line = view.state.doc.lineAt(view.state.selection.main.head).number;
+  const id = `${path}:${line}`;
+  return state.index?.getTask(id)?.kind === 'inline' ? { id, line } : undefined;
+}
+
 export function items(): PaletteItem[] {
   const idx = state.index;
   if (!idx) return [];
@@ -135,6 +145,10 @@ export function items(): PaletteItem[] {
     for (const [a, l] of acts)
       if (l.toLowerCase().includes(q) || a.includes(q)) out.push({ kind: 'action', action: a, path: cur, label: l, hint: KEYS[a] ?? t });
   }
+  // With a checkbox line under the cursor in the open note, it can become a task note of its own.
+  const at = notes.handle && cur ? cursorTask(cur) : undefined;
+  if (at && q && 'make this task line its own task note'.includes(q))
+    out.push({ kind: 'make-task-note', id: at.id, label: 'Make this task line its own task note', hint: `line ${at.line}` });
   for (const n of matchNotes(q, q ? 8 : 6)) out.push({ kind: 'note', label: n.title, hint: n.path, path: n.path });
   if (!q || 'quick note'.includes(q) || (q.length > 1 && 'quick note'.startsWith(q)))
     out.push({ kind: 'quick-note', label: 'Quick note', hint: `${altName()}+N` });

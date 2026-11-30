@@ -4,6 +4,16 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.31.0] - 2026-11-30
+
+### Added
+- **A task line can become its own note, and stay tied to it.** "Make this its own task note" (Tasks pane, or the Go to palette with the cursor on a checkbox line) creates the task note with the line's date, people, tags and status, and replaces only that line with `- [ ] [[Task note]]`. The task note says where it came from (`source: "[[Note]]"`), and its page shows `From Note › Heading`.
+- **Ticking either one ticks both.** The task note's `status` is the task; the line's checkbox mirrors it. A tick made in the Tasks list, the note editor, or another program (picked up when the app checks for changes) is carried to the other file, following whichever was changed last. Each write is guarded and the readout shows both files' exact before and after lines.
+- Tasks lists a linked task once. A `source:` link is read like any link, so renaming the source note rewrites it and a missing source shows in Vault health.
+
+### Changed
+- A link that spells out a whole path (`[[tasks/Pay rent]]`) now resolves to that exact note even when other notes end with the same words.
+
 ## [2.30.1] - 2026-11-30
 
 ### Added

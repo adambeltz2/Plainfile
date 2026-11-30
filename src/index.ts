@@ -1,4 +1,4 @@
-import { parseNote, type InlineTask, type LinkRef, type Note } from './parse';
+import { linkLineTarget, parseNote, type InlineTask, type LinkRef, type Note } from './parse';
 import { mapPool, throwIfAborted } from './pool';
 import type { Recurrence } from './recur';
 import { isMarkdown, type FileEntry, type ListProgress, type VaultStorage } from './storage';
@@ -28,6 +28,21 @@ export interface TaskItem {
   status?: string;
   /** For an inline task with checkboxes nested under it: how many, and how many are ticked. */
   sub?: { done: number; total: number };
+  /** For a task note: the checkbox lines in other notes that link to it (`- [ ] [[This task]]`). */
+  linkedFrom?: { path: string; line: number }[];
+}
+
+/** A checkbox line that is only a link to a task note. It stands for that task, so Tasks lists the note once. */
+export interface LinkLine {
+  path: string;
+  line: number;
+  /** Index of the state character in the line. */
+  col: number;
+  /** The whole line without its line ending, to see that the file has not moved on. */
+  raw: string;
+  done: boolean;
+  /** The task note it links to. */
+  taskPath: string;
 }
 
 export interface Resolution {
@@ -98,7 +113,7 @@ export interface IndexCache {
 }
 
 /** Bump when parsing changes in a way that makes saved notes wrong, so every cache is dropped. */
-export const PARSER_VERSION = 10; // 10: tasks carry a start date; 9: a checkbox line with no text is not a task; 8: a digits-only title is a title; 7: open tasks tagged #followup are follow-ups too; 6: tasks carry a repeat rule; 5: tasks carry a completion date; 4: inline tasks carry status:doing/waiting; 3: tasks carry a priority; 2: inline tasks carry nested-checkbox counts
+export const PARSER_VERSION = 11; // 11: a task note's source: link is a link; 10: tasks carry a start date; 9: a checkbox line with no text is not a task; 8: a digits-only title is a title; 7: open tasks tagged #followup are follow-ups too; 6: tasks carry a repeat rule; 5: tasks carry a completion date; 4: inline tasks carry status:doing/waiting; 3: tasks carry a priority; 2: inline tasks carry nested-checkbox counts
 
 export class VaultIndex {
   /** Increases every time the index changes, so derived results can be cached. */
@@ -311,6 +326,9 @@ export class VaultIndex {
       cands = [...new Set([...(this.byName.get(key) ?? []), ...(this.byTitle.get(key) ?? []), ...(this.byAlias.get(key) ?? [])])];
     }
     if (cands.length <= 1) return cands[0] ? { path: cands[0] } : {};
+    // A link that spells out a whole path is that note, even when other notes end with the same words.
+    const exact = key.includes('/') ? cands.filter((p) => p.replace(/\.md$/i, '').toLowerCase() === key) : [];
+    if (exact.length === 1) return { path: exact[0] };
     const same = cands.filter((p) => dirname(p) === dirname(source.path));
     if (same.length === 1) return { path: same[0] };
     return { ambiguous: cands.sort() };
@@ -334,20 +352,43 @@ export class VaultIndex {
     return this.backlinkMap.get(path) ?? [];
   }
 
-  private taskCache: { version: number; list: TaskItem[] } | undefined;
+  private taskCache: { version: number; list: TaskItem[]; links: LinkLine[] } | undefined;
 
   /** Every task, inline and file. Worked out once per change to the index; callers must not modify the list. */
   tasks(): TaskItem[] {
-    if (this.taskCache?.version === this.version) return this.taskCache.list;
-    const out = this.buildTasks();
-    this.taskCache = { version: this.version, list: out };
-    return out;
+    return this.taskData().list;
   }
 
-  private buildTasks(): TaskItem[] {
+  /** The checkbox lines that only link to a task note. They are not in `tasks()`; the task note is. */
+  linkLines(): LinkLine[] {
+    return this.taskData().links;
+  }
+
+  /** The link lines that point at one task note. */
+  linkedLines(taskPath: string): LinkLine[] {
+    return this.linkLines().filter((l) => l.taskPath === taskPath);
+  }
+
+  private taskData(): { list: TaskItem[]; links: LinkLine[] } {
+    if (this.taskCache?.version === this.version) return this.taskCache;
+    const data = this.buildTasks();
+    this.taskCache = { version: this.version, ...data };
+    return this.taskCache;
+  }
+
+  private buildTasks(): { list: TaskItem[]; links: LinkLine[] } {
     const out: TaskItem[] = [];
+    const links: LinkLine[] = [];
     for (const n of this.notes.values()) {
-      for (const t of n.tasks) out.push(inlineItem(n, t));
+      for (const t of n.tasks) {
+        const target = linkLineTarget(t.title);
+        const dest = target ? this.resolveLink(n, { kind: 'wiki', target, line: t.line }).path : undefined;
+        if (dest && dest !== n.path && this.notes.get(dest)?.fileTask) {
+          links.push({ path: n.path, line: t.line, col: t.col, raw: t.raw, done: t.state === 'x', taskPath: dest });
+          continue;
+        }
+        out.push(inlineItem(n, t));
+      }
       if (n.fileTask) {
         const f = n.fileTask;
         out.push({
@@ -369,7 +410,14 @@ export class VaultIndex {
         });
       }
     }
-    return out;
+    if (links.length) {
+      const files = new Map(out.filter((x) => x.kind === 'file').map((x) => [x.path, x]));
+      for (const l of links) {
+        const task = files.get(l.taskPath);
+        if (task) (task.linkedFrom ??= []).push({ path: l.path, line: l.line });
+      }
+    }
+    return { list: out, links };
   }
 
   getTask(id: string): TaskItem | undefined {

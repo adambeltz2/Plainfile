@@ -27,6 +27,8 @@ export interface ChangeResult {
   written: boolean;
   /** A second changed line in the same file, such as `completed:` in a task note's frontmatter. */
   also?: { line: number; before: string; after: string };
+  /** Changes made in other files along with this one, such as the checkbox line that follows a task note being ticked. */
+  more?: { path: string; line: number; before: string; after: string }[];
 }
 
 export interface TaskStatusOptions {

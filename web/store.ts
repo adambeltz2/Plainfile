@@ -2,13 +2,14 @@ import { addTaskNote } from '../src/capture';
 import { localToday } from '../src/dates';
 import { FsaStorage, fsaSupported } from '../src/fsa-storage';
 import { checkHealth, type HealthReport } from '../src/health';
-import { dirname, VaultIndex } from '../src/index';
+import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
-import { listProjects, type Project } from '../src/projects';
+import { listProjects, projectRef, type Project } from '../src/projects';
 import { findProject, parseQuickLine, type QuickLine } from '../src/quickline';
 import type { VaultStorage } from '../src/storage';
 import { loadTemplates, type Template } from '../src/templates';
-import { StaleError } from '../src/writeback';
+import { linkDrift, syncTaskLinks } from '../src/tasklink';
+import { StaleError, type ChangeResult } from '../src/writeback';
 import { cacheNamespace, hasPermission, loadHandle, saveHandle } from './handle-store';
 import { browserCache, pruneCaches } from './index-cache';
 
@@ -55,7 +56,17 @@ export interface Context {
   hi: number;
 }
 export type Log =
-  { path: string; line: number; before: string; after: string; written: boolean; also?: { line: number; before: string; after: string } } | { message: string };
+  | {
+      path: string;
+      line: number;
+      before: string;
+      after: string;
+      written: boolean;
+      also?: { line: number; before: string; after: string };
+      /** Lines changed in other files along with this one (a checkbox line following the task note it links to). */
+      more?: { path: string; line: number; before: string; after: string }[];
+    }
+  | { message: string };
 
 export const state = {
   storage: undefined as VaultStorage | undefined,
@@ -92,6 +103,24 @@ export function render(): void {
 const vaultChangeHooks: (() => void)[] = [];
 export function onVaultChange(fn: () => void): void {
   vaultChangeHooks.push(fn);
+}
+
+/**
+ * Bring each checkbox line and the task note it links to into agreement, whichever was changed last (see `src/tasklink.ts`). Returns what
+ * was written, so the caller can show the exact lines. `skip` names a note that is open for typing and must not be written into.
+ */
+export async function syncLinks(skip?: string): Promise<ChangeResult[]> {
+  const { storage, index } = state;
+  if (!storage || !index || !linkDrift(index).length) return [];
+  const r = await syncTaskLinks(storage, index, { completedOn: today(), skipPaths: skip ? new Set([skip]) : undefined });
+  return r.changes;
+}
+
+/** Show what a sync wrote: the first change as the readout, the rest beneath it. Does nothing if there was none. */
+export function logSync(changes: ChangeResult[]): void {
+  const [first, ...rest] = changes;
+  if (!first) return;
+  state.log = { ...first, more: [...(first.more ?? []), ...rest.map((c) => ({ path: c.path, line: c.line, before: c.before, after: c.after }))] };
 }
 
 export const today = (): string => (state.demo ? SAMPLE_DAY : localToday());
@@ -192,6 +221,7 @@ export async function loadVault(storage: VaultStorage, name: string, demo: boole
     state.renames = [];
     state.skippedHidden = false;
     justDone.clear();
+    logSync(await syncLinks().catch(() => []));
     for (const fn of vaultChangeHooks) fn();
   } catch (e) {
     // Cancelling is not an error: just go back to where we were.
@@ -284,6 +314,8 @@ export async function rescan(): Promise<boolean> {
   for (const p of r.renamed) if (!state.renames.some((x) => x.from === p.from && x.to === p.to)) state.renames.push(p);
   state.renames = state.renames.filter((x) => !state.index?.notes.has(x.from) && state.index?.notes.has(x.to));
   if (r.added.length + r.changed.length + r.removed.length === 0) return false;
+  // A checkbox line or task note ticked in another program: bring the other one along.
+  logSync(await syncLinks().catch(() => []));
   if (state.storage) state.templates = await loadTemplates(state.storage);
   if (state.selected && !state.index.getTask(state.selected)) {
     state.selected = undefined;
@@ -335,11 +367,7 @@ export function words(s: string): string[] {
 }
 
 /** The name a project goes by in `project:`, and the folder its task notes are filed in. */
-export function projectRef(p: Project): { name: string; dir: string } {
-  const dir = dirname(p.path);
-  const file = (p.path.split('/').pop() ?? p.path).replace(/\.md$/i, '');
-  return { name: file.toLowerCase() === 'index' && dir ? (dir.split('/').pop() as string) : file, dir };
-}
+export { projectRef } from '../src/projects';
 
 /** Create a task as its own note (it also shows in the Inbox view). Returns an error message, or null on success. */
 export async function quickAddTask(input: {
