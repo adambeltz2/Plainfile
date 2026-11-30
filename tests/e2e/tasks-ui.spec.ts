@@ -68,6 +68,24 @@ test.describe('the Tasks screen: filters panel, View menu, short rows', () => {
     await expect(row.locator('.age')).toHaveCount(0);
   });
 
+  test('the Board card and the Timeline do not treat a task that has not started as late', async ({ page }) => {
+    await openVault(page, {
+      'proj/index.md': '---\ntitle: Proj\ntype: project\n---\nx\n',
+      'proj/n.md': `- [ ] Waiting job due:${localDate(-10)} start:${localDate(4)}\n- [ ] Late job due:${localDate(-10)}\n`,
+    });
+    await nav(page, 'Projects').click();
+    await page.locator('.pcard .pbtn').click();
+    await page.getByRole('tab', { name: 'Board' }).click();
+    const card = (t: string) => page.locator('.hub-card', { hasText: t });
+    await expect(card('Late job').locator('.chip.late')).toHaveCount(1);
+    await expect(card('Waiting job')).toBeVisible();
+    await expect(card('Waiting job').locator('.chip.late')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Timeline' }).click();
+    await expect(page.locator('.hub-tl .cell.late .tlitem', { hasText: 'Late job' })).toBeVisible();
+    await expect(page.locator('.hub-tl .tlitem', { hasText: 'Waiting job' })).toBeVisible();
+    await expect(page.locator('.hub-tl .cell.late .tlitem', { hasText: 'Waiting job' })).toHaveCount(0);
+  });
+
   test('Overdue, Today and Upcoming never overlap, so each click changes the list', async ({ page }) => {
     await openVault(page, {
       'a.md': `- [ ] Late one due:${localDate(-2)}\n- [ ] Today one due:${localDate(0)}\n- [ ] Later one due:${localDate(5)}\n- [ ] Undated one\n`,

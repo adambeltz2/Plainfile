@@ -1,6 +1,7 @@
 import { listOf, normalizeDate } from './fields';
 import { allTasks, daysSince } from './home';
 import type { HubTask } from './hub';
+import { notStarted } from './query';
 import type { VaultIndex } from './index';
 import type { Note } from './parse';
 import { isPersonNote, noteKind } from './note-kind';
@@ -106,7 +107,7 @@ export function buildPeople(index: VaultIndex, today: string): PeopleIndex {
       note: notes.get(key),
       open: open.length,
       waiting: open.filter((t) => t.status === 'waiting').length,
-      overdue: open.filter((t) => t.due && t.due < today).length,
+      overdue: open.filter((t) => t.due && t.due < today && !notStarted(t.item, today)).length,
       notes: ms.filter((n) => !n.fileTask).length,
       lastSeen: ms.reduce((m, n) => Math.max(m, n.mtime), 0),
     };

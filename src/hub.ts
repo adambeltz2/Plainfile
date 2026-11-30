@@ -388,7 +388,7 @@ export function summarize(all: HubTask[], today: string, nowMs: number): HubSumm
     total: all.length,
     done: all.length - open.length,
     open: open.length,
-    overdue: open.filter((t) => t.due && t.due < today).length,
+    overdue: open.filter((t) => t.due && t.due < today && !notStarted(t.item, today)).length,
     phases: [...phases]
       .filter(([k]) => k !== '' || phases.size > 1)
       .map(([name, v]) => ({ name: name || 'No phase', ...v }))
@@ -428,7 +428,7 @@ export function portfolio(index: VaultIndex, today: string): PortfolioRow[] {
       total: mine.length,
       done: mine.length - open.length,
       open: open.length,
-      overdue: open.filter((t) => t.due && t.due < today).length,
+      overdue: open.filter((t) => t.due && t.due < today && !notStarted(t.item, today)).length,
       nextDue: open
         .map((t) => t.due)
         .filter((d): d is string => !!d)

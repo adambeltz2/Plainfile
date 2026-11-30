@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.31.2] - 2026-11-30
+
+### Fixed
+- **A task that has not started yet is no longer counted as late** in the Board card's date chip, the Timeline's Overdue column (it now sits in the week it starts), Insight's overdue count and its drill-down, People's overdue count, and the project and portfolio overdue counts. It counts again on its start day.
+
 ## [2.31.1] - 2026-11-30
 
 ### Added

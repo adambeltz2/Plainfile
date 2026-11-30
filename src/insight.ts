@@ -5,7 +5,7 @@ import { localDateOf } from './dates';
 import { weekStart } from './calendar';
 import { buildPeople } from './people';
 import { tagCounts } from './vocabulary';
-import { addDays } from './query';
+import { addDays, notStarted } from './query';
 
 /**
  * Insight: what your own files say about your work. Which days you wrote, what this month looked like, and what
@@ -87,7 +87,7 @@ export function monthStats(index: VaultIndex, today: string, month: string = tod
     notesCreated,
     tasksCreated: tasks.filter((t) => (t.item.created ?? '').startsWith(month)).length,
     tasksDone: tasks.filter((t) => t.status === 'done' && (t.item.completed ?? localDateOf(t.note.mtime)).startsWith(month)).length,
-    overdue: tasks.filter((t) => t.status !== 'done' && t.due && t.due < today).length,
+    overdue: tasks.filter((t) => t.status !== 'done' && t.due && t.due < today && !notStarted(t.item, today)).length,
     open: tasks.filter((t) => t.status !== 'done').length,
   };
 }
@@ -145,7 +145,7 @@ export function drillItems(index: VaultIndex, today: string, kind: Drill, month:
     );
   if (kind === 'overdue')
     return pick(
-      tasks.filter((t) => t.status !== 'done' && t.due && t.due < today),
+      tasks.filter((t) => t.status !== 'done' && t.due && t.due < today && !notStarted(t.item, today)),
       (t) => t.due ?? '',
     ).reverse();
   return pick(
