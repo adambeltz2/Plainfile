@@ -1,6 +1,6 @@
 import { fmtDate } from '../src/dates';
 import { applyFilters, type Filters, type HubTask } from '../src/hub';
-import { addDays } from '../src/query';
+import { addDays, notStarted } from '../src/query';
 import { justDone, today } from './store';
 import { esc } from './util';
 
@@ -35,7 +35,7 @@ export function boardHtml(all: HubTask[], filters: Filters): string {
             const prev = COLS[ci - 1]?.[0];
             const next = COLS[ci + 1]?.[0];
             return (
-              `<div class="hub-card" data-card-open="${esc(t.item.path)}" data-line="${t.item.line}"><div class="t">${esc(t.item.title)}</div><div class="chips">${t.due ? `<span class="chip${t.due < today() && t.status !== 'done' ? ' late' : ''}">${esc(fmtDate(t.due))}</span>` : ''}${t.people.map((p) => `<span class="chip mono">@${esc(p)}</span>`).join('')}${t.phase ? `<span class="chip quiet">${esc(t.phase)}</span>` : ''}</div>` +
+              `<div class="hub-card" data-card-open="${esc(t.item.path)}" data-line="${t.item.line}"><div class="t">${esc(t.item.title)}</div><div class="chips">${t.due ? `<span class="chip${t.due < today() && t.status !== 'done' && !notStarted(t.item, today()) ? ' late' : ''}">${esc(fmtDate(t.due))}</span>` : ''}${t.people.map((p) => `<span class="chip mono">@${esc(p)}</span>`).join('')}${t.phase ? `<span class="chip quiet">${esc(t.phase)}</span>` : ''}</div>` +
               `<div class="hub-move">${prev ? `<button class="btn small" data-hub-move="${esc(t.item.id)}|${prev}" aria-label="Move to ${prev}">←</button>` : ''}<button class="btn small" data-open="${esc(t.item.path)}" data-line="${t.item.line}">Open</button>${next ? `<button class="btn small" data-hub-move="${esc(t.item.id)}|${next}" aria-label="Move to ${next}">→</button>` : ''}${!file ? `<button class="cb" data-toggle="${esc(t.item.id)}" aria-pressed="${t.status === 'done'}" aria-label="${t.status === 'done' ? 'Mark not done' : 'Mark done'}: ${esc(t.item.title)}">${t.status === 'done' ? '✓' : ''}</button>` : ''}</div></div>`
             );
           })
@@ -59,14 +59,12 @@ export function timelineHtml(all: HubTask[], filters: Filters): string {
   const vis = applyFilters(all, filters, justDone, today());
   const t0 = monday(today());
   const weeks = Array.from({ length: 8 }, (_, i) => addDays(t0, i * 7));
-  const bucket = (t: HubTask): number =>
-    !t.due
-      ? 9
-      : t.due < t0
-        ? 0
-        : t.due >= addDays(t0, 56)
-          ? 10
-          : 1 + Math.floor((Date.parse(`${t.due}T00:00:00Z`) - Date.parse(`${t0}T00:00:00Z`)) / (7 * 86400000));
+  // A task that has not started yet sits no earlier than its start date, so it is never in the Overdue column.
+  const when = (t: HubTask): string | undefined => (t.due && notStarted(t.item, today()) && t.item.start && t.due < t.item.start ? t.item.start : t.due);
+  const bucket = (t: HubTask): number => {
+    const d = when(t);
+    return !d ? 9 : d < t0 ? 0 : d >= addDays(t0, 56) ? 10 : 1 + Math.floor((Date.parse(`${d}T00:00:00Z`) - Date.parse(`${t0}T00:00:00Z`)) / (7 * 86400000));
+  };
   const phases = [...new Set(vis.map((t) => t.phase ?? ''))].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)));
   const heads = ['Overdue', ...weeks.map((w) => fmtDate(w).replace(/^\w+ /, '')), 'No date', 'Later'];
   const order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];

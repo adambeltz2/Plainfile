@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { addTaskNote } from '../src/capture';
-import { applyFilters, groupTasks, NO_FILTERS, viewCounts } from '../src/hub';
+import { applyFilters, groupTasks, NO_FILTERS, portfolio, summarize, viewCounts } from '../src/hub';
 import { allTasks, slipped } from '../src/home';
+import { drillItems, monthStats } from '../src/insight';
+import { buildPeople } from '../src/people';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 import { parseNote } from '../src/parse';
@@ -79,6 +81,41 @@ describe('a task that has not started yet', () => {
     await index.scan();
     const all = allTasks(index);
     expect(viewCounts(all, TODAY).all).toBe(4);
+  });
+});
+
+describe('the overdue counts everywhere leave a task that has not started out', () => {
+  const FILES = {
+    'proj/index.md': '---\ntitle: Proj\ntype: project\n---\n',
+    'proj/n.md': '- [ ] Late but waiting @dana due:2026-11-10 start:2026-12-01\n- [ ] Really late @dana due:2026-11-10\n',
+  };
+  const load = async () => {
+    const index = new VaultIndex(new MemoryStorage(FILES));
+    await index.scan();
+    return index;
+  };
+
+  it('Insight counts and lists only the really late one, but still counts both as open', async () => {
+    const index = await load();
+    expect(monthStats(index, TODAY)).toMatchObject({ overdue: 1, open: 2 });
+    expect(drillItems(index, TODAY, 'overdue').map((d) => d.title)).toEqual(['Really late']);
+  });
+
+  it('People counts only the really late one against a person', async () => {
+    const index = await load();
+    const dana = buildPeople(index, TODAY).people.find((p) => p.name.toLowerCase().includes('dana'));
+    expect(dana).toMatchObject({ open: 2, overdue: 1 });
+  });
+
+  it('the project summary and the portfolio count only the really late one', async () => {
+    const index = await load();
+    expect(summarize(allTasks(index), TODAY, Date.parse(`${TODAY}T12:00:00Z`)).overdue).toBe(1);
+    expect(portfolio(index, TODAY).find((r) => r.project.title === 'Proj')).toMatchObject({ open: 2, overdue: 1 });
+  });
+
+  it('they count it again once its start day arrives', async () => {
+    const index = await load();
+    expect(monthStats(index, '2026-12-01').overdue).toBe(2);
   });
 });
 

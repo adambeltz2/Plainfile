@@ -655,7 +655,7 @@ function allDashboard(idx: NonNullable<typeof state.index>): ProjectDashboard {
     summary: 'Every task from every project, and from notes that belong to none. Group by Project to see them side by side.',
     created: undefined,
     open: [],
-    overdue: tasks.filter((t) => t.status !== 'done' && t.due && t.due < today()).length,
+    overdue: tasks.filter((t) => t.status !== 'done' && t.due && t.due < today() && !notStarted(t.item, today())).length,
     done: tasks.filter((t) => t.status === 'done').length,
     total: tasks.length,
     notes: notes.filter((n) => !n.fileTask).sort((a, b) => b.mtime - a.mtime),
