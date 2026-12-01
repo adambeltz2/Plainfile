@@ -1,8 +1,8 @@
 import { frontmatterText } from '../src/frontmatter';
 import { duplicateNote } from '../src/move';
-import * as explore from './explore';
 import { copyFormatted, printDocument } from './export';
 import { MOD } from './keys';
+import { loadScreen, screens } from './lazy-screens';
 import * as move from './move';
 import { applyProperty, copyFilePath, flush, notes, openNote, click as notesClick } from './notes';
 import { setStatus as setNoteStatus } from './notes-state';
@@ -167,7 +167,8 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
       await notesClick(fake('history-toggle'));
       return render();
     case 'explore':
-      return explore.focus(path);
+      await loadScreen('explore');
+      return screens.explore?.focus(path);
     case 'move':
       return move.openMove(path);
     case 'rename':

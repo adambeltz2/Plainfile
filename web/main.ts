@@ -1,23 +1,16 @@
 import { fsaSupported, FsaStorage } from '../src/fsa-storage';
-import * as calendarScreen from './calendar';
+import { loadScreen, screens } from './lazy-screens';
 import * as journalScreen from './journal';
 import * as cloudUi from './cloud';
 import * as onedriveUi from './cloud-onedrive';
-import * as explore from './explore';
-import * as guide from './guide';
-import * as changelogScreen from './changelog';
-import * as health from './health';
 import * as homeScreen from './home';
 import { cacheNamespace } from './handle-store';
 import * as inboxScreen from './inbox';
 import * as taskEditor from './hub';
-import * as reviewScreen from './review';
 import * as newmenu from './newmenu';
 import * as menu from './menu';
 import * as move from './move';
 import * as notes from './notes';
-import * as peopleScreen from './people';
-import * as topicsScreen from './topics';
 import * as palette from './palette';
 import * as projectScreen from './project';
 import { installDiagnostics } from './diagnostics';
@@ -132,6 +125,7 @@ const NAV_MORE: { id: ScreenId; label: string }[] = [
 let hdrMenuOpen = false;
 
 async function go(screen: ScreenId, view?: QuickView): Promise<void> {
+  await loadScreen(screen);
   await notes.flush();
   state.log = undefined; // the readout of the last change belongs to the screen it was made on
   if (screen !== 'notes') await taskEditor.closeEditor(); // the Tasks split view's editor belongs to that screen
@@ -140,13 +134,13 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   if (screen === 'tasks') return projectScreen.openTasks(view ?? 'all');
   // The Projects tab shows the list of projects, not whichever project (or the all-tasks view) was open last.
   if (screen === 'projects') projectScreen.projectState.path = '';
-  if (screen === 'review' && state.screen !== 'review') reviewScreen.startReview();
+  if (screen === 'review' && state.screen !== 'review') screens.review?.startReview();
   if (screen === 'inbox' && state.screen !== 'inbox') inboxScreen.startInbox();
-  if (screen === 'calendar' && state.screen !== 'calendar') calendarScreen.openAtToday();
+  if (screen === 'calendar' && state.screen !== 'calendar') screens.calendar?.openAtToday();
   state.error = '';
   // Choosing People shows the list of people, not whichever person you looked at last.
-  if (screen === 'people') peopleScreen.openList();
-  if (screen === 'topics') topicsScreen.openList();
+  if (screen === 'people') screens.people?.openList();
+  if (screen === 'topics') screens.topics?.openList();
   state.screen = screen;
   state.modal = undefined;
   if (screen === 'notes' && !notes.notes.path) {
@@ -181,7 +175,7 @@ const standalone = ((): '' | 'changelog' | 'guide' => {
 })();
 
 function standalonePage(): string {
-  const body = standalone === 'guide' ? guide.html() : changelogScreen.html();
+  const body = (standalone === 'guide' ? screens.guide?.html() : screens.changelog?.html()) ?? '';
   return `<div class="theme-corner">${themeControl()}</div><div class="wrap"><header class="bar"><h1>tendfile</h1><a class="btn" href="./">Open tendfile</a></header><div class="frame two" style="grid-template-columns:minmax(0,1fr)"><section class="main">${body}</section></div>${footer()}</div>`;
 }
 
@@ -317,19 +311,19 @@ function shell(): string {
   }
   switch (state.screen) {
     case 'people':
-      h += peopleScreen.html();
+      h += screens.people?.html() ?? '';
       break;
     case 'topics':
-      h += topicsScreen.html();
+      h += screens.topics?.html() ?? '';
       break;
     case 'calendar':
-      h += calendarScreen.html();
+      h += screens.calendar?.html() ?? '';
       break;
     case 'home':
       h += homeScreen.html();
       break;
     case 'review':
-      h += reviewScreen.html();
+      h += screens.review?.html() ?? '';
       break;
     case 'inbox':
       h += inboxScreen.html();
@@ -338,13 +332,13 @@ function shell(): string {
       h += projectScreen.html();
       break;
     case 'guide':
-      h += guide.html();
+      h += screens.guide?.html() ?? '';
       break;
     case 'changelog':
-      h += changelogScreen.html();
+      h += screens.changelog?.html() ?? '';
       break;
     case 'explore':
-      h += explore.html();
+      h += screens.explore?.html() ?? '';
       break;
     case 'rename':
       h += rename.html();
@@ -356,7 +350,7 @@ function shell(): string {
       h += search.html();
       break;
     case 'health':
-      h += health.html();
+      h += screens.health?.html() ?? '';
       break;
     default:
       h += homeScreen.html(); // 'today' is not a screen any more: the Tasks tab opens on its Today view
@@ -397,8 +391,8 @@ function updateTabTitle(): void {
       name = typed || idx.notes.get(notes.notes.path)?.title || known;
     } else if (state.screen === 'projects' && projectScreen.projectState.path) {
       name = projectScreen.projectState.path === '*' ? 'Tasks' : (idx.notes.get(projectScreen.projectState.path)?.title ?? known);
-    } else if (state.screen === 'people' && peopleScreen.peopleState.key) {
-      name = idx.notes.get(`people/${peopleScreen.peopleState.key}.md`)?.title ?? known;
+    } else if (state.screen === 'people' && screens.people?.peopleState.key) {
+      name = idx.notes.get(`people/${screens.people?.peopleState.key}.md`)?.title ?? known;
     } else name = state.screen === 'today' ? 'Tasks' : known;
   }
   document.title = name ? `${name} · tendfile` : 'tendfile';
@@ -465,14 +459,17 @@ app.addEventListener('click', (e) => {
     if (state.modal && (await newmenu.click(target))) return;
 
     const who = target.closest<HTMLElement>('[data-person]')?.dataset.person;
-    if (who && state.screen !== 'people') return peopleScreen.openPerson(who);
+    if (who && state.screen !== 'people') {
+      await loadScreen('people');
+      return screens.people?.openPerson(who);
+    }
     const pj = target.closest<HTMLElement>('[data-open-project]')?.dataset.openProject;
     if (pj) return projectScreen.openProject(pj);
     const cp = target.closest<HTMLElement>('[data-copy]');
-    if (cp) return void guide.copy(cp);
-    if (state.screen === 'explore' && (await explore.click(target))) return;
+    if (cp) return void screens.guide?.copy(cp);
+    if (state.screen === 'explore' && (await screens.explore?.click(target))) return;
     const sc = target.closest<HTMLElement>('[data-scroll]')?.dataset.scroll;
-    if (sc) return guide.scrollTo(sc);
+    if (sc) return screens.guide?.scrollTo(sc);
     const sq = target.closest<HTMLElement>('[data-search-q]')?.dataset.searchQ;
     if (sq !== undefined) {
       searchState.q = sq;
@@ -548,7 +545,8 @@ app.addEventListener('click', (e) => {
         return newmenu.openTemplate('Project note', { projectDir: dir, projectName });
       }
       case 'explore-note':
-        return void (notes.notes.path && explore.focus(notes.notes.path));
+        await loadScreen('explore');
+        return void (notes.notes.path && screens.explore?.focus(notes.notes.path));
       case 'rename-note':
         return void rename.openRename(notes.notes.path);
       case 'rename-to-title': {
@@ -582,19 +580,19 @@ app.addEventListener('click', (e) => {
         await todayScreen.click(target);
         break;
       case 'people':
-        await peopleScreen.click(target);
+        await screens.people?.click(target);
         break;
       case 'topics':
-        await topicsScreen.click(target);
+        await screens.topics?.click(target);
         break;
       case 'calendar':
-        await calendarScreen.click(target);
+        await screens.calendar?.click(target);
         break;
       case 'home':
         await homeScreen.click(target);
         break;
       case 'review':
-        await reviewScreen.click(target);
+        await screens.review?.click(target);
         break;
       case 'inbox':
         await inboxScreen.click(target);
@@ -612,7 +610,7 @@ app.addEventListener('click', (e) => {
         await search.click(target);
         break;
       case 'health':
-        await health.click(target);
+        await screens.health?.click(target);
         break;
     }
   })();
@@ -625,7 +623,7 @@ app.addEventListener('submit', (e) => {
     void todayScreen.submitQuick();
   } else if (form.matches('[data-cal-add]')) {
     e.preventDefault();
-    void calendarScreen.submitAdd();
+    void screens.calendar?.submitAdd();
   } else if (form.matches('[data-person-add]')) {
     e.preventDefault();
     notes.addPerson();
@@ -642,12 +640,12 @@ app.addEventListener('input', (e) => {
   if (move.input(e)) return;
   if (state.modal && newmenu.input(e)) return;
   if (state.screen === 'projects' && projectScreen.input(e)) return;
-  if (state.screen === 'people' && peopleScreen.input(e)) return;
-  if (state.screen === 'review' && reviewScreen.input(e)) return;
+  if (state.screen === 'people' && screens.people?.input(e)) return;
+  if (state.screen === 'review' && screens.review?.input(e)) return;
   if (state.screen === 'inbox' && inboxScreen.input(e)) return;
-  if (state.screen === 'calendar' && calendarScreen.input(e)) return;
+  if (state.screen === 'calendar' && screens.calendar?.input(e)) return;
   if (todayScreen.input(e)) return;
-  if (explore.input(e)) return;
+  if (screens.explore?.input(e)) return;
   if (rename.input(e)) return;
   if (notes.input(e)) return;
   search.input(e);
@@ -656,17 +654,17 @@ app.addEventListener('input', (e) => {
 app.addEventListener('change', (e) => {
   if (state.screen === 'projects' && projectScreen.change(e)) return;
   if ((state.screen === 'today' || state.screen === 'projects') && todayScreen.change(e)) return;
-  if (state.screen === 'review' && reviewScreen.change(e)) return;
+  if (state.screen === 'review' && screens.review?.change(e)) return;
   if (state.screen === 'inbox' && inboxScreen.change(e)) return;
-  if (state.screen === 'calendar' && calendarScreen.change(e)) return;
+  if (state.screen === 'calendar' && screens.calendar?.change(e)) return;
   if (rename.change(e)) return;
   notes.change(e);
 });
 
-app.addEventListener('dragstart', (e) => calendarScreen.dragStart(e));
-app.addEventListener('dragover', (e) => calendarScreen.dragOver(e));
-app.addEventListener('drop', (e) => calendarScreen.drop(e));
-app.addEventListener('dragend', () => calendarScreen.dragEnd());
+app.addEventListener('dragstart', (e) => screens.calendar?.dragStart(e));
+app.addEventListener('dragover', (e) => screens.calendar?.dragOver(e));
+app.addEventListener('drop', (e) => screens.calendar?.drop(e));
+app.addEventListener('dragend', () => screens.calendar?.dragEnd());
 
 // CodeMirror closes its suggestion list while handling Escape, before this page-level handler runs,
 // so note whether one was open at the start of the key press.
@@ -702,7 +700,7 @@ app.addEventListener('keydown', (e) => {
     return;
   }
   if (state.screen === 'today' || state.screen === 'projects') todayScreen.keydown(e);
-  if (state.screen === 'explore') explore.keydown(e);
+  if (state.screen === 'explore') screens.explore?.keydown(e);
 });
 
 // Another editor or a sync tool may have changed files while this tab was in the background.
@@ -861,6 +859,7 @@ if (goParam && ['quick', 'today', 'search', 'changelog', 'guide'].includes(goPar
   });
 }
 requestRender();
+if (standalone) void loadScreen(standalone).then(() => requestRender()); // the page opened in its own tab needs its screen loaded before it is drawn
 void (async () => {
   if (await onedriveUi.finishConnect()) return;
   if (await cloudUi.finishConnect()) return;
