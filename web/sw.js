@@ -10,6 +10,7 @@ const SHELL = [
   './',
   './index.html',
   './app.js',
+  './theme.js',
   './app.css',
   './manifest.json',
   './icons/icon-192.png',

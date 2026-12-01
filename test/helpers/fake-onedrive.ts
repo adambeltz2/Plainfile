@@ -24,7 +24,7 @@ interface Session {
 }
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
-const UPLOAD = 'https://upload.fake.test/session/';
+const UPLOAD = 'https://upload-fake.sharepoint.com/session/';
 
 export class FakeOneDrive {
   entries = new Map<string, Entry>(); // lower-case path -> entry

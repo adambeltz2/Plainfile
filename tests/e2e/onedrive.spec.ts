@@ -40,7 +40,7 @@ async function fakeOneDrive(page: Page, fake: FakeOneDrive, opts: { refreshFails
       body: JSON.stringify({ access_token: 'good', refresh_token: 'refresh1', expires_in: 3600 }),
     });
   });
-  await page.route(/https:\/\/(graph\.microsoft\.com\/v1\.0|upload\.fake\.test)\/.*/, async (route) => {
+  await page.route(/https:\/\/(graph\.microsoft\.com\/v1\.0|upload-fake\.sharepoint\.com)\/.*/, async (route) => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const res = await fake.fetch(req.url(), {
