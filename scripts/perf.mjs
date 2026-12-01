@@ -76,7 +76,7 @@ if (process.argv.includes('--screens')) {
   for (const id of ['home', 'tasks', 'projects', 'notes', 'calendar', 'search']) {
     await timed(id, () => page.evaluate((x) => document.querySelector(`.nav [data-nav="${x}"]`).click(), id));
   }
-  for (const id of ['journal', 'people', 'insight', 'health']) {
+  for (const id of ['journal', 'people', 'health']) {
     await page.evaluate(() => document.querySelector('.nav-more').click());
     await timed(id, () => page.evaluate((x) => document.querySelector(`.nav-menu [data-nav="${x}"]`).click(), id));
   }

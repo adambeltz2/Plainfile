@@ -304,7 +304,6 @@ test('every screen fits a phone without sideways scrolling', async ({ page }) =>
     'Search',
     'People',
     'Topics',
-    'Insight',
     'Weekly review',
     /^Vault health/,
     'Cheat sheet',
@@ -414,7 +413,7 @@ test.describe('phone navigation', () => {
     await views.getByRole('button', { name: /^Inbox/ }).click();
     await expect(views.getByRole('button', { name: /^Inbox/ })).toHaveAttribute('aria-pressed', 'true');
     await page.locator('.fpane .ff').getByRole('button').click();
-    // More holds People, Topics, the weekly review, Insight, Vault health, the cheat sheet, Check for changes and the theme; Calendar is the header icon.
+    // More holds People, Topics, the weekly review, Vault health, the cheat sheet, Check for changes and the theme; Calendar is the header icon.
     await bar.getByRole('button', { name: /^More/ }).click();
     const sheet = page.locator('.more-sheet');
     for (const n of ['People', 'Topics', 'Explore connections', 'Weekly review', /^Vault health/, 'Cheat sheet', 'Check for changes', 'Light', 'Dark', 'Auto'])
@@ -520,7 +519,7 @@ test('a broad search shows the first 100 results, then more on request, and a ne
 });
 
 test.describe('phone layout (2.21.2)', () => {
-  test('Insight, People, Notes sort, Vault health and Calendar fit a 390px screen', async ({ page }) => {
+  test('People, Notes sort, Vault health and Calendar fit a 390px screen', async ({ page }) => {
     await page.goto('/');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Try the sample vault' }).click();
@@ -529,12 +528,6 @@ test.describe('phone layout (2.21.2)', () => {
       await page.locator('.tabbar').getByRole('button', { name: /^More/ }).click();
       await page.locator('.more-sheet').getByRole('button', { name: n }).click();
     };
-    await more('Insight');
-    const heat = await page
-      .locator('.heat')
-      .first()
-      .evaluate((e) => e.scrollWidth - e.clientWidth);
-    expect(heat, 'the activity grid fits its card').toBeLessThanOrEqual(0);
     await more('People');
     const table = await page
       .locator('.table-wrap')

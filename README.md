@@ -69,7 +69,6 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 | **Go to…**: the command palette | ![Palette](docs/screenshots/palette.png) |
 | **Search**: operators, plus `modified:today` and other date chips | ![Search](docs/screenshots/search.png) |
 | **Explore** (a switch inside Search): related notes and a neighbourhood graph | ![Explore](docs/screenshots/explore.png) |
-| **Insight**: activity, this month, topics, people, health | ![Insight](docs/screenshots/insight.png) |
 | **Dark mode**: Light, Dark or Auto on every screen | ![Dark mode](docs/screenshots/today-dark.png) |
 
 **On a phone** (installable, works offline): Home, then Tasks with its filters flyout, then a task's sheet.

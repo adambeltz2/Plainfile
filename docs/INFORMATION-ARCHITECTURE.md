@@ -26,9 +26,9 @@ Everything else is a view or a workflow over these objects, never a new kind of 
 
 ## Navigation
 
-**Home · Inbox · Tasks · Projects · Notes**, then **Go to…**, a **Search** icon, a **Calendar** icon and **+ New**. One **⋯** menu holds the occasional screens (Journal, People, Weekly review, Insight, Vault health), the cheat sheet, Check for changes, Change folder or service, and the Light | Dark | Auto switch. On a phone the same five places are the bottom bar, with the ⋯ menu as a sheet (More).
+**Home · Inbox · Tasks · Projects · Notes**, then **Go to…**, a **Search** icon, a **Calendar** icon and **+ New**. One **⋯** menu holds the occasional screens (Journal, People, Weekly review, Vault health), the cheat sheet, Check for changes, Change folder or service, and the Light | Dark | Auto switch. On a phone the same five places are the bottom bar, with the ⋯ menu as a sheet (More).
 
-People, graph exploration, insight and vault health do not compete for primary navigation.
+People, graph exploration and vault health do not compete for primary navigation.
 
 ## What each screen is for
 

@@ -1,10 +1,11 @@
+import { applyFieldFix, fieldIssues, type FieldIssue } from '../src/fields';
 import { applyLinkFixes, bestLinkTarget, planLinkFixes, retargetMarkdownLink, retargetWikiLink } from '../src/fixes';
 import { newNoteForLink } from '../src/linknote';
 import { ExistsError } from '../src/storage';
 import { errorMessage, getHealth, rescan, render, state, today, writeFailure, type Log } from './store';
 import { esc } from './util';
 
-type Cat = 'links' | 'dups' | 'orphans' | 'embeds' | 'attachments';
+type Cat = 'links' | 'dups' | 'orphans' | 'embeds' | 'attachments' | 'fields';
 
 /** `cat` is the check you chose; until you choose one, the first check that has something in it is shown. */
 export const healthState = { cat: undefined as Cat | undefined, log: undefined as Log | undefined, previewAll: false };
@@ -21,10 +22,20 @@ function openBtn(path: string, line?: number, label = 'Open'): string {
   return `<button class="btn small" data-open="${esc(path)}"${line ? ` data-line="${line}"` : ''}>${label}</button>`;
 }
 
+/** Notes that write a field a different way from the standard names, worked out again only when the notes change. */
+let issuesCache: { version: number; list: FieldIssue[] } | undefined;
+function tidyIssues(): FieldIssue[] {
+  const idx = state.index;
+  if (!idx) return [];
+  if (issuesCache?.version !== idx.version) issuesCache = { version: idx.version, list: fieldIssues(idx, [...idx.notes.values()]) };
+  return issuesCache.list;
+}
+
 function sections(): Section[] {
   const r = getHealth(true);
   const idx = state.index;
   if (!r || !idx) return [];
+  const tidy = tidyIssues();
   const item = (main: string, sub: string, acts: string): string =>
     `<li class="res"><div class="row"><div style="min-width:0"><div class="rt mono small">${main}</div><div class="sn small">${sub}</div></div><div class="acts">${acts}</div></div></li>`;
 
@@ -108,6 +119,23 @@ function sections(): Section[] {
       count: r.unusedAttachments.length,
       items: r.unusedAttachments.map((p) => item(esc(p), 'Not used by any note.', '')).join(''),
     },
+    {
+      id: 'fields',
+      name: 'Fields to tidy',
+      help: 'Notes that write a field a different way from the standard names, such as a status spelled "In Progress" or a deadline instead of due. Each fix changes one line in one note, and only when you press it.',
+      count: tidy.length,
+      items:
+        tidy
+          .slice(0, 60)
+          .map((i) =>
+            item(
+              esc(i.path),
+              `${esc(i.message)}${i.fix ? ` <span class="mono">${esc(i.fix.before)} → ${esc(i.fix.after)}</span>` : ''}`,
+              (i.fix ? `<button class="btn small primary" data-tidy-fix="${esc(i.id)}">Fix</button>` : '') + openBtn(i.path),
+            ),
+          )
+          .join('') + (tidy.length > 60 ? `<li class="muted small">and ${tidy.length - 60} more</li>` : ''),
+    },
   ];
 }
 
@@ -147,6 +175,8 @@ export function html(): string {
   h += `<p class="meta">${total ? `${total} thing${total === 1 ? '' : 's'} worth a look (${esc(breakdown)}). None of them stop anything from working.` : 'All checks are clear.'}</p>`;
   h += `<div class="grp" style="margin-top:0">${esc(cur.name)}</div><p class="muted small" style="margin:0 0 6px">${esc(cur.help)}</p>`;
   if (cur.id === 'links') h += fixAllHtml();
+  if (cur.id === 'fields' && tidyIssues().filter((i) => i.fix).length > 1)
+    h += `<div class="row-gap" style="margin:0 0 10px"><button class="btn primary" data-tidy-fixall>Fix all ${tidyIssues().filter((i) => i.fix).length}</button></div>`;
   h += cur.count ? `<ul class="plain">${cur.items}</ul>` : '<div class="empty">Nothing to fix here.</div>';
   const log = healthState.log;
   if (log) {
@@ -191,6 +221,28 @@ export async function click(target: HTMLElement): Promise<boolean> {
       healthState.log = { message: friendly ?? `Could not save that change. ${errorMessage(e)}` };
     }
     await rescan();
+    render();
+    return true;
+  }
+  const tidyOne = target.closest<HTMLElement>('[data-tidy-fix]')?.dataset.tidyFix;
+  if (tidyOne || target.closest('[data-tidy-fixall]')) {
+    const { storage, index } = state;
+    if (!storage || !index) return true;
+    const todo = (tidyOne ? tidyIssues().filter((i) => i.id === tidyOne) : tidyIssues().filter((i) => i.fix)).map((i) => i.id);
+    for (const id of todo) {
+      try {
+        // Worked out again from what is on disk now, since one note can have several fixes.
+        issuesCache = undefined;
+        const now = tidyIssues().find((i) => i.id === id);
+        if (now) healthState.log = await applyFieldFix(storage, index, now);
+      } catch (e) {
+        const friendly = writeFailure(e);
+        if (friendly) await rescan();
+        healthState.log = { message: friendly ?? `Could not tidy a note. ${errorMessage(e)}` };
+        break;
+      }
+    }
+    issuesCache = undefined;
     render();
     return true;
   }
