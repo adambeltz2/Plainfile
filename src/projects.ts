@@ -115,6 +115,52 @@ function scope(index: VaultIndex, n: Note): Note[] {
   return list ? [...list] : [...scopeOwn(index, n).values()]; // a copy, so a caller cannot change the shared list
 }
 
+const plusCache = new WeakMap<VaultIndex, { version: number; byProject: Map<string, TaskItem[]>; titles: Map<string, string[]> }>();
+
+/**
+ * Tasks that name a project with `+name` on their line. A task belongs to the project it names even when it sits in some other note (a
+ * meeting in `meetings/`, say). `byProject` holds the ones the project does not already cover through their note; `titles` has, for every
+ * such task, the titles of the projects it names. The name must be the project's title, folder or file name (case and punctuation aside).
+ */
+function plusData(index: VaultIndex): { byProject: Map<string, TaskItem[]>; titles: Map<string, string[]> } {
+  const hit = plusCache.get(index);
+  if (hit?.version === index.version) return hit;
+  const byProject = new Map<string, TaskItem[]>();
+  const titles = new Map<string, string[]>();
+  const tasks = index.tasks().filter((t) => t.projects?.length);
+  if (tasks.length) {
+    const byName = new Map<string, Note[]>();
+    for (const n of index.notes.values()) if (isProject(n)) for (const nm of projectNames(n)) byName.set(nm, [...(byName.get(nm) ?? []), n]);
+    const covers = new Map<string, Set<string>>();
+    const covered = (p: Note): Set<string> => {
+      let s = covers.get(p.path);
+      if (!s) covers.set(p.path, (s = new Set(scope(index, p).map((n) => n.path))));
+      return s;
+    };
+    for (const t of tasks) {
+      for (const name of t.projects ?? []) {
+        for (const p of byName.get(slug(name)) ?? []) {
+          titles.set(t.id, [...new Set([...(titles.get(t.id) ?? []), p.title])]);
+          if (!covered(p).has(t.path)) byProject.set(p.path, [...(byProject.get(p.path) ?? []), t]);
+        }
+      }
+    }
+  }
+  const data = { version: index.version, byProject, titles };
+  plusCache.set(index, data);
+  return data;
+}
+
+/** The tasks that name this project with `+name` but sit in notes it does not cover. */
+export function plusTasks(index: VaultIndex, projectPath: string): TaskItem[] {
+  return plusData(index).byProject.get(projectPath) ?? [];
+}
+
+/** The titles of the projects a task names with `+name` (none for a task that does not, or names one that does not exist). */
+export function plusProjectTitles(index: VaultIndex, taskId: string): string[] {
+  return plusData(index).titles.get(taskId) ?? [];
+}
+
 /** Not a real project: the hub opened on this path shows every task from every note, in or out of a project. */
 export const ALL_PROJECTS = '*';
 
@@ -169,7 +215,7 @@ export function projectContents(index: VaultIndex, path: string): { notes: Note[
   const paths = new Set(covered.map((n) => n.path));
   return {
     notes: covered.filter((n) => n.path !== path).sort((a, b) => a.path.localeCompare(b.path)),
-    tasks: index.tasks().filter((t) => paths.has(t.path) && !t.done),
+    tasks: [...index.tasks().filter((t) => paths.has(t.path) && !t.done), ...plusTasks(index, path).filter((t) => !t.done)],
   };
 }
 
@@ -226,7 +272,7 @@ export function projectDashboard(index: VaultIndex, path: string, today: string,
   if (!me) return undefined;
   const covered = scope(index, me);
   const paths = new Set(covered.map((n) => n.path));
-  const tasks = index.tasks().filter((t) => paths.has(t.path));
+  const tasks = [...index.tasks().filter((t) => paths.has(t.path)), ...plusTasks(index, path)];
   const open = tasks
     .filter((t) => !t.done || keep?.has(t.id))
     .sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.path.localeCompare(b.path) || a.line - b.line);
@@ -319,6 +365,7 @@ export function nextActions(index: VaultIndex, today: string): Map<string, TaskI
   for (const p of listProjects(index)) {
     let best: TaskItem | undefined;
     for (const n of projectNotes(index, p.path)) for (const t of byPath.get(n.path) ?? []) if (!best || better(t, best) < 0) best = t;
+    for (const t of plusTasks(index, p.path)) if (!t.done && (!best || better(t, best) < 0)) best = t;
     if (best) out.set(p.path, best);
   }
   return out;

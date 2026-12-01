@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.42.0] - 2026-12-01
+
+### Added
+- **`+project` on a task line.** Write `+website` on a checkbox line (the todo.txt way) and the task belongs to that project, whatever note it is in. Typing `+` offers your projects and the name shows as a chip. The task appears in that project's Tasks list, page, next action and portfolio counts, as well as in the project of the note it is written in, and "Make this its own task note" (and `/tasknote`) files the new note in the named project. The name must be the project's title, folder or file name; `+3d`, `rec:+1w` and `C++` are left alone, and a name that is not a project does nothing.
+
 ## [2.41.5] - 2026-12-01
 
 ### Fixed

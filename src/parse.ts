@@ -42,6 +42,8 @@ export interface InlineTask {
   /** `(A)` after the checkbox (or an Obsidian Tasks priority emoji): A is first. */
   priority?: string;
   who: string[];
+  /** `+website` names on the line: the projects it belongs to, whatever note it is in (lower case, as typed). */
+  projects: string[];
   tags: string[];
   /** Checkboxes nested under this one, at any depth: how many, and how many are ticked. */
   sub?: { done: number; total: number };
@@ -126,6 +128,8 @@ const WIKI = /!?\[\[([^\]|#]+?)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g;
 const MDLINK = /(!?)\[[^\]]*\]\(([^)\s]+?)(?:#[^)\s]*)?(?:\s+"[^"]*")?\)/g;
 const TAG = /(^|\s)#([\w/-]*[A-Za-z_][\w/-]*)(?![\w/-]|:\d)/g; // `#due:2026-...` is a date, not a tag
 const WHO = /(^|\s)@([\w-]+)/g;
+/** `+website` on a task line (the todo.txt project): it starts with a letter, so `+3d`, `rec:+1w` and `C++` are not projects. */
+const PLUS = /(^|\s)\+([A-Za-z][\w-]*)(?![\w-])/g;
 
 export function hashText(s: string): string {
   // cyrb53: small, fast, good enough to spot an identical file after a rename.
@@ -177,7 +181,7 @@ function toIsoDate(v: unknown): string | undefined {
 function cleanTitle(text: string): string {
   let t = stripRecurrence(stripPriority(text)).replace(new RegExp(INLINE_STATUS_RE.source, 'gi'), '$1');
   for (const p of [...DUE_PATTERNS, ...START_PATTERNS, ...CREATED_PATTERNS, ...COMPLETED_PATTERNS]) t = t.replace(new RegExp(p.source, p.flags + 'g'), ' ');
-  t = t.replace(WHO, '$1').replace(TAG, '$1');
+  t = t.replace(WHO, '$1').replace(TAG, '$1').replace(PLUS, '$1');
   return t.replace(/\s+/g, ' ').trim();
 }
 
@@ -314,6 +318,7 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
         completed: extractCompleted(rest),
         recur: parseRecurrence(rest),
         who: [...rest.matchAll(WHO)].map((x) => `@${(x[2] ?? '').toLowerCase()}`),
+        projects: [...new Set([...rest.matchAll(PLUS)].map((x) => (x[2] ?? '').toLowerCase()))],
         tags: taskTags,
       });
       const mine = tasks[tasks.length - 1] as InlineTask;

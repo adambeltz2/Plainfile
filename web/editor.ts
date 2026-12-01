@@ -182,6 +182,12 @@ function inline(text: string, base: number, start: number, items: Range<Decorati
       items.push(mark('cm-chip cm-status').range(base + s, base + e));
     });
   }
+  // `+website` on a checkbox line is the project it belongs to.
+  if (/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(text)) {
+    scan(/(^|\s)(\+[A-Za-z][\w-]*)(?![\w-])/g, (_m, s, e) => {
+      items.push(mark('cm-chip').range(base + s, base + e));
+    });
+  }
   scan(/(^|\s)(@[\w-]+)/g, (_m, s, e) => {
     items.push(mark('cm-chip').range(base + s, base + e));
   });
@@ -456,6 +462,18 @@ function taskSlashOptions(
   ];
 }
 
+/** The projects as `+name` tokens: the name with spaces and punctuation as hyphens, which is how a line names one. */
+function projectTokens(s: Suggester): { label: string; detail: string; type: string }[] {
+  return s.names('projects').map((n) => ({
+    label: n
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, ''),
+    detail: n,
+    type: 'keyword',
+  }));
+}
+
 function suggestSource(s: Suggester, today: () => string): CompletionSource {
   const options = (kind: SuggestKind) => s.names(kind).map((n) => ({ label: n, type: 'keyword' }));
   return (ctx: CompletionContext): CompletionResult | null => {
@@ -490,6 +508,8 @@ function suggestSource(s: Suggester, today: () => string): CompletionSource {
       if (/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(before)) {
         const st = /(?:^|\s)status:([A-Za-z]*)$/i.exec(before);
         if (st) return { from: ctx.pos - (st[1] ?? '').length, options: STATUS_OPTIONS, validFor: /^[A-Za-z]*$/ };
+        const plus = /(?:^|\s)\+([\w-]*)$/.exec(before);
+        if (plus) return { from: ctx.pos - (plus[1] ?? '').length, options: projectTokens(s), validFor: /^[\w-]*$/ };
       }
       const tag = /(?:^|[\s(])#([\p{L}\p{N}_/-]*)$/u.exec(before);
       if (tag) return { from: ctx.pos - (tag[1] ?? '').length, options: options('tags'), validFor: /^[\p{L}\p{N}_/-]*$/u };

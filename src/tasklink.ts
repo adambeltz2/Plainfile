@@ -2,7 +2,8 @@ import { addTaskNote } from './capture';
 import { bestLinkTarget } from './fixes';
 import type { LinkLine, TaskItem, VaultIndex } from './index';
 import type { Note } from './parse';
-import { projectOfNote } from './projects';
+import { listProjects, projectOfNote, projectRef } from './projects';
+import { findProject } from './quickline';
 import { REC_RE } from './recur';
 import { ConflictError, type VaultStorage } from './storage';
 import { setTaskDone, StaleError, type ChangeResult } from './writeback';
@@ -114,7 +115,8 @@ export async function makeTaskNote(storage: VaultStorage, index: VaultIndex, id:
     created: t.created ?? today,
     tags: t.tags,
     people: t.who,
-    project: projectOfNote(index, note),
+    // A project named on the line with +name wins over the project of the note the line is in.
+    project: namedProject(index, t.projects) ?? projectOfNote(index, note),
     source: `[[${bestLinkTarget(index, note.path, note.path)}]]`,
     status: done ? 'done' : (t.status ?? 'todo'),
     completed: done ? (t.completed ?? today) : undefined,
@@ -136,6 +138,15 @@ export async function makeTaskNote(storage: VaultStorage, index: VaultIndex, id:
     }
     throw e;
   }
+}
+
+/** The project a line names with `+name`, as the folder and name a task note is filed under. */
+function namedProject(index: VaultIndex, names: string[]): { name: string; dir: string } | undefined {
+  for (const n of names) {
+    const p = findProject(listProjects(index), n);
+    if (p) return projectRef(p);
+  }
+  return undefined;
 }
 
 /** One checkbox line and its task note disagreeing about whether the task is done. */
