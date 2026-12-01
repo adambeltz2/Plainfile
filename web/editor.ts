@@ -389,6 +389,8 @@ function openDateMenu(view: EditorView, chip: HTMLElement, today: () => string):
 export interface Suggester {
   links(): LinkTarget[];
   names(kind: SuggestKind): string[];
+  /** Asked for by typing `/tasknote` at the end of a checkbox line: make that line its own task note. */
+  makeTask?(line: number): void;
 }
 
 function applyLink(insert: string) {
@@ -435,6 +437,25 @@ function slashOptions(): { label: string; detail: string; apply: (view: EditorVi
   ];
 }
 
+/** `/tasknote` at the end of a checkbox line: the typed word goes, and the line becomes its own task note. */
+function taskSlashOptions(
+  s: Suggester,
+): { label: string; detail: string; apply: (view: EditorView, c: unknown, from: number, to: number) => void; type: string }[] {
+  return [
+    {
+      label: '/tasknote',
+      detail: 'Make this its own task note',
+      type: 'keyword',
+      apply: (view, _c, from, to) => {
+        const line = view.state.doc.lineAt(from).number;
+        const start = from > 0 && view.state.sliceDoc(from - 1, from) === ' ' ? from - 1 : from; // the space before it goes too
+        view.dispatch({ changes: { from: start, to }, selection: { anchor: start }, userEvent: 'input.complete' });
+        s.makeTask?.(line);
+      },
+    },
+  ];
+}
+
 function suggestSource(s: Suggester, today: () => string): CompletionSource {
   const options = (kind: SuggestKind) => s.names(kind).map((n) => ({ label: n, type: 'keyword' }));
   return (ctx: CompletionContext): CompletionResult | null => {
@@ -462,6 +483,8 @@ function suggestSource(s: Suggester, today: () => string): CompletionSource {
       }
       const slash = /^\s*(\/[A-Za-z]*)$/.exec(before);
       if (slash) return { from: ctx.pos - (slash[1] ?? '').length, options: slashOptions(), validFor: /^\/[A-Za-z]*$/ };
+      const taskSlash = /^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+\S.*?\s(\/[A-Za-z]*)$/.exec(before);
+      if (taskSlash) return { from: ctx.pos - (taskSlash[1] ?? '').length, options: taskSlashOptions(s), validFor: /^\/[A-Za-z]*$/ };
       const due = /(?:^|[\s(])#?due:([A-Za-z0-9+-]*)$/i.exec(before);
       if (due) return { from: ctx.pos - (due[1] ?? '').length, options: dueOptions(today()), validFor: /^[A-Za-z0-9+-]*$/ };
       if (/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(before)) {
