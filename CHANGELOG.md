@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.34.0] - 2026-12-01
+
+### Removed
+- **Three items on a note's ⋯ menu:** Download as markdown, Download as a web page, and the switch that kept tags in copies. Copy as formatted text, Download as Word and Print or save as PDF stay, and copies and Word files always leave out the frontmatter and the #tags, @people and due: markers. A note already is a markdown file, so nothing is lost from your vault.
+
 ## [2.33.0] - 2026-12-01
 
 ### Added

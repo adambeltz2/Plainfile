@@ -48,7 +48,7 @@ test.describe('export', () => {
     expect(plain).not.toContain('**');
   });
 
-  test('a selection is copied instead of the whole note, and the clean/keep switch changes what is left in', async ({ page }) => {
+  test('a selection is copied instead of the whole note', async ({ page }) => {
     await openKickoff(page);
     await page.locator('.cm-content').click();
     await page.keyboard.press('Control+a');
@@ -66,13 +66,6 @@ test.describe('export', () => {
     const part = await readClip(page);
     expect(part.html).toContain('<table');
     expect(part.html).not.toContain('Kickoff call');
-    await noteMenu(page, /^Copies are clean/);
-    await expect(page.locator('#note-status')).toContainText('now keep');
-    await page.locator('.cm-content').click();
-    await page.keyboard.press('Control+a');
-    await noteMenu(page, 'Copy as formatted text');
-    await page.waitForTimeout(400);
-    expect((await readClip(page)).html).toContain('#launch');
   });
 
   test('Download as Word makes a real .docx with the note in it', async ({ page }) => {
@@ -89,19 +82,14 @@ test.describe('export', () => {
     expect(text).not.toContain('title: Kickoff');
   });
 
-  test('Download as markdown gives the note exactly, and as a web page a self-contained file', async ({ page }) => {
+  test('the note menu keeps Copy as formatted text, Word and Print, and has no markdown, web page or keep-tags items', async ({ page }) => {
     await openKickoff(page);
-    const [md] = await Promise.all([page.waitForEvent('download'), noteMenu(page, /^Download as markdown/)]);
-    expect(md.suggestedFilename()).toBe('Kickoff.md');
-    const mdText = readFileSync((await md.path())!, 'utf8');
-    expect(mdText).toContain('title: Kickoff');
-    expect(mdText).toContain('Send logos');
-    const [html] = await Promise.all([page.waitForEvent('download'), noteMenu(page, /^Download as a web page/)]);
-    expect(html.suggestedFilename()).toBe('Kickoff.html');
-    const htmlText = readFileSync((await html.path())!, 'utf8');
-    expect(htmlText).toContain('<!doctype html>');
-    expect(htmlText).toContain('Send logos');
-    expect(htmlText).not.toContain('title: Kickoff');
+    await page.getByRole('button', { name: 'More actions' }).click();
+    const menu = page.locator('.ctx');
+    for (const n of ['Copy as formatted text', /^Download as Word/, 'Print or save as PDF'])
+      await expect(menu.getByRole('menuitem', { name: n })).toBeVisible();
+    for (const n of [/^Download as markdown/, /^Download as a web page/, /^Copies are clean/, /^Copies keep tags/])
+      await expect(menu.getByRole('menuitem', { name: n })).toHaveCount(0);
   });
 
   test('Print or save as PDF is in the menu and the palette, and tells you what it is doing', async ({ page }) => {

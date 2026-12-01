@@ -6,26 +6,9 @@ import { state } from './store';
 
 /**
  * Getting a note out of markdown for other people: copy it as formatted text (it pastes into Word, Google Docs
- * and email with headings, lists and tables), download it as a Word file, or print it to PDF. The "clean" copy,
- * which is the default, leaves out the frontmatter and the #tags, @people and due: markers.
+ * and email with headings, lists and tables), download it as a Word file, or print it to PDF. The copy leaves out the
+ * frontmatter and the #tags, @people and due: markers.
  */
-const KEY = 'plainfile:export';
-
-export function keepMarkers(): boolean {
-  try {
-    return localStorage.getItem(KEY) === 'keep';
-  } catch {
-    return false;
-  }
-}
-
-export function setKeepMarkers(on: boolean): void {
-  try {
-    localStorage.setItem(KEY, on ? 'keep' : 'clean');
-  } catch {
-    /* a private window just forgets the choice */
-  }
-}
 
 function dataUri(bytes: Uint8Array, mime: string): string {
   let s = '';
@@ -51,7 +34,7 @@ async function imageMap(md: string, notePath: string): Promise<Map<string, strin
 }
 
 async function options(md: string, notePath: string): Promise<RenderOptions> {
-  return { keepMarkers: keepMarkers(), images: await imageMap(md, notePath) };
+  return { images: await imageMap(md, notePath) };
 }
 
 const safeName = (title: string): string =>
@@ -94,19 +77,6 @@ export async function downloadDocx(md: string, title: string, notePath: string):
   const o = await options(md, notePath);
   save(toDocx(md, o, title), `${safeName(title)}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
   return 'Downloaded as a Word file.';
-}
-
-/** The note as a markdown file, exactly as written (or the selected part). */
-export function downloadMarkdown(md: string, title: string): string {
-  save(md, `${safeName(title)}.md`, 'text/markdown;charset=utf-8');
-  return 'Downloaded as a markdown file.';
-}
-
-/** The note as one self-contained web page: styles inline, images embedded, nothing to link to. */
-export async function downloadHtml(md: string, title: string, notePath: string): Promise<string> {
-  const o = await options(md, notePath);
-  save(printPage(title, toHtml(md, o)), `${safeName(title)}.html`, 'text/html;charset=utf-8');
-  return 'Downloaded as a web page.';
 }
 
 /** Open the browser's print dialog for a clean copy, where Save as PDF is one of the choices. */
