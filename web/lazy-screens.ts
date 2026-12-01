@@ -1,0 +1,52 @@
+import type * as CalendarModule from './calendar';
+import type * as ChangelogModule from './changelog';
+import type * as ExploreModule from './explore';
+import type * as GuideModule from './guide';
+import type * as HealthModule from './health';
+import type * as PeopleModule from './people';
+import type * as ReviewModule from './review';
+import type * as TopicsModule from './topics';
+
+/**
+ * The screens opened from the ⋯ menu are loaded the first time they are asked for, so the first page is lighter (What is new alone holds
+ * the whole change log). `go()` loads one before it is drawn; until then its entry here is undefined, so use `screens.x?.` where it may not be.
+ */
+export const screens: {
+  calendar?: typeof CalendarModule;
+  changelog?: typeof ChangelogModule;
+  explore?: typeof ExploreModule;
+  guide?: typeof GuideModule;
+  health?: typeof HealthModule;
+  people?: typeof PeopleModule;
+  review?: typeof ReviewModule;
+  topics?: typeof TopicsModule;
+} = {};
+
+export async function loadScreen(id: string): Promise<void> {
+  switch (id) {
+    case 'calendar':
+      screens.calendar ??= await import('./calendar');
+      break;
+    case 'changelog':
+      screens.changelog ??= await import('./changelog');
+      break;
+    case 'explore':
+      screens.explore ??= await import('./explore');
+      break;
+    case 'guide':
+      screens.guide ??= await import('./guide');
+      break;
+    case 'health':
+      screens.health ??= await import('./health');
+      break;
+    case 'people':
+      screens.people ??= await import('./people');
+      break;
+    case 'review':
+      screens.review ??= await import('./review');
+      break;
+    case 'topics':
+      screens.topics ??= await import('./topics');
+      break;
+  }
+}

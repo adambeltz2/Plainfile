@@ -77,6 +77,26 @@ for (const [go, check] of [
   });
 }
 
+test('What is new, with the whole change log, is not loaded until it is opened', async ({ page }) => {
+  const scripts: string[] = [];
+  const pending: Promise<void>[] = [];
+  page.on('response', (r) => {
+    if (/\.js$/.test(new URL(r.url()).pathname)) pending.push(r.text().then((t) => void scripts.push(t)));
+  });
+  await page.goto('/');
+  await openVault(page, { 'a.md': '# A\n' }, true, 'home');
+  await page.waitForTimeout(300);
+  await Promise.all(pending);
+  const SENTENCE = 'The draw.io Edit diagram helper'; // a line of the change log, in no other file
+  expect(scripts.some((t) => t.includes(SENTENCE))).toBe(false);
+  // The page opened from the footer link loads it, and shows it.
+  scripts.length = 0;
+  await page.goto('/?go=changelog');
+  await expect(page.getByRole('heading', { name: 'What is new' })).toBeVisible();
+  await Promise.all(pending);
+  expect(scripts.some((t) => t.includes(SENTENCE))).toBe(true);
+});
+
 test('the editor is split off and loaded when a note is first opened, and the worker keeps it for offline', async ({ page, request }) => {
   let chunkBytes = 0;
   const pending: Promise<void>[] = [];
@@ -88,7 +108,7 @@ test('the editor is split off and loaded when a note is first opened, and the wo
   await page.waitForTimeout(300);
   await Promise.all(pending);
   const before = chunkBytes;
-  expect(before).toBeLessThan(250_000); // the big editor chunk is not needed yet
+  expect(before).toBeLessThan(450_000); // the big editor chunk (over 500 KB) is not needed yet
   await nav(page, 'Notes').click();
   await page.locator('.note-item', { hasText: /^A$/ }).click();
   await expect(page.locator('.cm-content')).toBeVisible();

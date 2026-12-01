@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.41.2] - 2026-12-01
+
+### Changed
+- **A lighter first page.** The screens opened from the ⋯ menu (Calendar, Weekly review, People, Topics, Explore, Vault health, the cheat sheet and What is new) are loaded the first time you open one, instead of with the app. The JavaScript needed to show the first screen drops from 607 KB to 418 KB, and the change log (117 KB of text on its own) is only fetched when What is new is opened. Everything still works offline once visited, because the service worker keeps every piece.
+
 ## [2.41.1] - 2026-12-01
 
 ### Security
