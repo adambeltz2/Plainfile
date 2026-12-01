@@ -12,7 +12,6 @@ import { cacheNamespace } from './handle-store';
 import * as inboxScreen from './inbox';
 import * as taskEditor from './hub';
 import * as reviewScreen from './review';
-import * as reportUi from './report';
 import * as newmenu from './newmenu';
 import * as menu from './menu';
 import * as move from './move';
@@ -428,7 +427,6 @@ function render(): void {
     newmenu.html() +
     move.html() +
     menu.html() +
-    reportUi.html() +
     palette.html();
 
   paintProgress();
@@ -466,9 +464,6 @@ app.addEventListener('click', (e) => {
     if (target.closest('[data-quick-note]') && state.index && !state.modal) return newmenu.quickNote();
     if (await palette.click(target)) return;
     if (await journalScreen.click(target)) return;
-    if (await reportUi.click(target)) return;
-    const rp = target.closest<HTMLElement>('[data-report-open]');
-    if (rp?.dataset.reportOpen) return reportUi.openReport(rp.dataset.reportOpen, rp.dataset.reportKind === 'book' ? 'book' : 'report');
     if (await move.click(target)) return;
     if (await menu.click(target)) return;
     if (target.closest('[data-act="next-meeting"]') && notes.notes.path) return nextMeetingUi.openNextMeeting(notes.notes.path);
