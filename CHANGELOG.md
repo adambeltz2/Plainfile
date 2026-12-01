@@ -4,6 +4,17 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.33.0] - 2026-12-01
+
+### Added
+- **Next meeting…** on a meeting note: makes the next dated note from your Meeting template, with `series:` and `previous:` (a link to this meeting), the topics you tick under its agenda, and the open actions you tick carried over as task notes that both meetings link to (ticking one ticks both). It suggests the same gap as between the last two meetings, else a week, shows the file before it is made, and writes nothing until you press Make.
+- **Previous and Next buttons** on a meeting note, from the `previous:` links (Next is worked out, never stored), and a Topics list in its side panel with when each topic came up before.
+- **A Topics screen** (⋯ menu): every topic note with when a meeting last discussed it (dashed after two weeks), how many meetings, and its open actions. A meeting dated after today does not count as having discussed anything. A new **Topic** template (+ New, Topic).
+- **The cheat sheet** has a Meetings and topics section, and explains a task line made its own note.
+
+### Fixed
+- The Calendar journal test no longer depends on the day of the month.
+
 ## [2.32.0] - 2026-11-30
 
 ### Added

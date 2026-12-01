@@ -303,6 +303,7 @@ test('every screen fits a phone without sideways scrolling', async ({ page }) =>
     'Calendar',
     'Search',
     'People',
+    'Topics',
     'Insight',
     'Weekly review',
     /^Vault health/,
@@ -413,10 +414,10 @@ test.describe('phone navigation', () => {
     await views.getByRole('button', { name: /^Inbox/ }).click();
     await expect(views.getByRole('button', { name: /^Inbox/ })).toHaveAttribute('aria-pressed', 'true');
     await page.locator('.fpane .ff').getByRole('button').click();
-    // More holds People, the weekly review, Insight, Vault health, the cheat sheet, Check for changes and the theme; Calendar is the header icon.
+    // More holds People, Topics, the weekly review, Insight, Vault health, the cheat sheet, Check for changes and the theme; Calendar is the header icon.
     await bar.getByRole('button', { name: /^More/ }).click();
     const sheet = page.locator('.more-sheet');
-    for (const n of ['People', 'Explore connections', 'Weekly review', /^Vault health/, 'Cheat sheet', 'Check for changes', 'Light', 'Dark', 'Auto'])
+    for (const n of ['People', 'Topics', 'Explore connections', 'Weekly review', /^Vault health/, 'Cheat sheet', 'Check for changes', 'Light', 'Dark', 'Auto'])
       await expect(sheet.getByRole('button', { name: n })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Calendar' })).toHaveCount(0);
     await sheet.getByRole('button', { name: 'Close' }).click();

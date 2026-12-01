@@ -19,6 +19,7 @@ import * as move from './move';
 import * as insightScreen from './insight';
 import * as notes from './notes';
 import * as peopleScreen from './people';
+import * as topicsScreen from './topics';
 import * as palette from './palette';
 import * as projectScreen from './project';
 import { installDiagnostics } from './diagnostics';
@@ -52,6 +53,7 @@ import {
   type ScreenId,
 } from './store';
 import * as todayScreen from './today';
+import * as nextMeetingUi from './next-meeting';
 import { setStatus as setNoteStatus } from './notes-state';
 import type { QuickView } from '../src/hub';
 import { esc } from './util';
@@ -123,6 +125,7 @@ const NAV: { id: ScreenId; label: string }[] = [
 /** Everything else is under the ⋯ menu (and Calendar has its own icon), so the header stays at four places. */
 const NAV_MORE: { id: ScreenId; label: string }[] = [
   { id: 'people', label: 'People' },
+  { id: 'topics', label: 'Topics' },
   { id: 'explore', label: 'Explore connections' },
   { id: 'review', label: 'Weekly review' },
   { id: 'insight', label: 'Insight' },
@@ -146,6 +149,7 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   state.error = '';
   // Choosing People shows the list of people, not whichever person you looked at last.
   if (screen === 'people') peopleScreen.openList();
+  if (screen === 'topics') topicsScreen.openList();
   state.screen = screen;
   state.modal = undefined;
   if (screen === 'notes' && !notes.notes.path) {
@@ -240,7 +244,7 @@ function tabbar(hc: number): string {
     `<button class="tab-b" data-nav="${id}" aria-current="${isCurrent(id)}">${label}${id === 'inbox' && inboxScreen.inboxCount() ? ` <span class="badge" aria-label="${inboxScreen.inboxCount()} to decide about">${inboxScreen.inboxCount()}</span>` : ''}${id === 'tasks' && open ? ` <span class="badge" aria-label="${open} open task${open === 1 ? '' : 's'}">${open}</span>` : ''}</button>`;
   const sheet = moreOpen
     ? '<div class="more-back" data-act="more-close"><div class="more-sheet" role="dialog" aria-label="More">' +
-      ['people:People', 'explore:Explore connections', 'review:Weekly review', 'insight:Insight', 'health:Vault health', 'guide:Cheat sheet']
+      ['people:People', 'topics:Topics', 'explore:Explore connections', 'review:Weekly review', 'insight:Insight', 'health:Vault health', 'guide:Cheat sheet']
         .map((x) => {
           const [id, label] = x.split(':') as [ScreenId, string];
           const n = id === 'health' ? hc : id === 'tasks' ? open : 0;
@@ -320,6 +324,9 @@ function shell(): string {
       break;
     case 'people':
       h += peopleScreen.html();
+      break;
+    case 'topics':
+      h += topicsScreen.html();
       break;
     case 'calendar':
       h += calendarScreen.html();
@@ -464,6 +471,7 @@ app.addEventListener('click', (e) => {
     if (rp?.dataset.reportOpen) return reportUi.openReport(rp.dataset.reportOpen, rp.dataset.reportKind === 'book' ? 'book' : 'report');
     if (await move.click(target)) return;
     if (await menu.click(target)) return;
+    if (target.closest('[data-act="next-meeting"]') && notes.notes.path) return nextMeetingUi.openNextMeeting(notes.notes.path);
     if (state.modal && (await newmenu.click(target))) return;
 
     const who = target.closest<HTMLElement>('[data-person]')?.dataset.person;
@@ -588,6 +596,9 @@ app.addEventListener('click', (e) => {
         break;
       case 'people':
         await peopleScreen.click(target);
+        break;
+      case 'topics':
+        await topicsScreen.click(target);
         break;
       case 'calendar':
         await calendarScreen.click(target);

@@ -100,6 +100,7 @@ describe('template files', () => {
       'Project task',
       'Project note',
       'Quick note',
+      'Topic',
       'Daily journal',
       'Person',
       'Weekly review',

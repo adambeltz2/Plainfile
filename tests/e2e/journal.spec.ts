@@ -7,7 +7,8 @@ test.beforeEach(async ({ page }) => {
 
 const T = localDate(0);
 const Y = localDate(-1);
-const PAST = localDate(-3);
+// Another day in the month the Calendar opens on: three days back, or three days ahead in the first days of a month.
+const PAST = localDate(new Date().getDate() > 3 ? -3 : 3);
 const j = (d: string, body = 'Notes\n'): string => `---\ntitle: ${d}\ntype: journal\ndate: ${d}\n---\n${body}`;
 
 test.describe('journals on the Calendar', () => {

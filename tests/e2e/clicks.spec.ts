@@ -12,6 +12,8 @@ const VAULT: Record<string, string> = {
   'projects/site/Kickoff.md': `---\ntitle: Kickoff\ndate: ${TODAY}\nproject: site\nattendees: [dana]\n---\nKickoff body text\n`,
   'inbox/Loose.md': `---\ntitle: Loose note\ncreated: ${TODAY}\n---\nLoose body text\n`,
   'people/dana.md': '---\ntitle: Dana\ntype: person\n---\nDana body\n',
+  'topics/Pricing.md': '---\ntitle: Pricing\ntype: topic\n---\nPricing body text\n',
+  'meetings/Sync.md': `---\ntitle: Sync\ntype: meeting\ndate: ${localDate(-1)}\n---\nSync body text\n- [[Pricing]]\n  - [ ] Check the price list\n`,
 };
 
 test.beforeEach(async ({ page }) => {
@@ -49,6 +51,25 @@ const cases: { name: string; go: (page: Page) => Promise<void>; click: string; e
       await p.locator('.portfolio [data-person]').first().click();
     },
     click: '.pnotes .res-btn, .pnotes button',
+    expect: '',
+  },
+  { name: 'Topics, topic title', go: async (p) => nav(p, 'Topics').click(), click: '.topics-t [data-open]', expect: 'Pricing body text' },
+  {
+    name: 'Topics, meeting in the detail',
+    go: async (p) => {
+      await nav(p, 'Topics').click();
+      await p.locator('.topics-t [data-topic]').first().click();
+    },
+    click: '.topic-detail ul.plain [data-open]',
+    expect: 'Sync body text',
+  },
+  {
+    name: 'Topics, open action in the detail',
+    go: async (p) => {
+      await nav(p, 'Topics').click();
+      await p.locator('.topics-t [data-topic]').first().click();
+    },
+    click: '.topic-detail li.task .t',
     expect: '',
   },
   {

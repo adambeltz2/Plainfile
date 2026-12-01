@@ -1,0 +1,516 @@
+import { bestLinkTarget } from './fixes';
+import { listOf, normalizeDate } from './fields';
+import { setFrontmatterField } from './frontmatter';
+import type { LinkLine, TaskItem, VaultIndex } from './index';
+import { noteKind } from './note-kind';
+import type { Note } from './parse';
+import { taskFileName } from './capture';
+import { ExistsError, type VaultStorage } from './storage';
+import { makeTaskNote, type MadeTaskNote } from './tasklink';
+import { BUILT_IN, numberTitle, renderTemplate, templateExtras, type Rendered, type Template } from './templates';
+import { kindForPrompt } from './vocabulary';
+
+/**
+ * Meetings and topics, built from the files as they are.
+ *
+ * A meeting is one note (`type: meeting`, or in a `meetings/` folder) with a `date:`. A topic is a note you keep up to date
+ * (`type: topic`, or in a `topics/` folder). A meeting links to the topics it discussed, so a topic's meetings are its back-links.
+ * `series:` names a recurring meeting (its title when it says nothing), and `previous: "[[Meeting]]"` is the link to the meeting before it.
+ * Nothing here is stored outside the files.
+ */
+
+/** A topic nobody has discussed for longer than this many days is "gone quiet". */
+export const QUIET_DAYS = 14;
+
+export const isMeetingNote = (n: Note): boolean => !n.fileTask && noteKind(n) === 'meeting';
+
+/** A topic note: `type: topic`, or a note with no type that sits in a `topics/` folder. */
+export function isTopicNote(n: Note): boolean {
+  const type = (n.type ?? '').toLowerCase();
+  if (type) return type === 'topic' || type === 'topics';
+  return /(^|\/)topics\//i.test(n.path);
+}
+
+/** The day a meeting was held: its `date:`, else a date at the start of its file name. */
+export function meetingDate(n: Note): string | undefined {
+  return normalizeDate(n.frontmatter.date) ?? /^(\d{4}-\d{2}-\d{2})\b/.exec(n.name)?.[1];
+}
+
+/** The series a meeting belongs to: `series:`, else its title (so meetings made from the template with one title are one series). */
+export function seriesOf(n: Note): string {
+  const s = n.frontmatter.series;
+  return (typeof s === 'string' || typeof s === 'number' ? String(s).trim() : '') || n.title;
+}
+
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
+}
+
+function addDays(iso: string, n: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/* ---------- the chain of meetings ---------- */
+
+/** The meeting before this one, from its `previous:` link. */
+export function previousMeeting(index: VaultIndex, n: Note): string | undefined {
+  const lines = n.text.split('\n');
+  const link = n.links.find((l) => l.kind === 'wiki' && /^previous:/.test(lines[l.line - 1] ?? ''));
+  const dest = link ? index.resolveLink(n, link).path : undefined;
+  return dest && dest !== n.path ? dest : undefined;
+}
+
+const nextCache = new WeakMap<VaultIndex, { version: number; map: Map<string, string[]> }>();
+function nextMap(index: VaultIndex): Map<string, string[]> {
+  const hit = nextCache.get(index);
+  if (hit?.version === index.version) return hit.map;
+  const map = new Map<string, string[]>();
+  for (const n of index.notes.values()) {
+    if (!n.text.includes('previous:')) continue;
+    const prev = previousMeeting(index, n);
+    if (prev) map.set(prev, [...(map.get(prev) ?? []), n.path]);
+  }
+  nextCache.set(index, { version: index.version, map });
+  return map;
+}
+
+export interface MeetingRef {
+  path: string;
+  title: string;
+  date?: string;
+}
+
+const ref = (n: Note): MeetingRef => ({ path: n.path, title: n.title, date: meetingDate(n) });
+
+/** The meetings either side of this one, worked out from `previous:` links. Nothing is stored. */
+export function meetingChain(index: VaultIndex, path: string): { previous?: MeetingRef; next: MeetingRef[] } {
+  const n = index.notes.get(path);
+  if (!n) return { next: [] };
+  const prev = previousMeeting(index, n);
+  const previous = prev ? index.notes.get(prev) : undefined;
+  const next = (nextMap(index).get(path) ?? [])
+    .map((p) => index.notes.get(p))
+    .filter((x): x is Note => !!x)
+    .map(ref)
+    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.path.localeCompare(b.path));
+  return { previous: previous ? ref(previous) : undefined, next };
+}
+
+/** Every meeting in a series, oldest first. */
+export function seriesMeetings(index: VaultIndex, series: string): MeetingRef[] {
+  const key = series.toLowerCase();
+  return [...index.notes.values()]
+    .filter((n) => isMeetingNote(n) && seriesOf(n).toLowerCase() === key)
+    .map(ref)
+    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.path.localeCompare(b.path));
+}
+
+/* ---------- topics ---------- */
+
+interface TopicStats {
+  /** The newest day a meeting that has happened discussed it. */
+  last?: string;
+  meetings: MeetingRef[];
+  series: Set<string>;
+  /** Open tasks about it: in the topic note, or on a meeting line that links it or sits under a list item that does. */
+  open: Set<string>;
+}
+
+const indentOf = (l: string): number => (/^[ \t]*/.exec(l)?.[0] ?? '').replace(/\t/g, '    ').length;
+
+/** The lines that hold a task about a topic: the link's own line, and every list item above it that it is indented under. */
+function lineAndParents(lines: string[], lineNo: number): number[] {
+  const out = [lineNo];
+  let indent = indentOf(lines[lineNo - 1] ?? '');
+  for (let k = lineNo - 2; k >= 0 && indent > 0; k--) {
+    const l = lines[k] ?? '';
+    if (!l.trim()) continue;
+    if (indentOf(l) < indent) {
+      out.push(k + 1);
+      indent = indentOf(l);
+    }
+  }
+  return out;
+}
+
+const statsCache = new WeakMap<VaultIndex, { version: number; today: string; map: Map<string, TopicStats> }>();
+
+/** Per topic: when it was last discussed, the meetings, and the open tasks about it. Worked out once per change to the index. */
+function topicStats(index: VaultIndex, today: string): Map<string, TopicStats> {
+  const hit = statsCache.get(index);
+  if (hit && hit.version === index.version && hit.today === today) return hit.map;
+  const map = new Map<string, TopicStats>();
+  const topics = [...index.notes.values()].filter(isTopicNote);
+  if (topics.length) {
+    const stat = (p: string): TopicStats => {
+      let s = map.get(p);
+      if (!s) map.set(p, (s = { meetings: [], series: new Set(), open: new Set() }));
+      return s;
+    };
+    for (const t of topics) stat(t.path);
+    const inline = new Map<string, TaskItem[]>();
+    const fileTasks = new Map<string, TaskItem>();
+    for (const t of index.tasks()) {
+      if (t.done) continue;
+      if (t.kind === 'file') fileTasks.set(t.path, t);
+      else inline.set(t.path, [...(inline.get(t.path) ?? []), t]);
+    }
+    const linkLines = new Map<string, LinkLine[]>();
+    for (const l of index.linkLines()) if (!l.done) linkLines.set(l.path, [...(linkLines.get(l.path) ?? []), l]);
+    for (const t of topics) for (const x of inline.get(t.path) ?? []) stat(t.path).open.add(x.id); // a task written in the topic note itself
+
+    for (const m of index.notes.values()) {
+      if (!isMeetingNote(m) || !m.links.length) continue;
+      const byLine = new Map<number, Set<string>>();
+      for (const l of m.links) {
+        const dest = index.resolveLink(m, l).path;
+        if (!dest || !map.has(dest) || dest === m.path) continue;
+        byLine.set(l.line, (byLine.get(l.line) ?? new Set()).add(dest));
+      }
+      if (!byLine.size) continue;
+      const date = meetingDate(m);
+      const held = !date || date <= today; // a meeting still ahead has not discussed anything yet
+      const seen = new Set<string>();
+      for (const tops of byLine.values())
+        for (const p of tops) {
+          if (seen.has(p)) continue;
+          seen.add(p);
+          if (!held) continue;
+          const s = stat(p);
+          s.meetings.push(ref(m));
+          s.series.add(seriesOf(m));
+          if (date && (!s.last || date > s.last)) s.last = date;
+        }
+      const lines = m.text.split('\n');
+      const about = (lineNo: number): Set<string> => {
+        const out = new Set<string>();
+        for (const k of lineAndParents(lines, lineNo)) for (const p of byLine.get(k) ?? []) out.add(p);
+        return out;
+      };
+      for (const t of inline.get(m.path) ?? []) for (const p of about(t.line)) stat(p).open.add(t.id);
+      for (const l of linkLines.get(m.path) ?? []) {
+        const task = fileTasks.get(l.taskPath);
+        if (task) for (const p of about(l.line)) stat(p).open.add(task.id);
+      }
+    }
+  }
+  statsCache.set(index, { version: index.version, today, map });
+  return map;
+}
+
+export interface Topic {
+  path: string;
+  title: string;
+  /** The newest day a meeting discussed it. */
+  last?: string;
+  /** Days since then, when that is known. */
+  quietDays?: number;
+  meetings: number;
+  open: number;
+  series: string[];
+}
+
+/** Every topic note, with when it was last discussed. Used by the Topics screen. */
+export function listTopics(index: VaultIndex, today: string): Topic[] {
+  const stats = topicStats(index, today);
+  const out: Topic[] = [];
+  for (const n of index.notes.values()) {
+    if (!isTopicNote(n)) continue;
+    const s = stats.get(n.path);
+    out.push({
+      path: n.path,
+      title: n.title,
+      last: s?.last,
+      quietDays: s?.last ? daysBetween(s.last, today) : undefined,
+      meetings: s?.meetings.length ?? 0,
+      open: s?.open.size ?? 0,
+      series: [...(s?.series ?? [])].sort(),
+    });
+  }
+  return out;
+}
+
+export interface TopicDetail {
+  topic: Topic;
+  /** The meetings that discussed it, newest first. */
+  meetings: MeetingRef[];
+  /** Its open tasks, soonest due first. */
+  actions: TaskItem[];
+}
+
+export function topicDetail(index: VaultIndex, path: string, today: string): TopicDetail | undefined {
+  const topic = listTopics(index, today).find((t) => t.path === path);
+  if (!topic) return undefined;
+  const s = topicStats(index, today).get(path);
+  const ids = s?.open ?? new Set<string>();
+  const actions = index.tasks().filter((t) => ids.has(t.id));
+  actions.sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.title.localeCompare(b.title));
+  const meetings = [...(s?.meetings ?? [])].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.path.localeCompare(b.path));
+  return { topic, meetings, actions };
+}
+
+export interface MeetingTopic {
+  path: string;
+  title: string;
+  /** The day it was discussed before this meeting, if it was. */
+  before?: string;
+  /** How many meetings that have happened discussed it, this one included when it is behind us. */
+  meetings: number;
+  open: number;
+}
+
+/** The topics a meeting links to, each with when it came up before. Shown beside the meeting note. */
+export function meetingTopics(index: VaultIndex, path: string, today: string): MeetingTopic[] {
+  const n = index.notes.get(path);
+  if (!n || !isMeetingNote(n) || !n.links.length) return [];
+  const stats = topicStats(index, today);
+  const here = meetingDate(n);
+  const out = new Map<string, MeetingTopic>();
+  for (const l of n.links) {
+    const dest = index.resolveLink(n, l).path;
+    const t = dest ? index.notes.get(dest) : undefined;
+    const s = dest ? stats.get(dest) : undefined;
+    if (!dest || !t || !s || out.has(dest)) continue;
+    const earlier = s.meetings.filter((m) => m.path !== path && m.date && (!here || m.date < here)).map((m) => m.date as string);
+    out.set(dest, { path: dest, title: t.title, before: earlier.sort().pop(), meetings: s.meetings.length, open: s.open.size });
+  }
+  return [...out.values()];
+}
+
+/* ---------- the next meeting ---------- */
+
+export interface NextTopic {
+  path: string;
+  title: string;
+  /** It is on the agenda of the meeting being continued. */
+  onLast: boolean;
+  open: number;
+  last?: string;
+  quietDays?: number;
+  /** Ticked to start with: it has open actions and was on the last agenda, or it has gone quiet. */
+  checked: boolean;
+}
+
+export interface NextAction {
+  /** An inline task's id, or the task note's path for a line that already links to one. */
+  key: string;
+  kind: 'inline' | 'linked';
+  title: string;
+  due?: string;
+  who: string[];
+}
+
+export interface NextMeetingPlan {
+  from: string;
+  series: string;
+  title: string;
+  /** Day for the next meeting: the gap between the last two, else a week, after this one. */
+  date: string;
+  gapDays: number;
+  people: string;
+  project: string;
+  topics: NextTopic[];
+  actions: NextAction[];
+}
+
+export interface NextMeetingOptions {
+  date: string;
+  /** Paths of the topic notes to put on the agenda. */
+  topics: string[];
+  /** Keys of the open actions to carry over. */
+  actions: string[];
+}
+
+/** What Next meeting offers for a meeting note. Writes nothing. */
+export function planNextMeeting(index: VaultIndex, path: string, today: string): NextMeetingPlan {
+  const n = index.notes.get(path);
+  if (!n || !isMeetingNote(n)) throw new Error('That is not a meeting note.');
+  const series = seriesOf(n);
+  const here = meetingDate(n);
+  // The gap is how far this meeting was after the one before it, when there is one; otherwise a week.
+  const before = previousMeeting(index, n) ?? undefined;
+  const beforeDate = before ? meetingDate(index.notes.get(before) as Note) : undefined;
+  const gap = here && beforeDate && daysBetween(beforeDate, here) > 0 ? daysBetween(beforeDate, here) : 7;
+  const date = addDays(here ?? today, gap);
+
+  const stats = topicStats(index, today);
+  const wanted = new Set<string>();
+  const onLast = new Set<string>();
+  for (const m of index.notes.values()) {
+    if (!isMeetingNote(m) || seriesOf(m).toLowerCase() !== series.toLowerCase()) continue;
+    for (const l of m.links) {
+      const dest = index.resolveLink(m, l).path;
+      if (dest && stats.has(dest)) {
+        wanted.add(dest);
+        if (m.path === path) onLast.add(dest);
+      }
+    }
+  }
+  const topics: NextTopic[] = [...wanted]
+    .map((p): NextTopic => {
+      const t = index.notes.get(p) as Note;
+      const s = stats.get(p);
+      const quietDays = s?.last ? daysBetween(s.last, date) : undefined;
+      const open = s?.open.size ?? 0;
+      const last = onLast.has(p);
+      return {
+        path: p,
+        title: t.title,
+        onLast: last,
+        open,
+        last: s?.last,
+        quietDays,
+        checked: (last && open > 0) || (quietDays !== undefined && quietDays > QUIET_DAYS),
+      };
+    })
+    .sort((a, b) => Number(b.checked) - Number(a.checked) || Number(b.onLast) - Number(a.onLast) || a.title.localeCompare(b.title));
+
+  const actions: NextAction[] = [];
+  for (const t of index.tasks())
+    if (t.path === path && t.kind === 'inline' && !t.done) actions.push({ key: t.id, kind: 'inline', title: t.title, due: t.due, who: t.who });
+  const files = new Map(
+    index
+      .tasks()
+      .filter((t) => t.kind === 'file')
+      .map((t) => [t.path, t]),
+  );
+  for (const l of index.linkLines()) {
+    const t = l.path === path && !l.done ? files.get(l.taskPath) : undefined;
+    if (t) actions.push({ key: t.path, kind: 'linked', title: t.title, due: t.due, who: t.who });
+  }
+  actions.sort((a, b) => a.title.localeCompare(b.title));
+
+  return {
+    from: path,
+    series,
+    title: n.title,
+    date,
+    gapDays: gap,
+    people: listOf(n.frontmatter.people).join(', '),
+    project: listOf(n.frontmatter.project)[0] ?? '',
+    topics,
+    actions,
+  };
+}
+
+const yamlValue = (v: string): string => (/^[\w][^:#]*$/.test(v) && !/\s$/.test(v) ? v : JSON.stringify(v));
+
+/** The built-in Meeting template, or the person's own `Meeting` template when they have one. */
+export function meetingTemplate(templates: Template[] | undefined): Template {
+  return templates?.find((t) => t.name.toLowerCase() === 'meeting') ?? (BUILT_IN.find((t) => t.name === 'Meeting') as Template);
+}
+
+/** Put list lines under a heading (or at the end under a new one). Empty bullets in the template's own list are dropped. */
+function putUnder(lines: string[], heading: RegExp, newHeading: string, add: string[], dropEmpty: boolean): string[] {
+  if (!add.length) return lines;
+  const at = lines.findIndex((l) => heading.test(l));
+  if (at < 0) {
+    const body = [...lines];
+    while (body.length && body[body.length - 1] === '') body.pop();
+    return [...body, '', newHeading, ...add, ''];
+  }
+  let end = at + 1;
+  while (end < lines.length && !/^#{1,6}\s/.test(lines[end] ?? '')) end++;
+  const block = lines.slice(at + 1, end);
+  const kept = dropEmpty ? block.filter((l) => !/^\s*[-*+]\s*$/.test(l)) : block;
+  return [...lines.slice(0, at + 1), ...add, ...kept, ...lines.slice(end)];
+}
+
+/**
+ * The next meeting's file, without writing anything: the Meeting template for its name, folder and frontmatter, with `series:` and
+ * `previous:` added, the chosen topics under its agenda and the chosen actions as links under its action items. `linkFor` says what to
+ * write inside `[[ ]]` for a task note.
+ */
+export function composeNextMeeting(
+  index: VaultIndex,
+  plan: NextMeetingPlan,
+  opts: NextMeetingOptions,
+  today: string,
+  template: Template,
+  linkFor: (a: NextAction) => string,
+): Rendered {
+  const values: Record<string, string> = {};
+  for (const p of template.prompts) {
+    const kind = kindForPrompt(p.id);
+    values[p.id] = p.id === 'title' ? plan.title : kind === 'people' ? plan.people : kind === 'projects' ? plan.project : p.default;
+  }
+  const r = renderTemplate(template, { ...templateExtras(index), ...values }, opts.date || today);
+  const from = index.notes.get(plan.from) as Note;
+  let content = setFrontmatterField(r.content, 'series', yamlValue(plan.series));
+  content = setFrontmatterField(content, 'previous', JSON.stringify(`[[${bestLinkTarget(index, plan.from, from.path)}]]`));
+
+  const topicLines = plan.topics.filter((t) => opts.topics.includes(t.path)).map((t) => `- [[${bestLinkTarget(index, plan.from, t.path)}]]`);
+  const actionLines = plan.actions.filter((a) => opts.actions.includes(a.key)).map((a) => `- [ ] [[${linkFor(a)}]]`);
+  let lines = content.split('\n');
+  lines = putUnder(lines, /^#{1,6}\s+(agenda|topics)\s*$/i, '## Topics', topicLines, true);
+  lines = putUnder(lines, /^#{1,6}\s+action items?\s*$/i, '## Action items', actionLines, false);
+  content = lines.join('\n');
+  // Start typing in the first empty action line, when the template has one.
+  const blank = content.lastIndexOf('\n- [ ] \n');
+  return { path: r.path, content, cursor: blank >= 0 ? blank + '\n- [ ] '.length : undefined };
+}
+
+/** The file Next meeting would make, for the dialog's preview. Task notes that do not exist yet are named the way they will be. */
+export function previewNextMeeting(index: VaultIndex, plan: NextMeetingPlan, opts: NextMeetingOptions, today: string, template: Template): Rendered {
+  return composeNextMeeting(index, plan, opts, today, template, (a) => (a.kind === 'linked' ? bestLinkTarget(index, plan.from, a.key) : taskFileName(a.title)));
+}
+
+export interface MadeMeeting {
+  /** The new meeting note. */
+  path: string;
+  content: string;
+  cursor?: number;
+  /** Task notes made from open lines of the last meeting, so both meetings link to one task. */
+  tasks: MadeTaskNote[];
+}
+
+/**
+ * Make the next meeting. Each carried-over action that is a line in the last meeting becomes a task note (its line there turns into a
+ * link, as "Make this its own task note" does), and the new meeting links to it, so ticking it in either meeting ticks it everywhere. The
+ * new note is made last; if its name is taken, " 2" is added. Every write is guarded and nothing is overwritten.
+ */
+export async function makeNextMeeting(
+  storage: VaultStorage,
+  index: VaultIndex,
+  path: string,
+  opts: NextMeetingOptions,
+  today: string,
+  template: Template,
+): Promise<MadeMeeting> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(opts.date)) throw new Error('Pick a date for the next meeting.');
+  const plan = planNextMeeting(index, path, today);
+  const made: MadeTaskNote[] = [];
+  const targets = new Map<string, string>();
+  for (const a of plan.actions) {
+    if (!opts.actions.includes(a.key)) continue;
+    if (a.kind === 'linked') {
+      targets.set(a.key, bestLinkTarget(index, path, a.key));
+      continue;
+    }
+    const m = await makeTaskNote(storage, index, a.key, today);
+    made.push(m);
+    targets.set(a.key, bestLinkTarget(index, path, m.path));
+  }
+  const r = composeNextMeeting(index, plan, opts, today, template, (a) => targets.get(a.key) ?? taskFileName(a.title));
+  const rendered = await createFromTemplateContent(storage, index, r);
+  return { ...rendered, tasks: made };
+}
+
+/** Create the rendered file, adding " 2", " 3" to the name (and the title) when it is taken. */
+async function createFromTemplateContent(storage: VaultStorage, index: VaultIndex, r: Rendered): Promise<Rendered> {
+  const base = r.path.replace(/\.md$/i, '');
+  for (let n = 1; n < 1000; n++) {
+    const p = n === 1 ? r.path : `${base} ${n}.md`;
+    const same = n === 1 ? { content: r.content, cursor: r.cursor } : numberTitle(r.content, r.cursor, n);
+    try {
+      await storage.create(p, same.content);
+      await index.refreshFile(p);
+      return { ...r, ...same, path: p };
+    } catch (e) {
+      if (!(e instanceof ExistsError)) throw e;
+    }
+  }
+  throw new Error(`Could not find a free file name for ${r.path}`);
+}

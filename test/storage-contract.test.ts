@@ -14,6 +14,7 @@ import { NodeStorage } from '../src/node-storage';
 import { planDelete, deleteNote } from '../src/delete';
 import { applyRename, planRename } from '../src/rename';
 import { ConflictError, ExistsError, type VaultStorage } from '../src/storage';
+import { makeNextMeeting, meetingTemplate } from '../src/meetings';
 import { makeTaskNote, syncTaskLinks } from '../src/tasklink';
 import { setTaskDone, setTaskStatus } from '../src/writeback';
 import { FakeDropbox } from './helpers/fake-dropbox';
@@ -259,6 +260,27 @@ for (const { name, make } of ADAPTERS) {
       expect((await s.read(own.path)).split('\n')[2]).toBe('status: done');
       await s.remove('link.md', (await s.stat('link.md')).mtime);
       await s.remove(own.path, (await s.stat(own.path)).mtime);
+      await index.scan();
+
+      // The next meeting is a new dated note that links back, with its open action carried as a task note (the same files on every adapter).
+      await s.create(
+        'meetings/2026-11-23 Sync.md',
+        '---\ntitle: Sync\ntype: meeting\ndate: 2026-11-23\npeople: [ken]\n---\n## Agenda\n- \n\n## Action items\n- [ ] Book the room due:2026-11-27\n',
+      );
+      await index.refreshFile('meetings/2026-11-23 Sync.md');
+      const next = await makeNextMeeting(
+        s,
+        index,
+        'meetings/2026-11-23 Sync.md',
+        { date: '2026-11-30', topics: [], actions: ['meetings/2026-11-23 Sync.md:11'] },
+        '2026-11-24',
+        meetingTemplate(undefined),
+      );
+      expect(next.path).toBe('meetings/2026-11-30 Sync.md');
+      expect(await s.read(next.path)).toContain('previous: "[[2026-11-23 Sync]]"');
+      expect(await s.read(next.path)).toContain('- [ ] [[Book the room]]');
+      expect(await s.read('meetings/2026-11-23 Sync.md')).toContain('- [ ] [[Book the room]]');
+      for (const p of ['meetings/2026-11-23 Sync.md', next.path, 'tasks/Book the room.md']) await s.remove(p, (await s.stat(p)).mtime);
       await index.scan();
 
       // Finishing a repeating task adds its next copy just below it, and unticking takes that copy away.
