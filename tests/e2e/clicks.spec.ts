@@ -99,15 +99,6 @@ const cases: { name: string; go: (page: Page) => Promise<void>; click: string; e
     click: '.res-btn',
     expect: '',
   },
-  {
-    name: 'Insight drill list',
-    go: async (p) => {
-      await nav(p, 'Insight').click();
-      await p.getByRole('button', { name: /behind: Notes changed this month/ }).click();
-    },
-    click: '.home-rows .item',
-    expect: '',
-  },
 ];
 
 test.describe('clickability audit', () => {

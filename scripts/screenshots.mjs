@@ -82,8 +82,6 @@ await page.getByRole('button', { name: 'Clear filters' }).click();
 await page.locator('.hub-viewmenu > summary').click();
 await page.locator('#hub-group').selectOption('project');
 await shot(page, 'tasks-by-project');
-await nav(page, 'Insight');
-await shot(page, 'insight');
 await nav(page, 'Search');
 await page
   .locator('.finder')

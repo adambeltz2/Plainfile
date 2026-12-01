@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { addTaskNote } from '../src/capture';
 import { applyFilters, groupTasks, NO_FILTERS, portfolio, summarize, viewCounts } from '../src/hub';
 import { allTasks, slipped } from '../src/home';
-import { drillItems, monthStats } from '../src/insight';
 import { buildPeople } from '../src/people';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
@@ -84,7 +83,7 @@ describe('a task that has not started yet', () => {
   });
 });
 
-describe('the overdue counts everywhere leave a task that has not started out', () => {
+describe('the overdue counts leave a task that has not started out', () => {
   const FILES = {
     'proj/index.md': '---\ntitle: Proj\ntype: project\n---\n',
     'proj/n.md': '- [ ] Late but waiting @dana due:2026-11-10 start:2026-12-01\n- [ ] Really late @dana due:2026-11-10\n',
@@ -94,12 +93,6 @@ describe('the overdue counts everywhere leave a task that has not started out', 
     await index.scan();
     return index;
   };
-
-  it('Insight counts and lists only the really late one, but still counts both as open', async () => {
-    const index = await load();
-    expect(monthStats(index, TODAY)).toMatchObject({ overdue: 1, open: 2 });
-    expect(drillItems(index, TODAY, 'overdue').map((d) => d.title)).toEqual(['Really late']);
-  });
 
   it('People counts only the really late one against a person', async () => {
     const index = await load();
@@ -115,7 +108,8 @@ describe('the overdue counts everywhere leave a task that has not started out', 
 
   it('they count it again once its start day arrives', async () => {
     const index = await load();
-    expect(monthStats(index, '2026-12-01').overdue).toBe(2);
+    const dana = buildPeople(index, '2026-12-01').people.find((p) => p.name.toLowerCase().includes('dana'));
+    expect(dana).toMatchObject({ open: 2, overdue: 2 });
   });
 });
 

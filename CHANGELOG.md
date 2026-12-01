@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.38.0] - 2026-12-01
+
+### Removed
+- **The Insight screen:** the activity heat map, month totals, folder sizes, the drill-down lists and the CSV and JSON export of those numbers. Overdue and the day's priorities are on Home and in Tasks, and Search answers "what did I touch" with `modified:week`.
+
+### Changed
+- **Fields to tidy moved to Vault health.** The list of notes that write a field differently from the standard names, with a Fix button on each line and Fix all, was only on Insight. It is now the last check in Vault health, and works the same way: each fix changes one line in one note, only when you press it.
+
 ## [2.37.0] - 2026-12-01
 
 ### Removed

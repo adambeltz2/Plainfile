@@ -15,7 +15,6 @@ import * as reviewScreen from './review';
 import * as newmenu from './newmenu';
 import * as menu from './menu';
 import * as move from './move';
-import * as insightScreen from './insight';
 import * as notes from './notes';
 import * as peopleScreen from './people';
 import * as topicsScreen from './topics';
@@ -127,7 +126,6 @@ const NAV_MORE: { id: ScreenId; label: string }[] = [
   { id: 'topics', label: 'Topics' },
   { id: 'explore', label: 'Explore connections' },
   { id: 'review', label: 'Weekly review' },
-  { id: 'insight', label: 'Insight' },
   { id: 'health', label: 'Vault health' },
 ];
 /** The header's ⋯ menu (more screens, the cheat sheet, folder actions, the color theme) is open. */
@@ -243,7 +241,7 @@ function tabbar(hc: number): string {
     `<button class="tab-b" data-nav="${id}" aria-current="${isCurrent(id)}">${label}${id === 'inbox' && inboxScreen.inboxCount() ? ` <span class="badge" aria-label="${inboxScreen.inboxCount()} to decide about">${inboxScreen.inboxCount()}</span>` : ''}${id === 'tasks' && open ? ` <span class="badge" aria-label="${open} open task${open === 1 ? '' : 's'}">${open}</span>` : ''}</button>`;
   const sheet = moreOpen
     ? '<div class="more-back" data-act="more-close"><div class="more-sheet" role="dialog" aria-label="More">' +
-      ['people:People', 'topics:Topics', 'explore:Explore connections', 'review:Weekly review', 'insight:Insight', 'health:Vault health', 'guide:Cheat sheet']
+      ['people:People', 'topics:Topics', 'explore:Explore connections', 'review:Weekly review', 'health:Vault health', 'guide:Cheat sheet']
         .map((x) => {
           const [id, label] = x.split(':') as [ScreenId, string];
           const n = id === 'health' ? hc : id === 'tasks' ? open : 0;
@@ -318,9 +316,6 @@ function shell(): string {
     h += `<div class="notice">Found during rescan: <span class="mono">${esc(r.from)}</span> was renamed to <span class="mono">${esc(r.to)}</span> outside tendfile, so links to it are broken. <button class="btn small" data-act="review-renames">Review${state.renames.length > 1 ? ` (${state.renames.length})` : ''}</button></div>`;
   }
   switch (state.screen) {
-    case 'insight':
-      h += insightScreen.html();
-      break;
     case 'people':
       h += peopleScreen.html();
       break;
@@ -586,9 +581,6 @@ app.addEventListener('click', (e) => {
       case 'today':
         await todayScreen.click(target);
         break;
-      case 'insight':
-        await insightScreen.click(target);
-        break;
       case 'people':
         await peopleScreen.click(target);
         break;
@@ -663,7 +655,6 @@ app.addEventListener('input', (e) => {
 
 app.addEventListener('change', (e) => {
   if (state.screen === 'projects' && projectScreen.change(e)) return;
-  if (state.screen === 'insight' && insightScreen.change(e)) return;
   if ((state.screen === 'today' || state.screen === 'projects') && todayScreen.change(e)) return;
   if (state.screen === 'review' && reviewScreen.change(e)) return;
   if (state.screen === 'inbox' && inboxScreen.change(e)) return;

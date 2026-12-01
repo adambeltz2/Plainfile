@@ -19,7 +19,6 @@ export type ScreenId =
   | 'home'
   | 'inbox'
   | 'review'
-  | 'insight'
   | 'today'
   | 'calendar'
   | 'people'

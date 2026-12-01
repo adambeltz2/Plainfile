@@ -3,7 +3,6 @@ import { applyBulk, editInlineLine, planBulk } from '../src/bulk';
 import { withCompletion } from '../src/completion';
 import { summarize, hubTasks } from '../src/hub';
 import { VaultIndex } from '../src/index';
-import { monthStats } from '../src/insight';
 import { MemoryStorage } from '../src/memory-storage';
 import { ALL_PROJECTS } from '../src/projects';
 import { setTaskDone, setTaskStatus } from '../src/writeback';
@@ -97,10 +96,8 @@ describe('writing a completion date', () => {
 });
 
 describe('counting finished tasks', () => {
-  it('uses the finish date where there is one, instead of the file modified time', async () => {
+  it('uses the finish date where there is one, instead of the file modified time ("Old one" says 2026-10-01)', async () => {
     const { index } = await setup();
-    const stats = monthStats(index, '2026-11-23', '2026-10');
-    expect(stats.tasksDone).toBe(1); // "Old one" says 2026-10-01; the others have no date and their file is "now"
     const week = summarize(hubTasks(index, ALL_PROJECTS), '2026-11-23', Date.parse('2026-11-23T12:00:00'));
     expect(week.weekly.reduce((a, b) => a + b, 0)).toBeLessThan(3); // the October task is not counted in the last six weeks
   });

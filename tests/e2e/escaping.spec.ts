@@ -24,7 +24,7 @@ test('markup in note titles, tags, people, projects and file names is shown as t
     expect(await page.locator('[data-xss]').count(), `markup became an element on ${where}`).toBe(0);
   };
   await clean('Home');
-  for (const name of ['Tasks', 'Projects', 'Notes', 'Calendar', 'Search', 'People', 'Insight', 'Vault health']) {
+  for (const name of ['Tasks', 'Projects', 'Notes', 'Calendar', 'Search', 'People', 'Vault health']) {
     await nav(page, name).click();
     await page.waitForTimeout(150);
     await clean(name);

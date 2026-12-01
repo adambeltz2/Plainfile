@@ -11,7 +11,7 @@ test('the header stays in the same place on every screen of a wide window', asyn
   const left = async (): Promise<number[]> =>
     page.evaluate(() => [...document.querySelectorAll('.bar h1, .wrap')].map((e) => Math.round(e.getBoundingClientRect().left)));
   const first = await left();
-  for (const name of ['Tasks', 'Projects', 'Notes', 'Search', 'Calendar', 'People', 'Insight', 'Home']) {
+  for (const name of ['Tasks', 'Projects', 'Notes', 'Search', 'Calendar', 'People', 'Home']) {
     await nav(page, name).click();
     expect(await left(), name).toEqual(first);
   }
@@ -38,7 +38,7 @@ test.describe('the header on a wide screen', () => {
     for (const t of ['Home', 'Inbox', 'Tasks', 'Projects', 'Notes']) await expect(nav.getByRole('button', { name: new RegExp(`^${t}`) })).toBeVisible();
     await expect(nav.getByRole('button')).toHaveCount(5);
     await expect(nav.getByRole('button', { name: 'Today', exact: true })).toHaveCount(0); // it is the Tasks tab's first view now
-    for (const t of ['Calendar', 'Search', 'People', 'Insight']) await expect(nav.getByRole('button', { name: t, exact: true })).toHaveCount(0);
+    for (const t of ['Calendar', 'Search', 'People']) await expect(nav.getByRole('button', { name: t, exact: true })).toHaveCount(0);
     await expect(page.locator('header.bar').getByRole('button', { name: 'Search', exact: true })).toBeVisible();
     await page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click(); // the icon
     await expect(page.locator('header.bar').getByRole('button', { name: 'Calendar' })).toHaveAttribute('aria-current', 'true');
@@ -53,16 +53,7 @@ test.describe('the header on a wide screen', () => {
     await more.click();
     const menu = page.locator('.hdr-menu');
     await expect(menu).toBeVisible();
-    for (const t of [
-      'People',
-      'Explore connections',
-      'Weekly review',
-      'Insight',
-      'Vault health',
-      'Cheat sheet',
-      'Check for changes',
-      'Change folder or service',
-    ]) {
+    for (const t of ['People', 'Explore connections', 'Weekly review', 'Vault health', 'Cheat sheet', 'Check for changes', 'Change folder or service']) {
       await expect(menu.getByRole('menuitem', { name: new RegExp(`^${t}`) })).toBeVisible();
     }
     await expect(menu.getByRole('group', { name: 'Color theme' })).toBeVisible();
