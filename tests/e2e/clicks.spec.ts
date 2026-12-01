@@ -91,20 +91,6 @@ const cases: { name: string; go: (page: Page) => Promise<void>; click: string; e
     expect: '',
   },
   {
-    name: 'Project hub timeline item',
-    go: async (p) => {
-      await nav(p, 'Projects').click();
-      await p.locator('.pcard .pbtn').first().click();
-      await p
-        .getByRole('tab', { name: 'Timeline' })
-        .or(p.getByRole('button', { name: 'Timeline' }))
-        .first()
-        .click();
-    },
-    click: '.tlitem',
-    expect: '',
-  },
-  {
     name: 'Search result',
     go: async (p) => {
       await nav(p, 'Search').click();

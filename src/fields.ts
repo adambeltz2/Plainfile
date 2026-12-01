@@ -57,7 +57,6 @@ export function normalizeStatus(raw: unknown): Status | undefined {
 export const ALIASES: Record<string, string[]> = {
   status: ['state'],
   due: ['deadline', 'due-date', 'due_date', 'duedate'],
-  phase: ['milestone', 'section', 'stage'],
   people: ['owner', 'assignee', 'assigned', 'assigned-to'],
   project: ['projects'],
 };
@@ -157,7 +156,7 @@ export function fieldIssues(index: VaultIndex, notes: Note[]): FieldIssue[] {
           );
       }
     }
-    for (const alias of ['phase', 'people'] as const) {
+    for (const alias of ['people'] as const) {
       const f = fieldOf(fm, alias);
       if (f && f.key !== alias && isTaskNote(n))
         add(n, 'alias-key', `Written as “${f.key}”. The standard name is “${alias}”.`, {

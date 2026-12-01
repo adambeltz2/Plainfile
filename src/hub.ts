@@ -14,7 +14,6 @@ export interface HubTask {
   item: TaskItem;
   status: Status;
   due?: string;
-  phase?: string;
   people: string[];
   tags: string[];
   note: Note;
@@ -22,7 +21,7 @@ export interface HubTask {
   projects?: string[];
 }
 
-export type GroupBy = 'due' | 'status' | 'person' | 'tag' | 'phase' | 'note' | 'project';
+export type GroupBy = 'due' | 'status' | 'person' | 'tag' | 'note' | 'project';
 
 export type CreatedFilter = 'today' | 'week' | 'month' | 'older' | 'none';
 export const CREATED_FILTERS: [CreatedFilter, string][] = [
@@ -47,7 +46,6 @@ export interface Filters {
   people: string[];
   tags: string[];
   statuses: Status[];
-  phases: string[];
   /** Priority letters, and `-` for a task with none. */
   priorities: string[];
   /** `overdue` is before today, `today` is due today, `later` is anything after today (Upcoming), `none` has no date. They never overlap. */
@@ -62,11 +60,11 @@ export interface Filters {
   followups?: boolean;
 }
 
-export const NO_FILTERS: Filters = { text: '', people: [], tags: [], statuses: [], phases: [], priorities: [], hideDone: true };
+export const NO_FILTERS: Filters = { text: '', people: [], tags: [], statuses: [], priorities: [], hideDone: true };
 
 /** A new set of filters. Always use this rather than copying NO_FILTERS, whose lists would be shared. */
 export function newFilters(hideDone = true): Filters {
-  return { text: '', people: [], tags: [], statuses: [], phases: [], priorities: [], hideDone };
+  return { text: '', people: [], tags: [], statuses: [], priorities: [], hideDone };
 }
 
 export interface Group {
@@ -78,51 +76,17 @@ export interface Group {
   late?: boolean;
 }
 
-/** Headings that organise a note but are not a phase of the work. */
-const GENERIC = new Set([
-  'goal',
-  'goals',
-  'notes',
-  'note',
-  'tasks',
-  'task',
-  'task list',
-  'to do',
-  'todo',
-  'overview',
-  'summary',
-  'links',
-  'log',
-  'agenda',
-  'decisions',
-  'action items',
-]);
-
-/** The nearest heading above a line, as the phase of an inline task. Headings of level 1 are the title and do not count. */
-function headingAbove(n: Note, line: number): string | undefined {
-  let found: string | undefined;
-  for (const h of n.headings) {
-    if (h.line >= line) break;
-    if (h.level >= 2) found = GENERIC.has(h.text.trim().toLowerCase()) ? undefined : h.text.trim();
-  }
-  return found;
-}
-
 export function toHubTask(item: TaskItem, note: Note): HubTask {
   const fm = note.frontmatter;
   let status: Status;
-  let phase: string | undefined;
   let people = item.who.map((w) => w.replace(/^@/, ''));
   if (item.kind === 'file') {
     status = item.done ? 'done' : (normalizeStatus(fieldOf(fm, 'status')?.value ?? item.status) ?? 'todo');
-    const ph = fieldOf(fm, 'phase')?.value;
-    phase = ph !== undefined ? String(ph).trim() : undefined;
     people = [...new Set([...people, ...listOf(fieldOf(fm, 'people')?.value).map((p) => p.replace(/^@/, '').toLowerCase().replace(/\s+/g, '-'))])];
   } else {
     status = item.done ? 'done' : ((item.status as Status | undefined) ?? (item.tags.includes('waiting') ? 'waiting' : 'todo'));
-    phase = headingAbove(note, item.line);
   }
-  return { item, status, due: normalizeDate(item.due) ?? undefined, phase: phase || undefined, people, tags: item.tags, note };
+  return { item, status, due: normalizeDate(item.due) ?? undefined, people, tags: item.tags, note };
 }
 
 /** Every task that belongs to the project, fields read tolerantly. */
@@ -181,7 +145,6 @@ export function applyFilters(tasks: HubTask[], f: Filters, keep?: ReadonlySet<st
     // Typing in the search box looks through every date: a task with no date, or one that is late, is not hidden by the date view.
     const searching = q.length > 0;
     if (!searching && f.noProject && t.projects?.length) return false;
-    if (f.phases.length && !f.phases.includes(t.phase ?? '')) return false;
     if (f.created && !createdMatches(t.item.created, f.created, today)) return false;
     // A task just ticked stays in its place (struck through) instead of vanishing from the view it is in.
     const stillOpen = t.status !== 'done' || !!keep?.has(t.item.id);
@@ -191,7 +154,7 @@ export function applyFilters(tasks: HubTask[], f: Filters, keep?: ReadonlySet<st
     if (!searching && f.due === 'today' && !(t.due === today && stillOpen && !waits)) return false;
     if (!searching && f.due === 'later' && !(t.due && t.due > today && stillOpen)) return false;
     if (!searching && f.due === 'none' && t.due) return false;
-    if (q && !`${t.item.title} ${t.people.join(' ')} ${t.tags.join(' ')} ${t.phase ?? ''} ${t.note.title}`.toLowerCase().includes(q)) return false;
+    if (q && !`${t.item.title} ${t.people.join(' ')} ${t.tags.join(' ')} ${t.note.title}`.toLowerCase().includes(q)) return false;
     return true;
   });
 }
@@ -322,7 +285,6 @@ export function groupTasks(tasks: HubTask[], by: GroupBy, today: string, keep?: 
       else if (by === 'person') for (const p of t.people.length ? t.people : ['']) put(p, t);
       else if (by === 'tag') for (const g of t.tags.length ? t.tags : ['']) put(g, t);
       else if (by === 'project') for (const p of t.projects?.length ? t.projects : ['']) put(p.toLowerCase(), t);
-      else if (by === 'phase') put(t.phase ?? '', t);
       else put(t.item.path, t);
     }
     const title = (k: string): string =>
@@ -336,13 +298,11 @@ export function groupTasks(tasks: HubTask[], by: GroupBy, today: string, keep?: 
             ? k
               ? `#${k}`
               : 'No tag'
-            : by === 'phase'
-              ? k || 'No phase'
-              : by === 'project'
-                ? k
-                  ? (tasks.flatMap((t) => t.projects ?? []).find((p) => p.toLowerCase() === k) ?? k)
-                  : 'No project'
-                : (tasks.find((t) => t.item.path === k)?.note.title ?? k);
+            : by === 'project'
+              ? k
+                ? (tasks.flatMap((t) => t.projects ?? []).find((p) => p.toLowerCase() === k) ?? k)
+                : 'No project'
+              : (tasks.find((t) => t.item.path === k)?.note.title ?? k);
     const order = (k: string): number => (by === 'status' ? ['todo', 'doing', 'waiting', 'done'].indexOf(k) : k === '' ? 1 : 0);
     groups = [...m].sort((a, b) => order(a[0]) - order(b[0]) || title(a[0]).localeCompare(title(b[0]))).map(([k, v]) => make(k, title(k), v));
   }
@@ -354,7 +314,6 @@ export interface HubSummary {
   done: number;
   open: number;
   overdue: number;
-  phases: { name: string; done: number; total: number }[];
   people: { name: string; open: number }[];
   tags: { tag: string; open: number }[];
   /** The first three open tasks by date, late ones first. */
@@ -365,13 +324,6 @@ export interface HubSummary {
 
 export function summarize(all: HubTask[], today: string, nowMs: number): HubSummary {
   const open = all.filter((t) => t.status !== 'done');
-  const phases = new Map<string, { done: number; total: number }>();
-  for (const t of all) {
-    const p = phases.get(t.phase ?? '') ?? { done: 0, total: 0 };
-    p.total++;
-    if (t.status === 'done') p.done++;
-    phases.set(t.phase ?? '', p);
-  }
   const count = (xs: string[]): Map<string, number> => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
   const people = count(open.flatMap((t) => (t.people.length ? t.people : [''])));
   const tags = count(open.flatMap((t) => t.tags));
@@ -389,10 +341,6 @@ export function summarize(all: HubTask[], today: string, nowMs: number): HubSumm
     done: all.length - open.length,
     open: open.length,
     overdue: open.filter((t) => t.due && t.due < today && !notStarted(t.item, today)).length,
-    phases: [...phases]
-      .filter(([k]) => k !== '' || phases.size > 1)
-      .map(([name, v]) => ({ name: name || 'No phase', ...v }))
-      .sort((a, b) => (a.name === 'No phase' ? 1 : 0) - (b.name === 'No phase' ? 1 : 0)),
     people: [...people].map(([name, n]) => ({ name, open: n })).sort((a, b) => b.open - a.open || a.name.localeCompare(b.name)),
     tags: [...tags]
       .map(([tag, n]) => ({ tag, open: n }))

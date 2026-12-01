@@ -45,15 +45,15 @@ import { errorMessage, justDone, render, rescan, state, today, writeFailure } fr
 import { around, flush, loadNote, notes, openNote } from './notes';
 import { logHtml, row, simpleRow } from './tasks';
 import { quickBar } from './today';
-import { boardHtml, timelineHtml } from './hub-views';
+import { boardHtml } from './hub-views';
 import { esc } from './util';
 
 /**
  * The project hub: everything about one project on one page. A rail to move between projects, tabs for
- * the tasks seen as a list, a board and a timeline (plus notes and recent activity), and a status column
+ * the tasks seen as a list and a board (plus notes and recent activity), and a status column
  * that stays in view. Nothing here is stored: it is worked out from the notes each time you look.
  */
-type Tab = 'tasks' | 'board' | 'timeline' | 'notes' | 'activity';
+type Tab = 'tasks' | 'board' | 'notes' | 'activity';
 
 export const hubState = {
   /** The split-view editor is showing a task's file. */
@@ -171,7 +171,6 @@ const GROUPS: [GroupBy, string][] = [
   ['due', 'Due date'],
   ['status', 'Status'],
   ['person', 'Person'],
-  ['phase', 'Phase'],
   ['tag', 'Tag'],
   ['project', 'Project'],
   ['note', 'Note it lives in'],
@@ -226,7 +225,6 @@ function activeChips(): string {
   for (const p of f.people) out.push(chip('people', p, `@${p}`));
   for (const g of f.tags) out.push(chip('tags', g, `#${g}`));
   for (const s of f.statuses) out.push(chip('statuses', s, s));
-  for (const p of f.phases) out.push(chip('phases', p, p || 'No phase'));
   for (const p of f.priorities) out.push(chip('priorities', p, p === '-' ? 'No priority' : `Priority ${p}`));
   if (f.created)
     out.push(
@@ -238,7 +236,7 @@ function activeChips(): string {
 
 /** What the filters panel is holding: the facets, not the date views (those are the four counts and the Show list). */
 function filterCount(f: Filters): number {
-  return f.people.length + f.tags.length + f.statuses.length + f.phases.length + f.priorities.length + (f.created ? 1 : 0);
+  return f.people.length + f.tags.length + f.statuses.length + f.priorities.length + (f.created ? 1 : 0);
 }
 
 const countBy = (xs: string[]): [string, number][] =>
@@ -263,12 +261,11 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
   const show = QUICK_VIEWS.filter(([v]) => v !== 'waiting' && (everything || !EVERYTHING_VIEWS.includes(v)))
     .map(([v, l]) => opt(l, counts[v], cur === v, `data-hub-view="${v}"`))
     .join('');
-  const facet = (kind: 'statuses' | 'people' | 'tags' | 'phases' | 'priorities', items: [string, string, number][]): string =>
+  const facet = (kind: 'statuses' | 'people' | 'tags' | 'priorities', items: [string, string, number][]): string =>
     items.map(([v, l, n]) => opt(esc(l), n, (f[kind] as string[]).includes(v), `data-hub-filter="${kind}:${esc(v)}"`)).join('');
   const statuses = countBy(all.filter((t) => !f.hideDone || t.status !== 'done').map((t) => t.status)).map(([v, n]): [string, string, number] => [v, v, n]);
   const people = countBy(all.flatMap((t) => t.people)).map(([v, n]): [string, string, number] => [v, `@${v}`, n]);
   const tags = countBy(all.flatMap((t) => t.tags)).map(([v, n]): [string, string, number] => [v, `#${v}`, n]);
-  const phases = countBy(all.map((t) => t.phase ?? '')).map(([v, n]): [string, string, number] => [v, v || 'No phase', n]);
   const priorities = countBy(all.map((t) => t.item.priority ?? '-'))
     .sort((a, b) => priorityRank(a[0] === '-' ? undefined : a[0]) - priorityRank(b[0] === '-' ? undefined : b[0]))
     .map(([v, n]): [string, string, number] => [v, v === '-' ? 'No priority' : `Priority ${v}`, n]);
@@ -313,7 +310,6 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
       f.priorities.length > 0,
     ) +
     sec('created', 'Created', `<div class="opts">${createdOpts}</div>`, !!f.created) +
-    sec('phase', 'Phase', phases.length > 1 || f.phases.length ? `<div class="opts">${facet('phases', phases)}</div>` : '', f.phases.length > 0) +
     (tools ? `<h4>Tools</h4>${tools}` : '') +
     '</div>' +
     `<div class="ff f-narrow"><button class="btn primary wide" data-hub-pane>Show ${shown} task${shown === 1 ? '' : 's'}</button></div></aside>`
@@ -323,7 +319,7 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
 /** The View menu: which view, how to group, and whether rows are short or detailed. */
 function viewMenu(tabs: [Tab, string][]): string {
   const tasksTab = hubState.tab === 'tasks';
-  const names: Record<Tab, string> = { tasks: 'List', board: 'Board', timeline: 'Timeline', notes: 'Notes', activity: 'Activity' };
+  const names: Record<Tab, string> = { tasks: 'List', board: 'Board', notes: 'Notes', activity: 'Activity' };
   return (
     `<details class="hub-viewmenu"${hubState.viewOpen ? ' open' : ''}><summary class="btn pill${tasksTab && hubState.detailed ? ' on' : ''}" aria-label="View options">View ▾${tasksTab && hubState.detailed ? ' · Detailed rows' : ''}</summary>` +
     '<div class="hub-viewbox"><div role="group" aria-label="View">' +
@@ -564,9 +560,6 @@ function statusColumn(all: HubTask[]): string {
     '<aside class="hub-status" aria-label="Project status">' +
     `<details class="hub-status-d"${isNarrow() && !hubState.statusOpen ? '' : ' open'}><summary class="small">Status: ${s.done} of ${s.total} done${s.overdue ? `, ${s.overdue} overdue` : ''}</summary>` +
     `<h3>Progress</h3><div class="prog"><i style="width:${pct}%"></i></div><p class="small muted" style="margin:4px 0 8px">${s.done} of ${s.total} done${s.total ? ` (${pct}%)` : ''} · ${s.overdue} overdue</p>` +
-    (s.phases.length
-      ? `<h3>Phases</h3>${s.phases.map((p) => `<button class="hub-phase${f.phases.includes(p.name === 'No phase' ? '' : p.name) ? ' on' : ''}" data-hub-filter="phases:${esc(p.name === 'No phase' ? '' : p.name)}"><span>${esc(p.name)}</span><b>${p.done}/${p.total}</b><span class="prog"><i style="width:${p.total ? Math.round((p.done / p.total) * 100) : 0}%"></i></span></button>`).join('')}`
-      : '') +
     (s.people.length
       ? `<h3>Who has what</h3><div class="chips">${s.people
           .slice(0, 10)
@@ -600,15 +593,13 @@ export function html(path: string): string {
   const tabs: [Tab, string][] = [
     ['tasks', `Tasks ${openCount}`],
     ['board', 'Board'],
-    ['timeline', 'Timeline'],
     ['notes', `Notes ${d.notes.length}`],
     ['activity', 'Activity'],
   ];
-  const showPane = (hubState.tab === 'tasks' || hubState.tab === 'board' || hubState.tab === 'timeline') && !(hubState.paneHidden && !isNarrow());
+  const showPane = (hubState.tab === 'tasks' || hubState.tab === 'board') && !(hubState.paneHidden && !isNarrow());
   let body = '';
   if (hubState.tab === 'tasks') body = `${toolbar(all, tabs)}<div id="hub-body">${groupsHtml(visible)}</div>`;
   else if (hubState.tab === 'board') body = `${toolbar(all, tabs)}<div id="hub-body">${boardHtml(all, hubState.filters)}</div>`;
-  else if (hubState.tab === 'timeline') body = `${toolbar(all, tabs)}<div id="hub-body" class="hub-scroll">${timelineHtml(all, hubState.filters)}</div>`;
   else if (hubState.tab === 'notes')
     body = d.notes.length
       ? `<ul class="plain pnotes">${d.notes
@@ -671,17 +662,12 @@ function refreshBody(): void {
   const el = document.getElementById('hub-body');
   if (!idx || !el) return render();
   const all = tasksOf(idx, hubState.project);
-  el.innerHTML =
-    hubState.tab === 'board'
-      ? boardHtml(all, hubState.filters)
-      : hubState.tab === 'timeline'
-        ? timelineHtml(all, hubState.filters)
-        : groupsHtml(applyFilters(all, hubState.filters, justDone, today()));
+  el.innerHTML = hubState.tab === 'board' ? boardHtml(all, hubState.filters) : groupsHtml(applyFilters(all, hubState.filters, justDone, today()));
 }
 
 function toggleFilter(kind: string, value: string): void {
   const f = hubState.filters;
-  const list = f[kind as 'people' | 'tags' | 'statuses' | 'phases' | 'priorities'] as string[] | undefined;
+  const list = f[kind as 'people' | 'tags' | 'statuses' | 'priorities'] as string[] | undefined;
   if (!list) return;
   const at = list.indexOf(value);
   if (at >= 0) list.splice(at, 1);

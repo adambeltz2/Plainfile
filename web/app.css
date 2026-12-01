@@ -518,20 +518,8 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 .hub-card { border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin: 0 0 6px; }
 .hub-card .t { font-weight: 600; overflow-wrap: anywhere; }
 .hub-move { display: flex; gap: 4px; margin-top: 6px; justify-content: space-between; align-items: center; }
-.hub-scroll { overflow-x: auto; }
-.hub-tl { display: grid; min-width: 760px; }
-.hub-tl > div { border-bottom: 1px solid var(--line); padding: 4px; min-height: 28px; min-width: 0; }
-.hub-tl .h { font-size: 11px; color: var(--mute); position: sticky; top: 0; background: var(--bg); }
-.hub-tl .rowh { font-weight: 700; font-size: 12px; }
-.hub-tl .cell.late { background: var(--soft); }
-.tlitem { display: block; width: 100%; text-align: left; background: var(--fg); color: var(--bg); border: 0; border-radius: 4px; padding: 1px 6px; margin: 0 0 3px; font: inherit; font-size: 11px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tlitem.done { background: none; color: var(--mute); text-decoration: line-through; border: 1px solid var(--line); }
 .prog { height: 8px; border: 1px solid var(--fg); border-radius: 5px; overflow: hidden; }
 .prog i { display: block; height: 100%; background: var(--fg); }
-.hub-phase { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 4px 6px; color: inherit; font: inherit; cursor: pointer; margin: 0 0 2px; }
-.hub-phase .prog { grid-column: 1 / -1; }
-.hub-phase:hover { background: var(--soft); }
-.hub-phase.on { outline: 2px solid var(--fg); }
 .hub-next { margin: 0; padding-left: 18px; }
 .hub-status .spark { display: flex; gap: 3px; align-items: flex-end; height: 36px; }
 .hub-status .spark i { flex: 1; background: var(--fg); min-height: 3px; }

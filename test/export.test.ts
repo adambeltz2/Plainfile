@@ -20,7 +20,7 @@ describe('task export', () => {
   it('writes CSV with quoting, and defuses spreadsheet formulas', async () => {
     const csv = await tasks().then(tasksToCsv);
     const lines = csv.split('\r\n');
-    expect(lines[0]).toBe('title,status,due,created,project,people,tags,phase,file,line');
+    expect(lines[0]).toBe('title,status,due,created,project,people,tags,file,line');
     expect(csv).toContain('"Plan, ""quoted""');
     expect(csv).toContain("'=SUM(A1)");
     expect(csv).toContain('Alpha');
