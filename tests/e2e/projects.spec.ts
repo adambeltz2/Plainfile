@@ -644,30 +644,16 @@ test('the Tasks tab adds a task from one line, like Home, and it shows up in the
   await expect(page.locator('#quick-text')).toHaveValue('');
 });
 
-test('Export CSV and JSON on the Tasks tab download what the filters show', async ({ page }) => {
+test('the Tasks tools offer Select tasks and Select all shown, and no CSV or JSON export', async ({ page }) => {
   await page.goto('/');
   await openVault(page, { 'a.md': '- [ ] First job due:2999-01-01 #x\n- [ ] Second job\n' });
   await nav(page, 'Tasks').click();
   await showView(page, 'All');
   await openHubTools(page);
-  const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
-  expect(csv.suggestedFilename()).toMatch(/^tasks-all-\d{4}-\d{2}-\d{2}\.csv$/);
-  const text = (await readStream(csv)).replace(/^﻿/, '');
-  expect(text.split('\r\n')[0]).toBe('title,status,due,created,project,people,tags,file,line');
-  expect(text).toContain('First job');
-  expect(text).toContain('Second job');
-  await page.locator('#hub-q').fill('First');
-  const [json] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export JSON' }).click()]);
-  const rows = JSON.parse(await readStream(json)) as { title: string }[];
-  expect(rows.map((r) => r.title)).toEqual(['First job']);
+  await expect(page.getByRole('button', { name: 'Select tasks' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Select all shown' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Export (CSV|JSON)/ })).toHaveCount(0);
 });
-
-async function readStream(d: import('@playwright/test').Download): Promise<string> {
-  const stream = await d.createReadStream();
-  const chunks: Buffer[] = [];
-  for await (const c of stream) chunks.push(c as Buffer);
-  return Buffer.concat(chunks).toString('utf8');
-}
 
 test('the Tasks tab shows the open count, the date counts open what they count, and Show done brings finished tasks back', async ({ page }) => {
   await page.goto('/');

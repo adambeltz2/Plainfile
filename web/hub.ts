@@ -1,7 +1,5 @@
 import { fmtDate, localDateOf } from '../src/dates';
-import { save } from './export';
 import { makeOwn, makeOwnButton, originHtml, quickHooks, selectHooks, taskPanelHtml } from './today';
-import { tasksToCsv, tasksToJson } from '../src/export';
 import { describeRecurrence } from '../src/recur';
 import { applyBulk, planBulk, type BulkAction, type BulkPlan } from '../src/bulk';
 import { STATUSES, type Status } from '../src/fields';
@@ -289,7 +287,7 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
       : '') +
     '<button class="btn small" data-act="proj-back">All projects</button>';
   const tools = tasksTab
-    ? `<div class="tools"><button class="btn small" data-hub-selectmode aria-pressed="${hubState.selectMode}">${hubState.selectMode ? 'Stop selecting' : 'Select tasks'}</button><button class="btn small" data-hub-selectall title="Select every task that matches the filters">Select all shown</button><button class="btn small" data-hub-export="csv" title="Download the tasks shown as a spreadsheet file">Export CSV</button><button class="btn small" data-hub-export="json" title="Download the tasks shown as JSON">Export JSON</button></div>`
+    ? `<div class="tools"><button class="btn small" data-hub-selectmode aria-pressed="${hubState.selectMode}">${hubState.selectMode ? 'Stop selecting' : 'Select tasks'}</button><button class="btn small" data-hub-selectall title="Select every task that matches the filters">Select all shown</button></div>`
     : '';
   const done = all.filter((t) => t.status === 'done').length;
   return (
@@ -950,20 +948,6 @@ export async function click(target: HTMLElement): Promise<boolean> {
   }
   if (q('data-hub-close-go') !== undefined || q('data-hub-reopen-go') !== undefined) {
     await setActive(q('data-hub-reopen-go') !== undefined);
-    return true;
-  }
-  const exp = q('data-hub-export');
-  if (exp) {
-    const idx = state.index;
-    if (idx) {
-      const shown = applyFilters(tasksOf(idx, hubState.project), hubState.filters, justDone, today());
-      const base = `tasks-${hubState.project === ALL_PROJECTS ? 'all' : (idx.notes.get(hubState.project)?.name ?? 'project')}-${today()}`.replace(
-        /[^\w.-]+/g,
-        '-',
-      );
-      if (exp === 'csv') save('\ufeff' + tasksToCsv(shown), `${base}.csv`, 'text/csv;charset=utf-8');
-      else save(tasksToJson(shown), `${base}.json`, 'application/json');
-    }
     return true;
   }
   if (target.closest('[data-hub-selectall]')) {
