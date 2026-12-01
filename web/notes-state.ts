@@ -62,6 +62,8 @@ export const notes = {
   onSaved: undefined as undefined | ((path: string) => void),
   /** Called when the editor in the Tasks split view loses the keyboard. */
   onBlur: undefined as undefined | (() => void),
+  /** Make the checkbox line at this line number its own task note (set by the app, which can save the note and write the new one). */
+  makeTask: undefined as undefined | ((line: number) => void),
   lastDeleted: undefined as undefined | { title: string; path: string; trashPath?: string },
   trash: [] as TrashItem[],
   trashOpen: false,

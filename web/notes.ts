@@ -417,6 +417,8 @@ const suggest = {
     return linkCache.list;
   },
   names: (kind: Parameters<typeof suggestionsFor>[1]): string[] => (state.index ? suggestionsFor(state.index, kind).map((s) => s.name) : []),
+  /** `/tasknote` on a checkbox line. The word has just been taken out of the text; the screen saves it and makes the note. */
+  makeTask: (line: number): void => notes.makeTask?.(line),
 };
 
 function onChange(): void {

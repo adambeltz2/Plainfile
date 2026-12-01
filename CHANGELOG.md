@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.41.0] - 2026-12-01
+
+### Added
+- **`/tasknote`** at the end of a checkbox line makes that line its own task note, like the right-click. Type `/task` after the task text, pick the suggestion, and the typed word goes and the line becomes `- [ ] [[Task title]]`. It works from a phone keyboard, in Notes and in the Tasks pane, and is only offered at the end of a checkbox line (not on other lines, or inside a web address).
+
 ## [2.40.0] - 2026-12-01
 
 ### Removed

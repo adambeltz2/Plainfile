@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { localDate, nav, noteItem, openVault, readFile, rescanApp, writeFileExternally } from './helpers';
+import { localDate, nav, noteItem, openVault, readFile, readFileOrEmpty, rescanApp, writeFileExternally } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -124,6 +124,39 @@ test.describe('a task line that becomes its own note', () => {
     await expect(page.locator('.ctx [role="menuitem"]')).toHaveCount(1);
     await page.locator('.ctx').getByRole('menuitem', { name: 'Make this its own task note' }).click();
     await expect.poll(() => readFile(page, dir, 'tasks/Product images.md')).toContain(`due: ${DUE}`);
+  });
+
+  test('typing /tasknote at the end of a checkbox line makes it its own task note, and the word is not left in the text', async ({ page }) => {
+    const dir = await openVault(page, FILES);
+    await nav(page, 'Notes').click();
+    await (await noteItem(page, 'Media plan')).first().click();
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type('- [ ] Call Dana @dana /task');
+    const option = page.locator('.cm-tooltip-autocomplete li', { hasText: '/tasknote' });
+    await expect(option).toBeVisible();
+    await expect(option).toContainText('Make this its own task note');
+    await page.waitForTimeout(150);
+    await page.keyboard.press('Enter');
+    await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Call Dana.md')).toContain('people: [dana]');
+    const text = await readFile(page, dir, 'Media plan.md');
+    expect(text).toContain('- [ ] [[Call Dana]]');
+    expect(text).not.toContain('/task');
+    await expect(page.locator('#note-status')).toContainText('its own task note');
+  });
+
+  test('/tasknote is offered only at the end of a checkbox line, not on other lines or inside a web address', async ({ page }) => {
+    await openVault(page, FILES);
+    await nav(page, 'Notes').click();
+    await (await noteItem(page, 'Media plan')).first().click();
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type('A plain line /task');
+    await page.waitForTimeout(300);
+    await expect(page.locator('.cm-tooltip-autocomplete li', { hasText: '/tasknote' })).toHaveCount(0);
+    await page.keyboard.type('\n- [ ] See https://example.com/task');
+    await page.waitForTimeout(300);
+    await expect(page.locator('.cm-tooltip-autocomplete li', { hasText: '/tasknote' })).toHaveCount(0);
   });
 
   test('the action is not offered on a task that is already a note', async ({ page }) => {

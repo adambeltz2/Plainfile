@@ -269,7 +269,7 @@ export function html(): string {
       block('taskfile', 'A task as its own file (in a tasks/ folder)', EX.taskfile) +
       '<p>Dates are read in several styles, and written the first way:</p>' +
       block('dates', 'Due dates', EX.dates) +
-      "<p><b>A task line can become a note of its own.</b> Right-click a checkbox line in the editor (Shift+right-click keeps the browser menu), use the button in the task pane, or type <i>make this task</i> in Go to…. The line is replaced by a link to the new task note, and ticking either one ticks both, whichever was changed last, even when the tick is made in another program and tendfile then checks for changes. A <code>status:doing</code> on the line becomes the note's status. Tasks lists it once.</p>" +
+      "<p><b>A task line can become a note of its own.</b> Right-click a checkbox line in the editor (Shift+right-click keeps the browser menu), type <code>/tasknote</code> at the end of the line (works on a phone), use the button in the task pane, or type <i>make this task</i> in Go to…. The line is replaced by a link to the new task note, and ticking either one ticks both, whichever was changed last, even when the tick is made in another program and tendfile then checks for changes. A <code>status:doing</code> on the line becomes the note's status. Tasks lists it once.</p>" +
       block('tasklink', 'A task line made its own note', EX.tasklink),
   );
 
