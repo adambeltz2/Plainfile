@@ -146,7 +146,8 @@ export async function click(target: HTMLElement): Promise<boolean> {
   const m = state.modal;
   if (!m) return false;
   if (target.matches('[data-backdrop]')) {
-    closeModal();
+    // A click beside the New menu closes it. A form with things typed in it is only closed by Close, Cancel or Esc, so a stray click loses nothing.
+    if (m.step === 'menu') closeModal();
     return true;
   }
   if (target.closest('[data-quick-note]')) {
