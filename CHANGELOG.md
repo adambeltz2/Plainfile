@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.40.0] - 2026-12-01
+
+### Removed
+- **Download as Word (.docx)** on a note's ⋯ menu and in Go to…, with the Word file writer. Copy as formatted text (pictures included) pastes into Word, Docs and email, and Print or save as PDF stays.
+
 ## [2.39.0] - 2026-12-01
 
 ### Removed

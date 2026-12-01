@@ -1,7 +1,7 @@
 import { frontmatterText } from '../src/frontmatter';
 import { duplicateNote } from '../src/move';
 import * as explore from './explore';
-import { copyFormatted, downloadDocx, printDocument } from './export';
+import { copyFormatted, printDocument } from './export';
 import { MOD } from './keys';
 import * as move from './move';
 import { applyProperty, copyFilePath, flush, notes, openNote, click as notesClick } from './notes';
@@ -17,7 +17,6 @@ import { esc } from './util';
  */
 export type NoteAction =
   | 'copyrich'
-  | 'docx'
   | 'image'
   | 'print'
   | 'open'
@@ -88,7 +87,6 @@ export function itemsFor(path: string, inNote: boolean, line?: number): (Item | 
     { action: 'setbase', label: 'Folder location…' },
     '-',
     { action: 'copyrich', label: 'Copy as formatted text' },
-    { action: 'docx', label: 'Download as Word (.docx)' },
     { action: 'print', label: 'Print or save as PDF' },
     '-',
   );
@@ -157,7 +155,7 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
     else if (state.log && 'message' in state.log) setNoteStatus(state.log.message);
     return render();
   }
-  const noOpen = new Set<NoteAction>(['copylink', 'copypath', 'setbase', 'open', 'copyrich', 'docx', 'print']);
+  const noOpen = new Set<NoteAction>(['copylink', 'copypath', 'setbase', 'open', 'copyrich', 'print']);
   if (!noOpen.has(action) && notes.path !== path) await openNote(path);
   switch (action) {
     case 'open':
@@ -189,7 +187,6 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
       applyProperty('pinned', isPinned(path) ? null : 'true');
       return render();
     case 'copyrich':
-    case 'docx':
     case 'print': {
       const note = state.index?.notes.get(path);
       if (!note) return;
@@ -197,8 +194,7 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
       const selection = open ? (notes.handle?.getSelection() ?? '') : '';
       const md = selection.trim() ? selection : open ? (notes.handle?.getText() ?? '') : ((await state.storage?.read(path)) ?? '');
       const title = note.title;
-      notes.status =
-        action === 'copyrich' ? await copyFormatted(md, path) : action === 'docx' ? await downloadDocx(md, title, path) : await printDocument(md, title, path);
+      notes.status = action === 'copyrich' ? await copyFormatted(md, path) : await printDocument(md, title, path);
       return render();
     }
     case 'copypath':

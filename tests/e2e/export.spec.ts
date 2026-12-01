@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { noteMenu, nav, openVault } from './helpers';
 
@@ -68,27 +67,12 @@ test.describe('export', () => {
     expect(part.html).not.toContain('Kickoff call');
   });
 
-  test('Download as Word makes a real .docx with the note in it', async ({ page }) => {
-    await openKickoff(page);
-    const [download] = await Promise.all([page.waitForEvent('download'), noteMenu(page, /^Download as Word/)]);
-    expect(download.suggestedFilename()).toBe('Kickoff.docx');
-    const path = await download.path();
-    const bytes = readFileSync(path!);
-    expect(bytes.subarray(0, 2).toString('latin1')).toBe('PK');
-    const text = bytes.toString('latin1');
-    expect(text).toContain('word/document.xml');
-    expect(text).toContain('Kickoff call');
-    expect(text).toContain('Send logos');
-    expect(text).not.toContain('title: Kickoff');
-  });
-
-  test('the note menu keeps Copy as formatted text, Word and Print, and has no markdown, web page or keep-tags items', async ({ page }) => {
+  test('the note menu has Copy as formatted text and Print, and no Word, markdown, web page or keep-tags items', async ({ page }) => {
     await openKickoff(page);
     await page.getByRole('button', { name: 'More actions' }).click();
     const menu = page.locator('.ctx');
-    for (const n of ['Copy as formatted text', /^Download as Word/, 'Print or save as PDF'])
-      await expect(menu.getByRole('menuitem', { name: n })).toBeVisible();
-    for (const n of [/^Download as markdown/, /^Download as a web page/, /^Copies are clean/, /^Copies keep tags/])
+    for (const n of ['Copy as formatted text', 'Print or save as PDF']) await expect(menu.getByRole('menuitem', { name: n })).toBeVisible();
+    for (const n of [/^Download as Word/, /^Download as markdown/, /^Download as a web page/, /^Copies are clean/, /^Copies keep tags/])
       await expect(menu.getByRole('menuitem', { name: n })).toHaveCount(0);
   });
 
@@ -119,26 +103,4 @@ test.describe('export', () => {
     await noteMenu(page, /^Print or save as PDF/);
     await expect(page.locator('#note-status')).toContainText('print view');
   });
-});
-
-test('a note with a pasted screenshot downloads as Word with the picture inside', async ({ page }) => {
-  await page.goto('/');
-  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-  await openVault(page, { 'Shots.md': '# Shots\n\nBelow is the picture.\n' });
-  await nav(page, 'Notes').click();
-  await page.locator('.note-item', { hasText: /^Shots$/ }).click();
-  await page.locator('.cm-content').click();
-  await page.keyboard.press('Control+End');
-  await page.evaluate(async (b64) => {
-    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const dt = new DataTransfer();
-    dt.items.add(new File([bytes], 'image.png', { type: 'image/png' }));
-    document.querySelector('.cm-content')!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-  }, PNG);
-  await expect(page.locator('.cm-img-el')).toBeVisible();
-  const [download] = await Promise.all([page.waitForEvent('download'), noteMenu(page, /^Download as Word/)]);
-  const text = readFileSync((await download.path())!).toString('latin1');
-  expect(text).toContain('word/media/image1.png');
-  expect(text).toContain('<w:drawing>');
-  expect(text).toContain('Below is the picture.');
 });
