@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.41.5] - 2026-12-01
+
+### Fixed
+- **The release job could not tag older versions** (GitHub answered 403 when asked to tag the commit that shipped 2.33.0). It now tries that commit first and, if it is refused, tags the current commit with the same notes, so every version after 2.32.0 gets its release.
+
 ## [2.41.4] - 2026-12-01
 
 ### Fixed
