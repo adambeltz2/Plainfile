@@ -2,7 +2,7 @@ import type { HubTask } from './hub';
 import type { InsightReport } from './insight';
 
 /** The columns of a task export, in order. */
-export const TASK_COLUMNS = ['title', 'status', 'due', 'created', 'project', 'people', 'tags', 'phase', 'file', 'line'] as const;
+export const TASK_COLUMNS = ['title', 'status', 'due', 'created', 'project', 'people', 'tags', 'file', 'line'] as const;
 
 function row(t: HubTask): Record<(typeof TASK_COLUMNS)[number], string | number> {
   return {
@@ -13,7 +13,6 @@ function row(t: HubTask): Record<(typeof TASK_COLUMNS)[number], string | number>
     project: (t.projects ?? []).join('; '),
     people: t.people.join('; '),
     tags: t.tags.join('; '),
-    phase: t.phase ?? '',
     file: t.item.path,
     line: t.item.line,
   };

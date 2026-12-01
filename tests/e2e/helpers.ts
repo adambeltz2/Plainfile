@@ -163,7 +163,7 @@ export async function openHubTools(page: Page): Promise<void> {
   if (!narrow && !(await page.locator('.fpane').count())) await page.locator('.hub-filterbtn').click();
 }
 
-/** Open a filter section (People, Tags, Priority, Phase, Status) in the filters panel. */
+/** Open a filter section (People, Tags, Priority, Status) in the filters panel. */
 export async function openFilterSection(page: Page, name: string): Promise<void> {
   await openHubTools(page);
   const d = page.locator('.fsec', { has: page.locator('summary', { hasText: new RegExp(`^${name}$`, 'i') }) });

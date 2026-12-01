@@ -35,7 +35,7 @@ describe('field normalisation', () => {
 });
 
 describe('hubTasks', () => {
-  it("collects the project's tasks from its folder and from notes naming it, with phases from headings or frontmatter", async () => {
+  it("collects the project's tasks from its folder and from notes naming it, ", async () => {
     const tasks = await hubTasks(await setup(), 'projects/site/index.md');
     const t = (title: string) => tasks.find((x) => x.item.title === title)!;
     expect(tasks.map((x) => x.item.title).sort()).toEqual([
@@ -48,13 +48,12 @@ describe('hubTasks', () => {
       'Waiting for legal',
       'Write copy',
     ]);
-    expect(t('Pick a host')).toMatchObject({ phase: 'Phase 1', status: 'todo', people: ['sam'], due: '2026-11-20' });
-    expect(t('Write copy')).toMatchObject({ phase: 'Phase 2', tags: ['launch'] });
+    expect(t('Pick a host')).toMatchObject({ status: 'todo', people: ['sam'], due: '2026-11-20' });
+    expect(t('Write copy')).toMatchObject({ tags: ['launch'] });
     expect(t('Waiting for legal').status).toBe('waiting');
-    expect(t('Loose task').phase).toBeUndefined(); // under a generic "Tasks" heading
-    expect(t('Logo')).toMatchObject({ phase: 'Phase 1', status: 'doing', people: ['dana'] });
+    expect(t('Logo')).toMatchObject({ status: 'doing', people: ['dana'] });
     expect(t('Old one').status).toBe('done'); // "Done" is read as done
-    expect(t('Send notes').phase).toBeUndefined();
+    expect(t('Logo')).not.toHaveProperty('phase'); // headings are not read as phases any more
   });
 
   it('filters by person, tag, status, date and text, and hides done by default', async () => {
@@ -72,27 +71,23 @@ describe('hubTasks', () => {
     expect(f({ due: 'today' })).toEqual([]); // nothing in this project is due on the day itself
     expect(f({ due: 'later' })).toEqual(['Logo', 'Send notes', 'Write copy']); // anything after today
     expect(f({ due: 'none' })).toEqual(['Loose task', 'Waiting for legal']);
-    expect(f({ phases: ['Phase 2'] })).toEqual(['Waiting for legal', 'Write copy']);
     expect(f({ text: 'LOGO' })).toEqual(['Logo']);
     expect(f({ text: 'sam' })).toEqual(['Pick a host']);
   });
 
-  it('groups by due, status, person, phase and note, with counts', async () => {
+  it('groups by due, status, person and note, with counts', async () => {
     const all = await hubTasks(await setup(), 'projects/site/index.md');
     const g = (by: Parameters<typeof groupTasks>[1]) => groupTasks(all, by, TODAY).map((x) => `${x.title}:${x.items.length}`);
     expect(g('due')).toEqual(['Overdue:1', 'This week:2', 'Later:1', 'No date:2', 'Done:2']);
     expect(g('status')).toEqual(['To do:4', 'Doing:1', 'Waiting:1', 'Done:2']);
     expect(g('person')).toEqual(['@dana:3', '@pat:1', '@sam:1', 'Unassigned:3']);
-    expect(g('phase')).toEqual(['Phase 1:3', 'Phase 2:2', 'No phase:3']);
     expect(groupTasks(all, 'due', TODAY).find((x) => x.key === 'overdue')?.late).toBe(true);
-    expect(groupTasks(all, 'phase', TODAY)[0]).toMatchObject({ total: 3, done: 1 });
   });
 
-  it('summarises progress, phases, who has what and what is next', async () => {
+  it('summarises progress, who has what and what is next', async () => {
     const all = await hubTasks(await setup(), 'projects/site/index.md');
     const s = summarize(all, TODAY, Date.now());
     expect(s).toMatchObject({ total: 8, done: 2, open: 6, overdue: 1 });
-    expect(s.phases.map((p) => `${p.name} ${p.done}/${p.total}`)).toEqual(['Phase 1 1/3', 'Phase 2 0/2', 'No phase 1/3']);
     expect(s.people[0]).toEqual({ name: '', open: 2 });
     expect(s.next.map((t) => t.item.title)).toEqual(['Pick a host', 'Write copy', 'Logo']);
     expect(s.weekly).toHaveLength(6);
@@ -103,7 +98,7 @@ describe('hubTasks', () => {
     const all = hubTasks(index, 'p/index.md');
     expect(all).toEqual([]);
     expect(groupTasks(all, 'due', TODAY)).toEqual([]);
-    expect(summarize(all, TODAY, Date.now())).toMatchObject({ total: 0, open: 0, phases: [] });
+    expect(summarize(all, TODAY, Date.now())).toMatchObject({ total: 0, open: 0 });
   });
 });
 
@@ -127,7 +122,7 @@ describe('tidying frontmatter', () => {
         .sort();
     expect(by('a')).toEqual(['status-value+fix']);
     expect(by('b')).toEqual(['unknown-status+fix']);
-    expect(by('c')).toEqual(['alias-key+fix', 'alias-key+fix', 'alias-key+fix']);
+    expect(by('c')).toEqual(['alias-key+fix', 'alias-key+fix']); // deadline and owner; milestone is no longer read as a phase
     expect(by('d')).toEqual(['missing-status+fix']);
     expect(by('e')).toEqual(['project-name', 'unreadable-due']);
   });
@@ -142,10 +137,9 @@ describe('tidying frontmatter', () => {
     for (const i of issues.filter((x) => x.fix && x.path.endsWith('/c.md'))) await applyFieldFix(store, index, i);
     const c = await store.read('projects/site/tasks/c.md');
     expect(c).toContain('due: 2026-11-23');
-    expect(c).toContain('phase: Beta');
+    expect(c).toContain('milestone: Beta'); // left exactly as written
     expect(c).toContain('people: Dana');
     expect(c).not.toContain('deadline');
-    expect(c).not.toContain('milestone');
     expect(c).not.toContain('owner');
     expect(applyFix('---\ntitle: X\n---\nB', { key: 'status', value: 'todo', before: '', after: '' })).toBe('---\ntitle: X\nstatus: todo\n---\nB');
   });

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.37.0] - 2026-12-01
+
+### Removed
+- **The Timeline view and Phases.** A project has List, Board, Notes and Activity. Tasks are no longer grouped or filtered by phase, the status column no longer lists phases, and a heading above a task or a `phase:` key is no longer read as one. The `phase` column is gone from the CSV and JSON task export, and Vault health no longer offers to rename `milestone`, `section` or `stage` to `phase`. Your notes are untouched: the headings and keys are still there.
+
 ## [2.36.0] - 2026-12-01
 
 ### Removed

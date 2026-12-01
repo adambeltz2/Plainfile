@@ -367,7 +367,7 @@ test.describe('project hub', () => {
     return dir;
   }
 
-  test('groups hundreds of tasks, shows 25 at a time, and groups by person, phase and status', async ({ page }) => {
+  test('groups hundreds of tasks, shows 25 at a time, and groups by person and status', async ({ page }) => {
     await openBig(page);
     await expect(page.getByRole('tab', { name: /^Tasks 61/ })).toBeVisible();
     await expect(page.locator('.hub-group .grp.late')).toContainText('Overdue');
@@ -380,9 +380,7 @@ test.describe('project hub', () => {
     await expect(page.locator('.hub-group .grp', { hasText: '@dana' })).toBeVisible();
     await expect(page.locator('.hub-group .grp', { hasText: '@sam' })).toBeVisible();
     await openViewMenu(page);
-    await page.locator('#hub-group').selectOption('phase');
-    await expect(page.locator('.hub-group .grp', { hasText: 'Phase 1' })).toBeVisible();
-    await expect(page.locator('.hub-group .grp', { hasText: 'No phase' })).toHaveCount(0);
+    await expect(page.locator('#hub-group option[value="phase"]')).toHaveCount(0); // phases are not a way to group any more
     await openViewMenu(page);
     await page.locator('#hub-group').selectOption('status');
     await expect(page.locator('.hub-group .grp', { hasText: 'Doing' })).toBeVisible();
@@ -420,17 +418,13 @@ test.describe('project hub', () => {
     await expect(page.locator('.hub-content')).toContainText('Inline in phase one');
   });
 
-  test('the status column shows progress, phases, who has what and what is next, and a phase click filters', async ({ page }) => {
+  test('the status column shows progress, who has what and what is next, and no phases', async ({ page }) => {
     await openBig(page);
     const s = page.locator('.hub-status');
     await expect(s).toContainText('0 of 61 done');
-    await expect(s).toContainText('Phase 1');
-    await expect(s).toContainText('Phase 2');
+    await expect(s).not.toContainText('Phases');
     await expect(s).toContainText('@dana');
     await expect(s.locator('.hub-next li')).toHaveCount(3);
-    await s.locator('.hub-phase', { hasText: 'Phase 2' }).click();
-    await expect(page.locator('.hub-active')).toContainText('Phase 2');
-    await expect(page.locator('.hub-content')).not.toContainText('Inline in phase one');
   });
 
   test('the project rail switches projects, and the Board moves a task note between statuses on disk', async ({ page }) => {
@@ -467,13 +461,10 @@ test.describe('project hub', () => {
     await expect(page.locator('.hub-col[data-col="doing"] .hub-card', { hasText: 'status:' })).toHaveCount(0);
   });
 
-  test('the timeline lays tasks out by week and phase', async ({ page }) => {
+  test('the project has List, Board, Notes and Activity, and no Timeline', async ({ page }) => {
     await openBig(page);
-    await page.getByRole('tab', { name: 'Timeline' }).click();
-    await expect(page.locator('.hub-tl .h', { hasText: 'Overdue' })).toBeVisible();
-    await expect(page.locator('.hub-tl .rowh', { hasText: 'Phase 1' })).toBeVisible();
-    await expect(page.locator('.hub-tl .cell.late .tlitem', { hasText: 'Inline in phase one' })).toBeVisible();
-    await expect(page.locator('.hub-tl .h', { hasText: 'No date' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Board' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveCount(0);
   });
 
   test('fits a phone: no sideways scroll, and the filters are a flyout that holds the projects', async ({ page }) => {
@@ -662,7 +653,7 @@ test('Export CSV and JSON on the Tasks tab download what the filters show', asyn
   const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
   expect(csv.suggestedFilename()).toMatch(/^tasks-all-\d{4}-\d{2}-\d{2}\.csv$/);
   const text = (await readStream(csv)).replace(/^﻿/, '');
-  expect(text.split('\r\n')[0]).toBe('title,status,due,created,project,people,tags,phase,file,line');
+  expect(text.split('\r\n')[0]).toBe('title,status,due,created,project,people,tags,file,line');
   expect(text).toContain('First job');
   expect(text).toContain('Second job');
   await page.locator('#hub-q').fill('First');
