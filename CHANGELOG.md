@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.36.0] - 2026-12-01
+
+### Removed
+- **The draw.io Edit diagram helper.** A `.drawio.svg` or `.drawio.png` is now a picture like any other image: it still shows in the note and moves with it, and dropping an SVG saves it with its own name, but there is no Edit diagram button and the picture is no longer redrawn when you come back to the window.
+
 ## [2.35.0] - 2026-12-01
 
 ### Removed
