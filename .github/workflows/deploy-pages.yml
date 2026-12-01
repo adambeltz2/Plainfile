@@ -111,7 +111,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   release:
-    # Tags and publishes a GitHub release the first time a version reaches main, with its notes from CHANGELOG.md.
+    # Tags and publishes a GitHub release for each version that reaches main, with its notes from CHANGELOG.md.
     needs: deploy
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -120,6 +120,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole history, to find the commit that shipped each version
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -130,14 +132,21 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Publish the release if this version has none
+      - name: Publish a release for every version newer than the latest one
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION=$(node -p "require('./package.json').version")
-          if gh release view "v$VERSION" >/dev/null 2>&1; then
-            echo "v$VERSION already has a release"
-          else
-            npx tsx scripts/release-notes.ts > release-notes.md
-            gh release create "v$VERSION" --title "v$VERSION" --notes-file release-notes.md --target "$GITHUB_SHA"
-          fi
+          # Oldest first, so the newest ends up as the latest release. Each is tagged on the commit that shipped it
+          # (the pull request title ends in the version), or on this commit when there is none.
+          LATEST=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // "v0.0.0"' | sed 's/^v//')
+          for V in $(npx tsx scripts/release-notes.ts --after "$LATEST"); do
+            if gh release view "v$V" >/dev/null 2>&1; then
+              echo "v$V already has a release"
+              continue
+            fi
+            SHA=$(git log "$GITHUB_SHA" --format=%H --fixed-strings --grep="($V)" -1)
+            [ -z "$SHA" ] && SHA="$GITHUB_SHA"
+            npx tsx scripts/release-notes.ts "$V" > release-notes.md
+            gh release create "v$V" --title "v$V" --notes-file release-notes.md --target "$SHA"
+            echo "Published v$V at $SHA"
+          done

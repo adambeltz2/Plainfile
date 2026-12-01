@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.41.4] - 2026-12-01
+
+### Fixed
+- **The version number was stuck at 2.32.0.** Every release since 2.33.0 shipped its changes but not its version bump in `package.json`, so the footer said v2.32.0 and GitHub published no releases after it. The version now matches this change log (2.41.4), and a test fails the build if `package.json` and the newest change log entry ever disagree again.
+- **GitHub releases are published for every version newer than the latest release**, oldest first and each on the commit that shipped it, so 2.33.0 to 2.41.4 appear after this merge. (They used to be made only for the version in `package.json`.)
+
 ## [2.41.3] - 2026-12-01
 
 ### Changed

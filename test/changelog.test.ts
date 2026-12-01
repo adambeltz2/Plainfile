@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { changelogByVersion } from '../src/changelog';
+import { changelogByVersion, changelogVersions, isNewerVersion } from '../src/changelog';
 
 describe('changelogByVersion', () => {
   it('lists versions without dates and drops the introduction', () => {
@@ -29,5 +29,26 @@ describe('changelogSection', () => {
   it('exists for the version being shipped, with dates kept', () => {
     const v = JSON.parse(readFileSync('package.json', 'utf8')).version as string;
     expect(changelogSection(readFileSync('CHANGELOG.md', 'utf8'), v).length).toBeGreaterThan(10);
+  });
+});
+
+describe('versions', () => {
+  it('package.json says the version of the newest change log entry, so a release is never labelled with an old number', () => {
+    const md = readFileSync('CHANGELOG.md', 'utf8');
+    const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+    expect(changelogVersions(md)[0]).toBe(pkg.version);
+  });
+
+  it('lists the versions in the file newest first, and compares them as numbers', () => {
+    const md = '# C\n\n## [2.10.0] - 2026-01-02\n\n## [2.9.1]\n\n## [2.9.0] - x\n';
+    expect(changelogVersions(md)).toEqual(['2.10.0', '2.9.1', '2.9.0']);
+    expect(isNewerVersion('2.10.0', '2.9.1')).toBe(true);
+    expect(isNewerVersion('2.9.0', '2.9.0')).toBe(false);
+    expect(isNewerVersion('2.9.1', '2.10.0')).toBe(false);
+  });
+
+  it('every change log entry is in order, newest first, with no version repeated', () => {
+    const v = changelogVersions(readFileSync('CHANGELOG.md', 'utf8'));
+    for (let i = 1; i < v.length; i++) expect(isNewerVersion(v[i - 1] as string, v[i] as string), `${v[i - 1]} before ${v[i]}`).toBe(true);
   });
 });
