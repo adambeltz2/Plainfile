@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.42.1] - 2026-12-01
+
+### Fixed
+- **Numbered lists renumber when you nest them.** Press Tab on `2.` and it becomes `1.` under the item above (or carries on from the items already at that depth), and the items after it close the gap. Shift+Tab takes an item back out as the next number of the level it returns to. Only the digits change, and only in the list you are editing.
+
 ## [2.42.0] - 2026-12-01
 
 ### Added
