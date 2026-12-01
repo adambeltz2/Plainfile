@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.42.2] - 2026-12-01
+
+### Fixed
+- **A stray click no longer closes a form.** Clicking beside the New meeting, New task or other New forms used to close them and lose what you had typed. They now close only with Close, Cancel or Esc. The New menu itself, which has nothing typed in it, still closes when you click beside it.
+
 ## [2.42.1] - 2026-12-01
 
 ### Fixed
