@@ -579,6 +579,8 @@ export function refreshSide(): void {
   if (el) el.innerHTML = sideHtml();
   const stats = document.getElementById('note-stats');
   if (stats) stats.textContent = statsText();
+  const nav = document.getElementById('meeting-nav'); // Previous and Next follow a changed previous: line
+  if (nav && notes.path) nav.innerHTML = meetingButtons(notes.path);
 }
 
 /** On a meeting note: the meeting before and after it, and the step that makes the next one. */
@@ -607,7 +609,7 @@ export function html(): string {
     const n = idx.notes.get(notes.path);
     main =
       `<div class="ed-head"><div style="min-width:0"><input id="note-title" class="title title-input" type="text" value="${esc(n?.title ?? notes.path)}" aria-label="Note title (click to change)" title="Click to change the title" spellcheck="false" autocomplete="off"><div class="pathrow"><div class="mono muted small path">${esc(notes.path)}</div><button class="plain-btn small" data-act="copy-path" title="Copy where this file is, to paste somewhere else">Copy path</button></div><div id="note-stats" class="muted small">${statsText()}</div></div>` +
-      `<div class="ed-actions">${n && isMeetingNote(n) ? meetingButtons(n.path) : ''}${n && noteKind(n) === 'journal' ? '<button class="btn hide-in-focus" data-nav="calendar" title="Back to the calendar">‹ Calendar</button>' : ''}<button class="btn only-narrow hide-in-focus" data-act="note-close">All notes</button>` +
+      `<div class="ed-actions">${n && isMeetingNote(n) ? `<span id="meeting-nav" style="display:contents">${meetingButtons(n.path)}</span>` : ''}${n && noteKind(n) === 'journal' ? '<button class="btn hide-in-focus" data-nav="calendar" title="Back to the calendar">‹ Calendar</button>' : ''}<button class="btn only-narrow hide-in-focus" data-act="note-close">All notes</button>` +
       `<button class="btn" id="note-undo" data-act="note-undo" disabled>Undo</button><button class="btn" id="note-redo" data-act="note-redo" disabled>Redo</button>` +
       `<button class="btn only-wide" data-act="pane-list" aria-pressed="${notes.focus ? notes.peek === 'list' : notes.panes.list}" title="Show or hide the list of notes">Notes list</button><button class="btn only-wide" data-act="pane-details" aria-pressed="${notes.focus ? notes.peek === 'details' : notes.panes.details}" title="Show or hide properties, links and history">Details</button>` +
       `<button class="btn" data-act="focus-toggle" aria-pressed="${notes.focus}">${notes.focus ? 'Exit focus' : 'Focus'}</button>` +
@@ -742,6 +744,16 @@ export function change(e: Event): boolean {
   }
   if (t.id === 'prop-status') {
     applyProperty('status', t.value);
+    return true;
+  }
+  if (t.id === 'prop-series') {
+    const v = t.value.trim();
+    applyProperty('series', v ? (/^[\w][^:#]*$/.test(v) ? v : JSON.stringify(v)) : null);
+    return true;
+  }
+  if (t.id === 'prop-previous') {
+    const idx = state.index;
+    applyProperty('previous', t.value && idx && notes.path ? JSON.stringify(`[[${bestLinkTarget(idx, notes.path, t.value)}]]`) : null);
     return true;
   }
   if (t.id === 'prop-priority') {

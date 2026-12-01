@@ -30,6 +30,7 @@ test.describe('cheat sheet', () => {
     await expect(sec).toContainText('One note per meeting');
     await expect(sec).toContainText('Next meeting…');
     await expect(sec).toContainText('The Topics screen');
+    await expect(sec).toContainText('Connecting meetings you already have');
     await expect(page.locator('#ex-meeting')).toContainText('previous: "[[2026-11-30 Leadership meeting]]"');
     await expect(page.locator('#ex-topic')).toContainText('type: topic');
     await expect(page.locator('#ex-tasklink')).toContainText('- [ ] [[Draft the JD]]');
