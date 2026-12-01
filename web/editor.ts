@@ -4,6 +4,7 @@ import { parseDueWord } from '../src/quickline';
 import { acceptCompletion, autocompletion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete';
 import { markdown } from '@codemirror/lang-markdown';
 import { Compartment, EditorSelection, EditorState, Facet, Transaction, type Range } from '@codemirror/state';
+import { renumberList } from '../src/listnumber';
 import { openTablePicker } from './table-picker';
 import { tableOptions, tableView } from './table-widget';
 import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, tooltips, type DecorationSet, type ViewUpdate } from '@codemirror/view';
@@ -638,6 +639,21 @@ function onListLine(view: EditorView): boolean {
   return /^\s*(?:[-*+]|\d+[.)])\s/.test(line);
 }
 
+/** Nest or un-nest the list item under the cursor, then put the numbers of its numbered list back in order. */
+function nest(view: EditorView, change: (v: EditorView) => boolean): boolean {
+  if (!change(view)) return false;
+  const doc = view.state.doc;
+  const lines = doc.toString().split(view.state.lineBreak);
+  const at = doc.lineAt(view.state.selection.main.head).number - 1;
+  const edits = renumberList(lines, at);
+  if (edits.length)
+    view.dispatch({
+      changes: edits.map((e) => ({ from: doc.line(e.line + 1).from + e.from, to: doc.line(e.line + 1).from + e.to, insert: e.text })),
+      userEvent: 'input',
+    });
+  return true;
+}
+
 export function createEditor(o: {
   openLink?: (link: LinkAt) => void;
   text: string;
@@ -661,9 +677,9 @@ export function createEditor(o: {
       history(),
       keymap.of([
         // Tab finishes the highlighted suggestion. With no list open it is left alone, so Tab still moves focus on.
-        { key: 'Tab', run: (view) => acceptCompletion(view) || (onListLine(view) && indentMore(view)) },
+        { key: 'Tab', run: (view) => acceptCompletion(view) || (onListLine(view) && nest(view, indentMore)) },
         // On a list or task line, Shift+Tab takes an item back out a level. Elsewhere it moves focus on, as usual.
-        { key: 'Shift-Tab', run: (view) => onListLine(view) && indentLess(view) },
+        { key: 'Shift-Tab', run: (view) => onListLine(view) && nest(view, indentLess) },
         { key: 'Mod-b', run: (view) => toggleMark(view, '**') },
         { key: 'Mod-i', run: (view) => toggleMark(view, '*') },
         {

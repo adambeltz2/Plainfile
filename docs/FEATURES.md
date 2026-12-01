@@ -18,7 +18,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
 - **Subtask progress:** a task with nested checkboxes shows "1 of 3" wherever tasks are listed.
 - **If something breaks:** an error bar offers Copy details for a bug report, and Reload. Nothing is sent or collected.
 - **Install:** an Install button in the footer, where the browser offers it, makes tendfile an app with its own window and offline copy, with New task, Today and Search shortcuts on its icon.
-- **Editor keys:** Tab and Shift+Tab nest list items; paste a web address over selected text to make a link.
+- **Editor keys:** Tab and Shift+Tab nest list items, and a numbered list renumbers as you nest (an indented item starts at 1, a taken-out item takes the next number of its level, and the items after it close the gap); paste a web address over selected text to make a link.
 - **Inbox:** a tab (with a count) for what you captured and have not decided about: quick notes in `inbox/` and task notes with no project, date or tags. Each card offers **File** (a project and tags), **Do it** (a due date: Today, Tomorrow, Next week or a date, for tasks), **Not now** (Tomorrow or Next week: writes `start:` and the item comes back that day), **Keep as a note** (moves it to `notes/`, fixing links) and **Discard** (to the trash, with Undo). Every choice is the same guarded edit used elsewhere and shows the exact lines changed. The one-line capture box is on the page too, and Home's Inbox card opens it.
 - **Home and the weekly review:** a landing screen (capture, today, what needs filing, what
   you are waiting on, the week ahead, project progress) and a four-step review that files, reschedules and plans
