@@ -11,6 +11,7 @@ import * as newmenu from './newmenu';
 import * as menu from './menu';
 import * as move from './move';
 import * as notes from './notes';
+import * as notesClick from './notes-click';
 import * as palette from './palette';
 import * as projectScreen from './project';
 import { installDiagnostics } from './diagnostics';
@@ -604,7 +605,7 @@ app.addEventListener('click', (e) => {
         await rename.click(target);
         break;
       case 'notes':
-        await notes.click(target);
+        await notesClick.click(target);
         break;
       case 'search':
         await search.click(target);

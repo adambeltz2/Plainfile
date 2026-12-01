@@ -1,50 +1,34 @@
 import { noteKind } from '../src/note-kind';
 import { newNoteForLink, type LinkAt } from '../src/linknote';
-import { listTrash, purgeTrashItem } from '../src/delete';
 import { lineDiff } from '../src/diff';
-import { readVersion, shouldSnapshot, snapshot } from '../src/history';
+import { shouldSnapshot, snapshot } from '../src/history';
 import { bestLinkTarget } from '../src/fixes';
-import {
-  addFrontmatterListItem,
-  frontmatterText,
-  addDefaultFrontmatter,
-  removeFrontmatterListItem,
-  setFrontmatterField,
-  setProjects,
-  titleFrontmatter,
-} from '../src/frontmatter';
-import { listOf } from '../src/fields';
+import { addFrontmatterListItem, setFrontmatterField, setProjects, titleFrontmatter } from '../src/frontmatter';
 import { kindIcon } from './kind-icon';
 import { pinnedNotes as pinned } from '../src/pins';
 import { dropboxPath, fullPath } from '../src/filepath';
-import { fmtDate, localDateOf } from '../src/dates';
+import { localDateOf } from '../src/dates';
 import { saveImage, mimeFor } from '../src/attachments';
 import { dirname, joinPath } from '../src/index';
 import { parseNote, type Note } from '../src/parse';
-import { isProjectNote, listProjects, noteProjects, projectContents } from '../src/projects';
+import { listProjects, noteProjects } from '../src/projects';
 import { findProject } from '../src/quickline';
-import { addDays } from '../src/query';
-import { normalizePriority } from '../src/priority';
-import { outline } from '../src/outline';
 import { linkTargets, suggestionsFor, type LinkTarget } from '../src/vocabulary';
 import { ConflictError } from '../src/storage';
 import { nameForTitle } from '../src/rename';
-import { groupNotes, NOTE_SORTS, type NoteSort } from '../src/notelist';
+import { groupNotes, NOTE_SORTS } from '../src/notelist';
 import { readingStats } from '../src/render';
 import { MOD } from './keys';
-import { isMeetingNote, meetingChain, meetingTopics } from '../src/meetings';
+import { isMeetingNote, meetingChain } from '../src/meetings';
 import { errorMessage, logSync, onVaultChange, projectRef, render, state, syncLinks, today } from './store';
 import { esc } from './util';
 
 import { notes, setStatus, type At } from './notes-state';
 import { deleteConfirmHtml, doDelete as deleteOpenNote, refreshTrash, restoreFromTrash as restoreTrashed, trashHtml } from './notes-trash';
-import { historyHtml, loadVersions, restoreVersion as restoreVersionText, updateHistoryButtons } from './notes-history';
+import { paneHide, sideHtml } from './notes-side';
+import { loadVersions, restoreVersion as restoreVersionText, updateHistoryButtons } from './notes-history';
 
 export { notes, refreshTrash, updateHistoryButtons };
-
-const STATUSES = ['todo', 'doing', 'waiting', 'done'];
-/** The priorities offered in Properties. Any A to Z already in a note is kept and shown as well. */
-const PRIORITIES = ['A', 'B', 'C'];
 
 onVaultChange(() => {
   window.clearTimeout(notes.timer);
@@ -68,7 +52,7 @@ export function isDirty(): boolean {
   return !!notes.handle && notes.handle.getText() !== notes.saved;
 }
 
-async function save(): Promise<void> {
+export async function save(): Promise<void> {
   const h = notes.handle;
   const { storage, index } = state;
   const path = notes.path;
@@ -221,7 +205,7 @@ async function openLink(link: LinkAt): Promise<void> {
   refreshBanner();
 }
 
-async function createLinked(): Promise<void> {
+export async function createLinked(): Promise<void> {
   const m = notes.missingLink;
   const { index, storage } = state;
   if (!m || !index || !storage) return;
@@ -236,7 +220,7 @@ async function createLinked(): Promise<void> {
   }
 }
 
-const baseKey = (): string => `plainfile.base:${state.name}`;
+export const baseKey = (): string => `plainfile.base:${state.name}`;
 function savedBase(): string {
   try {
     return localStorage.getItem(baseKey()) ?? '';
@@ -245,7 +229,7 @@ function savedBase(): string {
   }
 }
 
-async function copyText(text: string, what: string): Promise<void> {
+export async function copyText(text: string, what: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
     notes.status = `Copied ${what}`;
@@ -476,7 +460,7 @@ function homeHtml(): string {
   return `${h}</div></div>`;
 }
 
-function listHtml(): string {
+export function listHtml(): string {
   const idx = state.index;
   if (!idx) return '';
   const q = notes.filter.trim().toLowerCase();
@@ -570,7 +554,7 @@ function keptNames(): Set<string> {
     return new Set();
   }
 }
-function keepName(path: string): void {
+export function keepName(path: string): void {
   try {
     localStorage.setItem(keepKey(), JSON.stringify([...keptNames().add(path)]));
   } catch {
@@ -578,193 +562,15 @@ function keepName(path: string): void {
   }
 }
 
-function refreshBanner(): void {
+export function refreshBanner(): void {
   const el = document.getElementById('note-banner');
   if (el) el.innerHTML = bannerHtml();
-}
-
-function diffHtml(): string {
-  const d = notes.diff;
-  if (!d || !notes.path) return '';
-  const show = 6;
-  let h = `<div class="diff"><div class="cap">What changed on disk</div><div class="muted">${esc(notes.path)} · line ${d.start}</div>`;
-  for (const l of d.removed.slice(0, show)) h += `<div class="del"><span class="sg">−</span><span>${esc(l) || ' '}</span></div>`;
-  for (const l of d.added.slice(0, show)) h += `<div class="add"><span class="sg">+</span><span>${esc(l) || ' '}</span></div>`;
-  const more = Math.max(d.removed.length, d.added.length) - show;
-  if (more > 0) h += `<div class="muted">and ${more} more changed line${more === 1 ? '' : 's'}</div>`;
-  return `${h}</div>`;
-}
-
-function propsHtml(): string {
-  const h = notes.handle;
-  if (!h || !notes.path) return '';
-  const text = h.getText();
-  const n = parseNote(notes.path, text, { mtime: 0, size: 0 });
-  if (notes.yaml) {
-    const raw = frontmatterText(text);
-    return `<pre class="yaml">${esc(raw ?? '(no frontmatter)')}</pre>`;
-  }
-  const fm = n.frontmatter;
-  let out = '';
-  if (frontmatterText(text) === null) {
-    out +=
-      '<div class="notice small" style="margin:0 0 8px">This note has no frontmatter. Add a starter block with its title, today as the created date, and empty tags. The text of the note is not changed.' +
-      '<div class="row-gap"><button class="btn primary small" data-act="add-frontmatter">Add default frontmatter</button></div></div>';
-  }
-  if (n.frontmatterError) out += `<div class="notice err small">The frontmatter has a problem: ${esc(n.frontmatterError)}</div>`;
-  const rows: string[] = [];
-  const hasStatus = fm.status !== undefined;
-  const hasDue = fm.due !== undefined;
-  if (hasStatus) {
-    const cur = String(fm.status).toLowerCase();
-    const opts = (STATUSES.includes(cur) ? STATUSES : [cur, ...STATUSES]).map((s) => `<option${s === cur ? ' selected' : ''}>${esc(s)}</option>`).join('');
-    rows.push(`<dt><label for="prop-status">status</label></dt><dd><select id="prop-status" class="inp">${opts}</select></dd>`);
-  }
-  if (hasDue) {
-    const d = n.fileTask?.due ?? String(fm.due);
-    rows.push(
-      `<dt><label for="prop-due">due</label></dt><dd><input id="prop-due" class="inp" type="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '')}"></dd>`,
-    );
-  }
-  const hasPriority = fm.priority !== undefined;
-  if (hasPriority) {
-    const cur = normalizePriority(fm.priority);
-    const letters = cur && !PRIORITIES.includes(cur) ? [...PRIORITIES, cur].sort() : PRIORITIES;
-    const opts = ['', ...letters].map((l) => `<option value="${l}"${l === (cur ?? '') ? ' selected' : ''}>${l || 'None'}</option>`).join('');
-    rows.push(`<dt><label for="prop-priority">priority</label></dt><dd><select id="prop-priority" class="inp">${opts}</select></dd>`);
-  }
-  for (const [k, v] of Object.entries(fm)) {
-    if (k === 'status' || k === 'due' || k === 'priority' || k === 'project' || k === 'people') continue;
-    const val = Array.isArray(v) ? v.map((x) => `<span class="chip mono">${esc(String(x))}</span>`).join(' ') : esc(String(v));
-    rows.push(`<dt>${esc(k)}</dt><dd>${val}</dd>`);
-  }
-  const who = listOf(fm.people).map((x) => x.replace(/^@/, ''));
-  rows.push(
-    `<dt>people</dt><dd class="projrow">${who
-      .map(
-        (name) =>
-          `<span class="chip projchip"><span>${esc(name.replace(/-/g, ' '))}</span><button class="plain-btn x" data-act="person-remove" data-name="${esc(name)}" aria-label="Remove ${esc(name.replace(/-/g, ' '))}">×</button></span>`,
-      )
-      .join(
-        '',
-      )}<form data-person-add class="projadd"><input id="prop-person" class="inp" type="text" autocomplete="off" data-suggest="people" data-suggest-one data-suggest-sep="" placeholder="${who.length ? '+ Another person' : '+ Add a person'}" aria-label="Add a person"><button class="btn small" type="submit">Add</button></form></dd>`,
-  );
-  const mine = noteProjects(n);
-  const known = state.index ? listProjects(state.index) : [];
-  rows.push(
-    `<dt>projects</dt><dd class="projrow">${mine
-      .map((name) => {
-        const p = state.index ? findProject(known, name) : undefined;
-        return `<span class="chip projchip">${p ? `<button class="plain-btn" data-open-project="${esc(p.path)}" title="Open the project dashboard">${esc(name)}</button>` : `<span title="No project with this name yet">${esc(name)}</span>`}<button class="plain-btn x" data-act="project-remove" data-name="${esc(name)}" aria-label="Remove from ${esc(name)}">×</button></span>`;
-      })
-      .join(
-        '',
-      )}<form data-proj-add class="projadd"><input id="prop-project" class="inp" type="text" autocomplete="off" data-suggest="projects" placeholder="${mine.length ? '+ Another project' : '+ Add to a project'}" aria-label="Add to a project"><button class="btn small" type="submit">Add</button></form></dd>`,
-  );
-  out += rows.length ? `<dl class="props">${rows.join('')}</dl>` : '<p class="muted small" style="margin:0 0 6px">No properties yet.</p>';
-  const add: string[] = [];
-  if (!hasStatus) add.push('<button class="btn small" data-act="add-prop" data-key="status" data-val="todo">+ Status</button>');
-  if (!hasPriority) add.push('<button class="btn small" data-act="add-prop" data-key="priority" data-val="A">+ Priority</button>');
-  if (!hasDue) add.push(`<button class="btn small" data-act="add-prop" data-key="due" data-val="${esc(addDays(today(), 7))}">+ Due date</button>`);
-  return out + (add.length ? `<div class="row-gap">${add.join('')}</div>` : '');
-}
-
-/** The little buttons that collapse a side panel, and the edge tabs that bring it back. Wide screens only. */
-function paneHide(which: 'list' | 'details'): string {
-  return which === 'list'
-    ? '<button class="pane-hide only-wide" data-act="pane-list" aria-label="Collapse left pane" title="Hide this list for more room">« Hide</button>'
-    : '<button class="pane-hide only-wide" data-act="pane-details" aria-label="Collapse right pane" title="Hide the details for more room">Hide »</button>';
-}
-
-function sideHtml(): string {
-  return paneHide('details') + sideBody();
-}
-
-/** The headings of the open note, each a button that jumps the editor to it. Shown from two headings up. */
-function contentsHtml(): string {
-  const heads = outline(notes.handle?.getText() ?? '');
-  if (heads.length < 2) return '';
-  const top = Math.min(...heads.map((x) => x.level));
-  let h = `<h2 style="margin-top:16px">Contents <button class="btn small" data-act="toc-toggle" aria-expanded="${notes.tocOpen}">${notes.tocOpen ? 'Hide' : `Show ${heads.length}`}</button></h2>`;
-  if (!notes.tocOpen) return h;
-  h += '<ul class="plain outline small">';
-  for (const x of heads) {
-    h += `<li style="padding-left:${Math.min(x.level - top, 4) * 12}px"><button class="link" data-act="toc-go" data-line="${x.line}">${esc(x.title)}</button></li>`;
-  }
-  return `${h}</ul>`;
-}
-
-/** For a meeting note: the topics it links to, and when each came up before. Worked out from the links, never stored. */
-function meetingTopicsHtml(path: string): string {
-  const idx = state.index;
-  if (!idx) return '';
-  const topics = meetingTopics(idx, path, today());
-  if (!topics.length) return '';
-  const when = (d: string): string => fmtDate(d);
-  return (
-    '<h2 style="margin-top:16px">Topics</h2><ul class="plain small">' +
-    topics
-      .map(
-        (t) =>
-          `<li><button class="link" data-open="${esc(t.path)}">${esc(t.title)}</button> <span class="chip quiet">${t.before ? `last discussed ${esc(when(t.before))}` : 'first time'}</span>` +
-          `<span class="muted"> · ${t.meetings} meeting${t.meetings === 1 ? '' : 's'}${t.open ? ` · ${t.open} open` : ''}</span></li>`,
-      )
-      .join('') +
-    '</ul>'
-  );
-}
-
-function sideBody(): string {
-  const idx = state.index;
-  if (!notes.path || !idx) return '<h2>Note</h2><p class="muted small" style="margin:0">Open a note to see its properties, links and what changed.</p>';
-  const back = idx.backlinks(notes.path);
-  let h = `<h2>Properties <button class="btn small" data-act="yaml" aria-pressed="${notes.yaml}">${notes.yaml ? 'Show form' : 'Show YAML'}</button></h2>${propsHtml()}`;
-  h += contentsHtml();
-  h += '<h2 style="margin-top:16px">Linked from</h2>';
-  h += back.length
-    ? `<ul class="plain backlinks">${back.map((b) => backlinkItem(idx, b)).join('')}</ul>`
-    : '<p class="muted small" style="margin:0">No other note links here.</p>';
-  const me = idx.notes.get(notes.path);
-  if (me && isMeetingNote(me)) h += meetingTopicsHtml(me.path);
-  if (me && isProjectNote(me)) {
-    const c = projectContents(idx, notes.path);
-    h += `<h2 style="margin-top:16px">In this project <button class="btn small" data-open-project="${esc(notes.path)}">Dashboard</button></h2>`;
-    h += `<div class="row-gap" style="margin-top:0"><button class="btn small" data-act="proj-task" data-path="${esc(notes.path)}">+ Task</button><button class="btn small" data-act="proj-note" data-path="${esc(notes.path)}">+ Note</button></div>`;
-    h += `<p class="muted small" style="margin:8px 0 4px">${c.tasks.length} open task${c.tasks.length === 1 ? '' : 's'}, ${c.notes.length} note${c.notes.length === 1 ? '' : 's'}</p>`;
-    if (c.tasks.length) {
-      h += `<ul class="plain small">${c.tasks
-        .slice(0, 8)
-        .map(
-          (t) =>
-            `<li><button class="link" data-open="${esc(t.path)}" data-line="${t.line}">${esc(t.title)}</button>${t.due ? ` <span class="muted">${esc(t.due)}</span>` : ''}</li>`,
-        )
-        .join('')}</ul>`;
-    }
-    if (c.notes.length) {
-      h += `<ul class="plain small" style="margin-top:6px">${c.notes
-        .slice(0, 10)
-        .map((n) => `<li><button class="link" data-open="${esc(n.path)}">${esc(n.title)}</button></li>`)
-        .join('')}</ul>`;
-    }
-  }
-  return h + historyHtml() + diffHtml();
 }
 
 /** Redraw the note list, so a new title, or a note you pinned, shows without a page redraw. */
 function refreshList(): void {
   const el = document.getElementById('note-list');
   if (el) el.innerHTML = listHtml();
-}
-
-/** One back-link: the note's title, and the line the link sits on, so you can tell what each mention says. */
-function backlinkItem(idx: NonNullable<typeof state.index>, b: { from: string; line: number }): string {
-  const n = idx.notes.get(b.from);
-  const raw = (n?.text.split('\n')[b.line - 1] ?? '').replace(/\r$/, '').trim();
-  const line = raw.length > 140 ? `${raw.slice(0, 139)}…` : raw;
-  return (
-    `<li><button class="link" data-open="${esc(b.from)}" data-line="${b.line}" title="${esc(b.from)}:${b.line}">${esc(n?.title ?? b.from)}</button>` +
-    `${line ? `<div class="backline small muted">${esc(line)}</div>` : ''}</li>`
-  );
 }
 
 export function refreshSide(): void {
@@ -916,246 +722,6 @@ export function titleKey(e: KeyboardEvent): boolean {
   return false;
 }
 
-export async function click(target: HTMLElement): Promise<boolean> {
-  const item = target.closest<HTMLElement>('[data-note]')?.dataset.note;
-  if (item) {
-    await openNote(item);
-    return true;
-  }
-  const ff = target.closest<HTMLElement>('[data-folder-filter]')?.dataset.folderFilter;
-  if (ff) {
-    notes.filter = `${ff}/`;
-    render();
-    return true;
-  }
-  const act = target.closest<HTMLElement>('[data-act]');
-  switch (act?.dataset.act) {
-    case 'xray':
-      notes.xray = !notes.xray;
-      notes.handle?.setXray(notes.xray);
-      act.setAttribute('aria-pressed', String(notes.xray));
-      return true;
-    case 'yaml':
-      notes.yaml = !notes.yaml;
-      refreshSide();
-      return true;
-    case 'add-frontmatter': {
-      const h = notes.handle;
-      if (!h || !notes.path) return true;
-      const note = parseNote(notes.path, h.getText(), { mtime: 0, size: 0 });
-      h.applyText(addDefaultFrontmatter(h.getText(), note.title, today()));
-      refreshSide();
-      return true;
-    }
-    case 'person-remove': {
-      const h = notes.handle;
-      if (!h || !notes.path) return true;
-      h.applyText(removeFrontmatterListItem(h.getText(), 'people', act.dataset.name ?? ''));
-      refreshSide();
-      return true;
-    }
-    case 'copy-path':
-      await copyFilePath();
-      return true;
-    case 'path-save': {
-      const v = (document.getElementById('vault-base') as HTMLInputElement | null)?.value.trim() ?? '';
-      if (!v) return true;
-      try {
-        localStorage.setItem(baseKey(), v);
-      } catch {
-        /* it is just not remembered */
-      }
-      notes.pathPrompt = false;
-      refreshBanner();
-      if (notes.path) await copyText(fullPath(v, notes.path), 'the file path');
-      return true;
-    }
-    case 'path-relative':
-      notes.pathPrompt = false;
-      refreshBanner();
-      if (notes.path) await copyText(notes.path, 'the path inside the folder');
-      return true;
-    case 'path-cancel':
-      notes.pathPrompt = false;
-      refreshBanner();
-      return true;
-    case 'project-remove': {
-      const h = notes.handle;
-      if (!h || !notes.path) return true;
-      const now = noteProjects(parseNote(notes.path, h.getText(), { mtime: 0, size: 0 }));
-      h.applyText(
-        setProjects(
-          h.getText(),
-          now.filter((x) => x.toLowerCase() !== (act.dataset.name ?? '').toLowerCase()),
-        ),
-      );
-      refreshSide();
-      return true;
-    }
-    case 'add-prop':
-      applyProperty(act.dataset.key ?? '', act.dataset.val ?? '');
-      return true;
-    case 'notes-sort': {
-      const v = act.dataset.sort as NoteSort;
-      notes.sort = v;
-      notes.listPages = 1;
-      try {
-        localStorage.setItem('plainfile.notesort', v);
-      } catch {
-        /* the choice just is not remembered */
-      }
-      const list = document.getElementById('note-list');
-      if (list) list.innerHTML = listHtml();
-      return true;
-    }
-    case 'notes-more': {
-      notes.listPages += 1;
-      const list = document.getElementById('note-list');
-      if (list) list.innerHTML = listHtml();
-      return true;
-    }
-    case 'note-undo':
-      notes.handle?.undo();
-      updateHistoryButtons();
-      return true;
-    case 'note-redo':
-      notes.handle?.redo();
-      updateHistoryButtons();
-      return true;
-    case 'focus-toggle':
-      notes.focus = !notes.focus;
-      notes.peek = undefined;
-      notes.wantFocus = true;
-      render();
-      return true;
-    case 'toc-toggle':
-      notes.tocOpen = !notes.tocOpen;
-      refreshSide();
-      return true;
-    case 'toc-go':
-      notes.handle?.goToLine(Number(act.dataset.line));
-      return true;
-    case 'history-toggle':
-      notes.historyOpen = !notes.historyOpen;
-      refreshSide();
-      return true;
-    case 'ver-compare': {
-      const p = act.dataset.ver ?? '';
-      const v = notes.versions.find((x) => x.path === p);
-      if (notes.compare?.path === p) notes.compare = undefined;
-      else if (v && state.storage) notes.compare = { path: p, text: await readVersion(state.storage, v) };
-      refreshSide();
-      return true;
-    }
-    case 'ver-restore':
-      await restoreVersion(act.dataset.ver ?? '');
-      return true;
-    case 'note-close':
-      await flush();
-      window.clearTimeout(notes.timer);
-      notes.handle?.destroy();
-      notes.handle = undefined;
-      notes.path = undefined;
-      notes.confirmDelete = undefined;
-      render();
-      return true;
-    case 'delete-note':
-      await flush();
-      notes.confirmDelete = 'trash';
-      refreshBanner();
-      return true;
-    case 'delete-cancel':
-      notes.confirmDelete = undefined;
-      refreshBanner();
-      return true;
-    case 'delete-perm':
-      notes.confirmDelete = 'permanent';
-      refreshBanner();
-      return true;
-    case 'delete-trash':
-      await doDelete(true);
-      return true;
-    case 'delete-perm-yes':
-      await doDelete(false);
-      return true;
-    case 'undo-delete':
-      if (notes.lastDeleted?.trashPath) await restoreFromTrash(notes.lastDeleted.trashPath);
-      return true;
-    case 'trash-toggle':
-      notes.trashOpen = !notes.trashOpen;
-      notes.purgeArm = undefined;
-      await refreshTrash();
-      return true;
-    case 'trash-restore':
-      await restoreFromTrash(act.dataset.trash ?? '');
-      return true;
-    case 'trash-purge': {
-      const tp = act.dataset.trash ?? '';
-      if (notes.purgeArm !== tp) {
-        notes.purgeArm = tp;
-        await refreshTrash();
-        return true;
-      }
-      const item = state.storage ? (await listTrash(state.storage)).find((i) => i.trashPath === tp) : undefined;
-      if (item && state.storage) await purgeTrashItem(state.storage, item).catch((e) => (state.error = `Could not delete it. ${errorMessage(e)}`));
-      notes.purgeArm = undefined;
-      await refreshTrash();
-      return true;
-    }
-    case 'pane-list':
-    case 'pane-details': {
-      if (notes.focus) {
-        // In focus mode the panels are hidden, so these buttons show one over the note, and a second press closes it.
-        const want = act.dataset.act === 'pane-list' ? 'list' : 'details';
-        notes.peek = notes.peek === want ? undefined : want;
-        render();
-        return true;
-      }
-      if (act.dataset.act === 'pane-list') notes.panes.list = !notes.panes.list;
-      else notes.panes.details = !notes.panes.details;
-      try {
-        localStorage.setItem('plainfile.panes', JSON.stringify(notes.panes));
-      } catch {
-        /* the choice just is not remembered */
-      }
-      render();
-      return true;
-    }
-    case 'link-create':
-      await createLinked();
-      return true;
-    case 'link-cancel':
-      notes.missingLink = undefined;
-      refreshBanner();
-      return true;
-    case 'keep-name':
-      if (notes.path) keepName(notes.path);
-      refreshBanner();
-      return true;
-    case 'note-reload': {
-      const p = notes.path;
-      window.clearTimeout(notes.timer);
-      notes.handle?.destroy();
-      notes.handle = undefined;
-      notes.conflict = false;
-      if (p) await openNote(p);
-      return true;
-    }
-    case 'note-overwrite': {
-      const { storage } = state;
-      if (storage && notes.path) {
-        notes.mtime = (await storage.stat(notes.path)).mtime;
-        notes.conflict = false;
-        notes.missing = false;
-        refreshBanner();
-        await save();
-      }
-      return true;
-    }
-  }
-  return false;
-}
-
 export function input(e: Event): boolean {
   const t = e.target as HTMLElement;
   if (t.id === 'note-filter') {
@@ -1231,15 +797,15 @@ async function refreshVersions(): Promise<void> {
   refreshSide();
 }
 
-async function restoreVersion(path: string): Promise<void> {
+export async function restoreVersion(path: string): Promise<void> {
   await restoreVersionText(path);
   refreshSide();
 }
 
-async function doDelete(trash: boolean): Promise<void> {
+export async function doDelete(trash: boolean): Promise<void> {
   await deleteOpenNote(trash, refreshBanner);
 }
 
-async function restoreFromTrash(trashPath: string): Promise<void> {
+export async function restoreFromTrash(trashPath: string): Promise<void> {
   await restoreTrashed(trashPath, openNote);
 }
