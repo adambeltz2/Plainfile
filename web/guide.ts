@@ -154,10 +154,7 @@ const SHORTCUTS: [string, string][] = [
   ['Ctrl/Cmd + S', 'Save the open note now (it also saves by itself)'],
   ['Ctrl/Cmd + B / I', 'Bold or italic the selection (press again to take it off); with nothing selected, type between the marks'],
   ['Ctrl/Cmd + V on an image', 'Paste a screenshot into the open note: it is saved in _attachments and shown inline'],
-  [
-    '⋯ More, then Copy as formatted text',
-    'Copy the note (or the selection) cleanly for Word, Docs or email. Also under Download as Word and Print or save as PDF',
-  ],
+  ['⋯ More, then Copy as formatted text', 'Copy the note (or the selection) cleanly for Word, Docs or email. Print or save as PDF is beside it'],
   [
     '/table at the start of a line',
     'Insert a table: it asks how many columns and rows. Click a cell to type in it; Tab and Enter move between cells, Ctrl/Cmd+B bolds, and Show markdown swaps one table to its lines',

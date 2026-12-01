@@ -1,7 +1,7 @@
 /**
  * Markdown to something you can hand to another person: a small renderer with no dependencies. It reads the
  * markdown of a note (frontmatter and all) into blocks, and writes them as HTML (for pasting into Word, Google
- * Docs or email), plain text, or the .docx writer. By default it makes the note "clean": no frontmatter, no
+ * Docs or email) or plain text. By default it makes the note "clean": no frontmatter, no
  * `#tags`, `@people` or `due:` markers, `[[links]]` as plain words and tasks as ☐ and ☑.
  */
 export type Inline =

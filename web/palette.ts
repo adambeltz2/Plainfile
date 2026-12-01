@@ -142,7 +142,6 @@ export function items(): PaletteItem[] {
       ['explore', 'Explore related notes'],
       ['copylink', 'Copy a link to this note'],
       ['copyrich', 'Copy as formatted text (for Word or email)'],
-      ['docx', 'Download this note as Word (.docx)'],
       ['print', 'Print this note or save it as PDF'],
       ['delete', 'Delete this note…'],
     ];

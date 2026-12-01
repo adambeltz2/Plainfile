@@ -1,4 +1,3 @@
-import { toDocx } from '../src/docx';
 import { dirname, joinPath } from '../src/index';
 import { mimeFor } from '../src/attachments';
 import { imagePaths, printPage, toHtml, toPlain, type RenderOptions } from '../src/render';
@@ -6,7 +5,7 @@ import { state } from './store';
 
 /**
  * Getting a note out of markdown for other people: copy it as formatted text (it pastes into Word, Google Docs
- * and email with headings, lists and tables), download it as a Word file, or print it to PDF. The copy leaves out the
+ * and email with headings, lists and tables), or print it to PDF. The copy leaves out the
  * frontmatter and the #tags, @people and due: markers.
  */
 
@@ -37,12 +36,6 @@ async function options(md: string, notePath: string): Promise<RenderOptions> {
   return { images: await imageMap(md, notePath) };
 }
 
-const safeName = (title: string): string =>
-  title
-    .replace(/[\\/:*?"<>|]+/g, '-')
-    .trim()
-    .slice(0, 80) || 'note';
-
 /** Put the text on the clipboard as formatted text (and as plain text). Returns a short message about how it went. */
 export async function copyFormatted(md: string, notePath: string): Promise<string> {
   const o = await options(md, notePath);
@@ -58,25 +51,8 @@ export async function copyFormatted(md: string, notePath: string): Promise<strin
     await navigator.clipboard.writeText(plain);
     return 'Copied as plain text (this browser cannot copy formatted text).';
   } catch {
-    return 'Could not copy. Allow clipboard access for this page, or use Download as Word.';
+    return 'Could not copy. Allow clipboard access for this page, or use Print or save as PDF.';
   }
-}
-
-export function save(bytes: Uint8Array | string, name: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-
-export async function downloadDocx(md: string, title: string, notePath: string): Promise<string> {
-  const o = await options(md, notePath);
-  save(toDocx(md, o, title), `${safeName(title)}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-  return 'Downloaded as a Word file.';
 }
 
 /** Open the browser's print dialog for a clean copy, where Save as PDF is one of the choices. */
