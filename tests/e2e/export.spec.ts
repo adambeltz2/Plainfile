@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { listFiles, localDate, noteMenu, nav, openVault, readFileOrEmpty } from './helpers';
+import { noteMenu, nav, openVault } from './helpers';
 
 test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:4173' });
@@ -118,46 +118,6 @@ test.describe('export', () => {
     await page.keyboard.press('Escape');
     await noteMenu(page, /^Print or save as PDF/);
     await expect(page.locator('#note-status')).toContainText('print view');
-  });
-});
-
-test.describe('project status report', () => {
-  const FILES: Record<string, string> = {
-    'projects/big/index.md': `---\ntitle: Big project\ntype: project\nactive: true\n---\n## Goal\nShip it\n## Phase 1\n- [ ] Late one @sam due:2020-01-01\n- [x] Done one\n- [ ] Soon @dana due:${localDate(3)}\n`,
-  };
-
-  async function openReport(page: Page): Promise<string> {
-    const dir = await openVault(page, FILES);
-    await nav(page, 'Projects').click();
-    await page.locator('.pcard .pbtn').click();
-    await page.locator('.hub-wide-actions').getByRole('button', { name: 'Report' }).click();
-    await expect(page.locator('.report-prev h1')).toHaveText('Big project: status');
-    return dir;
-  }
-
-  test('previews the report, copies it for Word, and downloads it', async ({ page }) => {
-    await openReport(page);
-    await expect(page.locator('.report-prev')).toContainText('33% complete');
-    await expect(page.locator('.report-prev')).toContainText('Late one');
-    await expect(page.locator('.report-prev')).toContainText('Sam');
-    await expect(page.locator('.report-prev table')).toBeVisible();
-    await page.getByRole('button', { name: 'Copy as formatted text' }).click();
-    await expect(page.locator('.report [role="status"]')).toContainText('Copied as formatted text');
-    expect((await readClip(page)).html).toContain('<h1>Big project: status</h1>');
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Word' }).click()]);
-    expect(download.suggestedFilename()).toBe('Big project status.docx');
-  });
-
-  test('Save as a note files it under reports/ and opens it', async ({ page }) => {
-    const dir = await openReport(page);
-    await page.getByRole('button', { name: 'Save as a note' }).click();
-    await expect(page.locator('.cm-content')).toBeVisible();
-    const file = (await listFiles(page, dir)).find((f) => f.startsWith('reports/'));
-    expect(file).toBe(`reports/Big project status ${localDate(0)}.md`);
-    const text = await readFileOrEmpty(page, dir, file!);
-    expect(text).toContain('type: report');
-    expect(text).toContain('# Big project: status');
-    expect(text).toContain('project: big');
   });
 });
 

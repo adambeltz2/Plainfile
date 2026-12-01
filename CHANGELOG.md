@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.35.0] - 2026-12-01
+
+### Removed
+- **A project's Report and Export notes buttons.** The project page already shows its progress, next action and overdue, and Copy as formatted text and Download as Word still work on any one note. Reports saved earlier under `reports/` are ordinary notes and stay where they are.
+
 ## [2.34.0] - 2026-12-01
 
 ### Removed
