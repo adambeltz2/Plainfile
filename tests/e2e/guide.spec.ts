@@ -35,6 +35,8 @@ test.describe('cheat sheet', () => {
     await expect(page.locator('#ex-tasklink')).toContainText('- [ ] [[Draft the JD]]');
     await expect(page.locator('#sec-tasks')).toContainText('A task line can become a note of its own');
     await expect(page.locator('#sec-keys')).toContainText('previous');
+    await expect(page.locator('#sec-tasks')).toContainText('+project');
+    await expect(page.locator('#ex-plus')).toContainText('+transformhj');
   });
 
   test('opens from the ? button (the footer has no second link to it), with copyable examples', async ({ page, context }) => {

@@ -8,6 +8,11 @@ import { esc } from './util';
 const KNOWN = new Set(['title', 'type', 'tags', 'status', 'due', 'project', 'aliases', 'active', 'sortOrder']);
 
 const EX = {
+  plus: `A meeting note that is in the transformhj project folder:
+- [ ] Create a diagram for the org setup @adam +transformhj due:2026-12-05
+
+and a line in a note of another project, filed under +website instead:
+- [ ] Order the new logo files +website`,
   tasklink: `A task line in a note:
 - [ ] Draft the JD @sam due:2026-12-04
 
@@ -270,7 +275,9 @@ export function html(): string {
       '<p>Dates are read in several styles, and written the first way:</p>' +
       block('dates', 'Due dates', EX.dates) +
       "<p><b>A task line can become a note of its own.</b> Right-click a checkbox line in the editor (Shift+right-click keeps the browser menu), type <code>/tasknote</code> at the end of the line (works on a phone), use the button in the task pane, or type <i>make this task</i> in Go to…. The line is replaced by a link to the new task note, and ticking either one ticks both, whichever was changed last, even when the tick is made in another program and tendfile then checks for changes. A <code>status:doing</code> on the line becomes the note's status. Tasks lists it once.</p>" +
-      block('tasklink', 'A task line made its own note', EX.tasklink),
+      block('tasklink', 'A task line made its own note', EX.tasklink) +
+      "<p><b><code>+project</code> files a task line under a project</b>, whatever note it is in (the todo.txt way). Type <code>+</code> on a checkbox line and pick one of your projects. The task shows in that project, its next action and its counts, and in the note it is written in. The name must be the project's title, folder or file name, with hyphens for spaces, and a name that is not a project does nothing. It is not for <code>+3d</code> or <code>rec:+1w</code>, which stay what they are.</p>" +
+      block('plus', '+project on a task line', EX.plus),
   );
 
   h += section(

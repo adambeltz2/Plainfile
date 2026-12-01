@@ -2,7 +2,7 @@ import { fieldOf, listOf, normalizeDate, normalizeStatus, type Status } from './
 import { dirname, type TaskItem, type VaultIndex } from './index';
 import type { Note } from './parse';
 import { byPriority } from './priority';
-import { ALL_PROJECTS, listProjects, projectNotes, type Project } from './projects';
+import { ALL_PROJECTS, listProjects, plusProjectTitles, plusTasks, projectNotes, type Project } from './projects';
 import { addDays, notStarted } from './query';
 
 /**
@@ -119,7 +119,7 @@ export function hubTasks(index: VaultIndex, projectPath: string): HubTask[] {
     return index.tasks().flatMap((t) => {
       const n = index.notes.get(t.path);
       if (!n) return [];
-      const ps = titles(n.path);
+      const ps = [...new Set([...titles(n.path), ...plusProjectTitles(index, t.id)])];
       const h = { ...toHubTask(t, n), projects: ps };
       return ps.length && !live.has(n.path) && h.status === 'done' ? [] : [h];
     });
@@ -129,6 +129,11 @@ export function hubTasks(index: VaultIndex, projectPath: string): HubTask[] {
   const out: HubTask[] = [];
   for (const t of index.tasks()) {
     const n = byPath.get(t.path);
+    if (n) out.push(toHubTask(t, n));
+  }
+  // Tasks written in other notes that name this project with +name belong to it too.
+  for (const t of plusTasks(index, projectPath)) {
+    const n = index.notes.get(t.path);
     if (n) out.push(toHubTask(t, n));
   }
   return out;
@@ -369,7 +374,7 @@ export function portfolio(index: VaultIndex, today: string): PortfolioRow[] {
   return listProjects(index).map((project) => {
     const covered = projectNotes(index, project.path);
     const paths = new Set(covered.map((n) => n.path));
-    const mine = all.filter((t) => paths.has(t.path)).map((t) => toHubTask(t, index.notes.get(t.path) as Note));
+    const mine = [...all.filter((t) => paths.has(t.path)), ...plusTasks(index, project.path)].map((t) => toHubTask(t, index.notes.get(t.path) as Note));
     const open = mine.filter((t) => t.status !== 'done');
     return {
       project,

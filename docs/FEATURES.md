@@ -34,6 +34,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
 - **New task form:** + New > Task, and + Task on a project page (project fixed, you stay on the page), take a task line with `(A)`, `@people`, `#tags` and `due:` as well as a priority list, due-date picks, people and tags fields.
 - **Every task is its own note** (`tasks/<title>.md`, or inside its project), so it has room for details,
   and it shows in Tasks and your Inbox.
+- **+project on a task line:** a checkbox line can name its project with `+name` (the todo.txt convention), whatever note it is in. Typing `+` on a checkbox line offers your projects, and the name shows as a chip. The task is listed in that project (its Tasks list, page, next action, portfolio counts) as well as in its own note's project, and "Make this its own task note" files the new note there. The name has to be a project's title, folder or file name (hyphens for spaces); `+3d`, `rec:+1w` and `C++` are not projects.
 - **One-line quick add:** `Call Dana +Website @dana #launch due:tomorrow`. Natural dates (`today`,
   `tomorrow`, `mon`, `next-week`, `+3d`), a preview before you save, and type-ahead for people, tags
   and projects, and `due:` day words. A date in plain words at the end of the line works too: `Call Dana
