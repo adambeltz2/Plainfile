@@ -16,6 +16,19 @@ export function changelogSection(md: string, version: string): string {
     .trim();
 }
 
+/** Every version in the file, newest first, as written in `## [x.y.z]` headings. */
+export function changelogVersions(md: string): string[] {
+  return [...md.matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map((m) => m[1] as string);
+}
+
+/** True if version `a` is newer than `b` (both `major.minor.patch`). */
+export function isNewerVersion(a: string, b: string): boolean {
+  const x = a.split('.').map(Number);
+  const y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  return false;
+}
+
 export function changelogByVersion(md: string): string {
   const first = md.search(/^## \[/m);
   const body = first < 0 ? md : md.slice(first);
