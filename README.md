@@ -80,7 +80,7 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 - **One list of tasks** from inline `- [ ]` lines and one-file-per-task notes, with Tasks (opens on All, grouped by date; one filters panel for date views, status, project, people and tags; short rows, detail on demand), a project hub (and a Board of status columns), Calendar and a weekly review.
 - **A live editor** with `[[links]]`, `#tags`, `@people` and type-ahead; click a link to go there, or to create it.
 - **Safe by design:** every write is the smallest edit, guarded by the file's modified time, with history, a trash, and a readout of the exact lines changed.
-- **Yours:** plain files, no account or server; sync with whatever you already use. Export to Word, PDF, markdown, HTML, CSV and JSON.
+- **Yours:** plain files, no account or server; sync with whatever you already use. Copy as formatted text, or export to Word or PDF.
 
 ## Documentation
 

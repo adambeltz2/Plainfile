@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.39.0] - 2026-12-01
+
+### Removed
+- **Export CSV and Export JSON** in the Tasks filters panel. Select tasks and Select all shown stay. Your tasks are ordinary files, so nothing is lost from your vault.
+
 ## [2.38.0] - 2026-12-01
 
 ### Removed
