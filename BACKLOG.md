@@ -120,7 +120,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - `[DEBT]` Search is a substring match over every note held in memory; move to a ranked index for very large vaults. Extend the performance tests to 20,000 notes. `src/query.ts`, `test/perf.test.ts`, `scripts/perf.mjs`.
 
 **Refactors**
-- `[REFACTOR]` Split the largest files, one per pull request: `web/notes.ts` (about 1,060 lines; next the properties panel, the side panel and Contents, and the 200-line `click` switch), `web/hub.ts` (about 1,080; next the filters panel and toolbar, then its `click` switch), `web/main.ts` (about 830), `web/editor.ts` (about 780). Done so far: `notes-state.ts`, `notes-history.ts`, `notes-trash.ts`, `hub-views.ts`, `notelist.ts`.
+- `[REFACTOR]` Split the largest files, one per pull request: `web/hub.ts` (about 1,000 lines; next the filters panel and toolbar, then its `click` switch), `web/main.ts` (about 890), `web/notes.ts` (about 810; next the rendering of the list and Home, and the save and open code), `web/editor.ts` (about 780). Done so far: `notes-state.ts`, `notes-history.ts`, `notes-trash.ts`, `notes-side.ts` (Properties, Contents, Linked from), `notes-click.ts` (the click switch), `hub-views.ts`, `notelist.ts`, `lazy-screens.ts`.
 - `[REFACTOR]` One module for "what changed on disk" lines (the note editor still has its own, `diffHtml` in `web/notes.ts`). Per-screen event routing in `web/main.ts` is a long chain of `target.closest` checks: give each screen a `handles(target)`. `web/main.ts`.
 - `[REFACTOR]` Replace `innerHTML` string templates with a small render helper that escapes by default (audited: every user value goes through `esc()` today, and `tests/e2e/escaping.spec.ts` guards it). `web/*.ts`.
 

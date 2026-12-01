@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.41.3] - 2026-12-01
+
+### Changed
+- **Internal:** the Notes screen's code is split into smaller files (`web/notes-side.ts` for Properties, Contents, Linked from and History; `web/notes-click.ts` for what is pressed). `web/notes.ts` goes from 1,245 to 811 lines. Nothing changes on screen, and every test passes unchanged.
+
 ## [2.41.2] - 2026-12-01
 
 ### Changed
