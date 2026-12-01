@@ -8,6 +8,46 @@ import { esc } from './util';
 const KNOWN = new Set(['title', 'type', 'tags', 'status', 'due', 'project', 'aliases', 'active', 'sortOrder']);
 
 const EX = {
+  tasklink: `A task line in a note:
+- [ ] Draft the JD @sam due:2026-12-04
+
+Right-click it, then "Make this its own task note". The line becomes a link:
+- [ ] [[Draft the JD]]
+
+and tasks/Draft the JD.md holds the date, the person and the status:
+---
+title: Draft the JD
+status: todo
+due: 2026-12-04
+created: 2026-11-30
+people: [sam]
+source: "[[Leadership meeting]]"
+---
+Tick the box in either place and both are ticked.`,
+  meeting: `---
+title: Leadership meeting
+type: meeting
+date: 2026-12-07
+series: Leadership meeting
+previous: "[[2026-11-30 Leadership meeting]]"
+people: [ken, sam]
+---
+## Agenda
+- [[Hiring plan]]
+  - [ ] Draft the JD @sam due:2026-12-11
+- [[Q1 budget]]
+
+## Action items
+- [ ] [[Send the budget draft]]`,
+  topic: `---
+title: Hiring plan
+type: topic
+---
+## Where we are
+JD drafted, two roles open.
+
+## Decisions
+- 2026-11-30 Hire the platform role first.`,
   note: `---
 title: Kickoff call with Dana
 type: meeting
@@ -90,6 +130,13 @@ const KEYS: [string, string, string][] = [
   ['due', 'due: 2026-11-24', 'The date for a task file. It appears in Tasks, on the Today view.'],
   ['created', 'created: 2026-11-21', 'When a note or task was made. tendfile fills it in for tasks, notes in a project, and new projects.'],
   ['people', 'people: [dana, sam]', 'Who a task file involves, the same as @dana in an inline task. Search with @dana.'],
+  ['series', 'series: Leadership meeting', "Names a recurring meeting. If missing, the meeting's title is its series."],
+  [
+    'previous',
+    'previous: "[[2026-11-30 Leadership meeting]]"',
+    'The meeting before this one. Written by Next meeting. Gives the Previous and Next buttons on a meeting note.',
+  ],
+  ['source', 'source: "[[Leadership meeting]]"', 'Where a task note came from. Written when a task line is made its own note.'],
   ['project', 'project: website-relaunch', 'Files a note under that project, and links related notes in Explorer.'],
   ['aliases', 'aliases: [Dana, D. Ortiz]', 'Other names a [[link]] can use. Renaming a note adds its old name here.'],
   ['active', 'active: true', 'With sortOrder, makes a numbered Project card. active: false keeps it, collapsed.'],
@@ -185,6 +232,7 @@ export function html(): string {
     ['tags', 'Tags'],
     ['tasks', 'Tasks'],
     ['links', 'Links'],
+    ['meetings', 'Meetings and topics'],
     ['notebook', 'Follow-ups and projects'],
     ['search', 'Search'],
     ['fields', 'Standard fields'],
@@ -227,7 +275,9 @@ export function html(): string {
       block('task', 'A task inside a note', EX.task) +
       block('taskfile', 'A task as its own file (in a tasks/ folder)', EX.taskfile) +
       '<p>Dates are read in several styles, and written the first way:</p>' +
-      block('dates', 'Due dates', EX.dates),
+      block('dates', 'Due dates', EX.dates) +
+      "<p><b>A task line can become a note of its own.</b> Right-click a checkbox line in the editor (Shift+right-click keeps the browser menu), use the button in the task pane, or type <i>make this task</i> in Go to…. The line is replaced by a link to the new task note, and ticking either one ticks both, whichever was changed last, even when the tick is made in another program and tendfile then checks for changes. A <code>status:doing</code> on the line becomes the note's status. Tasks lists it once.</p>" +
+      block('tasklink', 'A task line made its own note', EX.tasklink),
   );
 
   h += section(
@@ -235,6 +285,22 @@ export function html(): string {
     'Links',
     '<p>Links are worked out from your files, so back-links are never stored. Rename a note in tendfile and every link to it is rewritten.</p>' +
       block('links', 'Linking', EX.links),
+  );
+
+  h += section(
+    'meetings',
+    'Meetings and topics',
+    "<p><b>One note per meeting, so you can see that it happened. Topics are their own notes, where you consolidate what you know.</b> A meeting links to the topics it discussed, so a topic's back-links are its meetings. Nothing is copied between them.</p>" +
+      block('meeting', 'A meeting note (type: meeting, or in a meetings/ folder)', EX.meeting) +
+      block('topic', 'A topic note (type: topic, or in a topics/ folder)', EX.topic) +
+      '<ul>' +
+      '<li><b>Next meeting…</b> (on a meeting note) makes the next dated note from your Meeting template. It keeps the people and project, adds <code>series:</code> and <code>previous:</code>, puts the topics you tick under the agenda, and carries over the open actions you tick. It suggests the same gap as between the last two meetings, else a week. Nothing is written until you press Make.</li>' +
+      '<li><b>Carried actions</b> become task notes that both meetings link to, so ticking one ticks it in both. The old meeting keeps its line, now a link.</li>' +
+      '<li><b>Previous and Next</b> buttons come from the <code>previous:</code> links. Next is worked out from the links, so nothing is stored. Renaming a meeting in tendfile rewrites the link.</li>' +
+      '<li><b>The Topics screen</b> (under ⋯ More) lists every topic with when a meeting last discussed it, how many meetings, and the open actions. A dashed date means more than two weeks quiet. A meeting dated after today has not discussed anything yet, so it does not count.</li>' +
+      '<li><b>Which actions belong to a topic:</b> a task on a line that links the topic, a task indented under a list item that links it (as in the example), or a task written in the topic note itself.</li>' +
+      '<li>A topic is made with + New, Topic (or + Topic on the Topics screen). Start a meeting with + New, Meeting.</li>' +
+      '</ul>',
   );
 
   h += section(

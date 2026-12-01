@@ -244,11 +244,11 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
 
   const tags = new Set<string>(toStringList(fm.tags).map((t) => t.replace(/^#/, '').toLowerCase()));
   const links: LinkRef[] = [];
-  // A task note's `source: "[[Note]]"` says which note it came from. It is the one frontmatter value read as a link, so a rename or a
-  // broken link in it is seen like any other.
+  // A task note's `source: "[[Note]]"` says which note it came from, and a meeting's `previous: "[[Meeting]]"` which one came before. They are the
+  // only frontmatter values read as links, so a rename or a broken link in them is seen like any other.
   if (fmEnd > 0) {
     for (let i = 1; i < fmEnd; i++) {
-      const m = /^source:\s*["']?\[\[([^\]|#]+?)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]["']?\s*$/.exec(lines[i] ?? '');
+      const m = /^(?:source|previous):\s*["']?\[\[([^\]|#]+?)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]["']?\s*$/.exec(lines[i] ?? '');
       if (m?.[1]?.trim()) links.push({ kind: 'wiki', target: m[1].trim(), line: i + 1 });
     }
   }

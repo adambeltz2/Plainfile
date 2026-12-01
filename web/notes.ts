@@ -17,7 +17,7 @@ import { listOf } from '../src/fields';
 import { kindIcon } from './kind-icon';
 import { pinnedNotes as pinned } from '../src/pins';
 import { dropboxPath, fullPath } from '../src/filepath';
-import { localDateOf } from '../src/dates';
+import { fmtDate, localDateOf } from '../src/dates';
 import { saveImage, mimeFor, isDiagram } from '../src/attachments';
 import { dirname, joinPath } from '../src/index';
 import { parseNote, type Note } from '../src/parse';
@@ -32,6 +32,7 @@ import { nameForTitle } from '../src/rename';
 import { groupNotes, NOTE_SORTS, type NoteSort } from '../src/notelist';
 import { readingStats } from '../src/render';
 import { MOD } from './keys';
+import { isMeetingNote, meetingChain, meetingTopics } from '../src/meetings';
 import { errorMessage, logSync, onVaultChange, projectRef, render, state, syncLinks, today } from './store';
 import { esc } from './util';
 
@@ -710,6 +711,26 @@ function contentsHtml(): string {
   return `${h}</ul>`;
 }
 
+/** For a meeting note: the topics it links to, and when each came up before. Worked out from the links, never stored. */
+function meetingTopicsHtml(path: string): string {
+  const idx = state.index;
+  if (!idx) return '';
+  const topics = meetingTopics(idx, path, today());
+  if (!topics.length) return '';
+  const when = (d: string): string => fmtDate(d);
+  return (
+    '<h2 style="margin-top:16px">Topics</h2><ul class="plain small">' +
+    topics
+      .map(
+        (t) =>
+          `<li><button class="link" data-open="${esc(t.path)}">${esc(t.title)}</button> <span class="chip quiet">${t.before ? `last discussed ${esc(when(t.before))}` : 'first time'}</span>` +
+          `<span class="muted"> · ${t.meetings} meeting${t.meetings === 1 ? '' : 's'}${t.open ? ` · ${t.open} open` : ''}</span></li>`,
+      )
+      .join('') +
+    '</ul>'
+  );
+}
+
 function sideBody(): string {
   const idx = state.index;
   if (!notes.path || !idx) return '<h2>Note</h2><p class="muted small" style="margin:0">Open a note to see its properties, links and what changed.</p>';
@@ -721,6 +742,7 @@ function sideBody(): string {
     ? `<ul class="plain backlinks">${back.map((b) => backlinkItem(idx, b)).join('')}</ul>`
     : '<p class="muted small" style="margin:0">No other note links here.</p>';
   const me = idx.notes.get(notes.path);
+  if (me && isMeetingNote(me)) h += meetingTopicsHtml(me.path);
   if (me && isProjectNote(me)) {
     const c = projectContents(idx, notes.path);
     h += `<h2 style="margin-top:16px">In this project <button class="btn small" data-open-project="${esc(notes.path)}">Dashboard</button></h2>`;
@@ -770,6 +792,19 @@ export function refreshSide(): void {
   if (stats) stats.textContent = statsText();
 }
 
+/** On a meeting note: the meeting before and after it, and the step that makes the next one. */
+function meetingButtons(path: string): string {
+  const idx = state.index;
+  if (!idx) return '';
+  const c = meetingChain(idx, path);
+  const label = (m: { title: string; date?: string }): string => esc(`${m.date ? `${m.date} ` : ''}${m.title}`);
+  return (
+    (c.previous ? `<button class="btn hide-in-focus" data-open="${esc(c.previous.path)}" title="${label(c.previous)}">‹ Previous</button>` : '') +
+    (c.next[0] ? `<button class="btn hide-in-focus" data-open="${esc(c.next[0].path)}" title="${label(c.next[0])}">Next ›</button>` : '') +
+    '<button class="btn hide-in-focus" data-act="next-meeting" title="Make the next meeting from this one: agenda topics and open actions carried over">Next meeting…</button>'
+  );
+}
+
 export function html(): string {
   const idx = state.index;
   if (!idx) return '';
@@ -783,7 +818,7 @@ export function html(): string {
     const n = idx.notes.get(notes.path);
     main =
       `<div class="ed-head"><div style="min-width:0"><input id="note-title" class="title title-input" type="text" value="${esc(n?.title ?? notes.path)}" aria-label="Note title (click to change)" title="Click to change the title" spellcheck="false" autocomplete="off"><div class="pathrow"><div class="mono muted small path">${esc(notes.path)}</div><button class="plain-btn small" data-act="copy-path" title="Copy where this file is, to paste somewhere else">Copy path</button></div><div id="note-stats" class="muted small">${statsText()}</div></div>` +
-      `<div class="ed-actions">${n && noteKind(n) === 'journal' ? '<button class="btn hide-in-focus" data-nav="calendar" title="Back to the calendar">‹ Calendar</button>' : ''}<button class="btn only-narrow hide-in-focus" data-act="note-close">All notes</button>` +
+      `<div class="ed-actions">${n && isMeetingNote(n) ? meetingButtons(n.path) : ''}${n && noteKind(n) === 'journal' ? '<button class="btn hide-in-focus" data-nav="calendar" title="Back to the calendar">‹ Calendar</button>' : ''}<button class="btn only-narrow hide-in-focus" data-act="note-close">All notes</button>` +
       `<button class="btn" id="note-undo" data-act="note-undo" disabled>Undo</button><button class="btn" id="note-redo" data-act="note-redo" disabled>Redo</button>` +
       `<button class="btn only-wide" data-act="pane-list" aria-pressed="${notes.focus ? notes.peek === 'list' : notes.panes.list}" title="Show or hide the list of notes">Notes list</button><button class="btn only-wide" data-act="pane-details" aria-pressed="${notes.focus ? notes.peek === 'details' : notes.panes.details}" title="Show or hide properties, links and history">Details</button>` +
       `<button class="btn" data-act="focus-toggle" aria-pressed="${notes.focus}">${notes.focus ? 'Exit focus' : 'Focus'}</button>` +

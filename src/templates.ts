@@ -155,6 +155,16 @@ export const BUILT_IN: Template[] = [
     source: 'built-in',
   },
   {
+    name: 'Topic',
+    description: 'A subject you keep up to date: where it stands, and what was decided. Meetings link to it.',
+    folder: 'topics',
+    filename: '{{title}}',
+    prompts: [{ id: 'title', label: 'Topic', default: '' }],
+    fm: 'title: {{title}}\ntype: topic\ncreated: {{date}}',
+    body: '\n## Where we are\n{{cursor}}\n\n## Decisions\n',
+    source: 'built-in',
+  },
+  {
     name: 'Daily journal',
     description: 'Tasks, notes and an end-of-day check.',
     folder: 'journal',

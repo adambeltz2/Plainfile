@@ -22,6 +22,21 @@ test.describe('footer', () => {
 });
 
 test.describe('cheat sheet', () => {
+  test('explains meetings and topics, and a task line made its own note, with examples you can copy', async ({ page }) => {
+    await page.getByRole('button', { name: 'Try the sample vault' }).click();
+    await nav(page, 'Cheat sheet').click();
+    await page.locator('.toc').getByRole('button', { name: 'Meetings and topics' }).click();
+    const sec = page.locator('#sec-meetings');
+    await expect(sec).toContainText('One note per meeting');
+    await expect(sec).toContainText('Next meeting…');
+    await expect(sec).toContainText('The Topics screen');
+    await expect(page.locator('#ex-meeting')).toContainText('previous: "[[2026-11-30 Leadership meeting]]"');
+    await expect(page.locator('#ex-topic')).toContainText('type: topic');
+    await expect(page.locator('#ex-tasklink')).toContainText('- [ ] [[Draft the JD]]');
+    await expect(page.locator('#sec-tasks')).toContainText('A task line can become a note of its own');
+    await expect(page.locator('#sec-keys')).toContainText('previous');
+  });
+
   test('opens from the ? button (the footer has no second link to it), with copyable examples', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.getByRole('button', { name: 'Try the sample vault' }).click();

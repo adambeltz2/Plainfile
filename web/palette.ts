@@ -33,6 +33,7 @@ const SCREENS: [string, string][] = [
   ['tasks-all', 'All tasks'],
   ['calendar', 'Calendar'],
   ['people', 'People'],
+  ['topics', 'Topics'],
   ['review', 'Weekly review'],
   ['insight', 'Insight'],
   ['projects', 'Projects'],
