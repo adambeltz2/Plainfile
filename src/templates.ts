@@ -150,7 +150,7 @@ export const BUILT_IN: Template[] = [
       { id: 'attendees', label: 'People (attendees)', default: '' },
       { id: 'project', label: 'Project (optional)', default: '' },
     ],
-    fm: 'title: {{title}}\ntype: meeting\ndate: {{date}}\nproject: {{project}}\npeople: [{{attendees}}]\ntags: [meeting]',
+    fm: 'title: {{title}}\ntype: meeting\ndate: {{date}}\nproject: {{project}}\npeople: [{{attendees}}]\ntags: [meeting]\nseries:\nprevious:',
     body: '\n## Agenda\n- \n\n## Decisions\n\n## Action items\n- [ ] {{cursor}}\n',
     source: 'built-in',
   },

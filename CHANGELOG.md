@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.43.0] - 2026-12-01
+
+### Added
+- **Series and Previous on every meeting.** A new meeting starts with empty `series:` and `previous:` lines, ready to fill in. A meeting's Properties panel has a **Series** box (it suggests the series you already use) and a **Previous** picker listing the meetings of the same series first, newest first, then other meetings. Choosing one writes `previous: "[[Meeting]]"` for you, and None or an empty box takes the line out. The ‹ Previous and Next › buttons update as soon as the note is saved. This is how to connect meetings you made before Next meeting existed.
+
 ## [2.42.2] - 2026-12-01
 
 ### Fixed

@@ -1,13 +1,13 @@
 import { addDays } from '../src/query';
 import { isProjectNote, listProjects, noteProjects, projectContents } from '../src/projects';
-import { isMeetingNote, meetingTopics } from '../src/meetings';
+import { isMeetingNote, meetingDate, meetingTopics, previousMeeting, seriesOf } from '../src/meetings';
 import { normalizePriority } from '../src/priority';
 import { outline } from '../src/outline';
 import { listOf } from '../src/fields';
 import { fmtDate } from '../src/dates';
 import { findProject } from '../src/quickline';
 import { frontmatterText } from '../src/frontmatter';
-import { parseNote } from '../src/parse';
+import { parseNote, type Note } from '../src/parse';
 import { state, today } from './store';
 import { esc } from './util';
 import { notes } from './notes-state';
@@ -31,6 +31,35 @@ function diffHtml(): string {
   const more = Math.max(d.removed.length, d.added.length) - show;
   if (more > 0) h += `<div class="muted">and ${more} more changed line${more === 1 ? '' : 's'}</div>`;
   return `${h}</div>`;
+}
+
+/** For a meeting note: which recurring meeting it belongs to, and which meeting came before it. Both are plain lines in the frontmatter. */
+function meetingRows(n: Note): string[] {
+  const idx = state.index;
+  if (!idx) return [];
+  const series = typeof n.frontmatter.series === 'string' || typeof n.frontmatter.series === 'number' ? String(n.frontmatter.series).trim() : '';
+  const meetings = [...idx.notes.values()].filter((x) => isMeetingNote(x) && x.path !== n.path);
+  const names = [...new Set(meetings.map(seriesOf))].sort((a, b) => a.localeCompare(b));
+  const newest = (a: Note, b: Note): number => (meetingDate(b) ?? '').localeCompare(meetingDate(a) ?? '') || a.path.localeCompare(b.path);
+  const label = (x: Note): string => esc(`${meetingDate(x) ? `${meetingDate(x)} ` : ''}${x.title}`);
+  const cur = previousMeeting(idx, n);
+  const mine = series ? meetings.filter((x) => seriesOf(x).toLowerCase() === series.toLowerCase()).sort(newest) : [];
+  const rest = meetings
+    .filter((x) => !mine.includes(x))
+    .sort(newest)
+    .slice(0, 40);
+  const curNote = cur ? idx.notes.get(cur) : undefined;
+  if (curNote && !mine.includes(curNote) && !rest.includes(curNote)) rest.unshift(curNote);
+  const opt = (x: Note): string => `<option value="${esc(x.path)}"${x.path === cur ? ' selected' : ''}>${label(x)}</option>`;
+  const picker =
+    `<select id="prop-previous" class="inp" aria-label="The meeting before this one"><option value="">None</option>` +
+    (mine.length ? `<optgroup label="Same series">${mine.map(opt).join('')}</optgroup>` : '') +
+    (rest.length ? `<optgroup label="${mine.length ? 'Other meetings' : 'Meetings, newest first'}">${rest.map(opt).join('')}</optgroup>` : '') +
+    '</select>';
+  return [
+    `<dt><label for="prop-series">series</label></dt><dd><input id="prop-series" class="inp" type="text" list="series-names" autocomplete="off" placeholder="Name of the recurring meeting" value="${esc(series)}"><datalist id="series-names">${names.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></dd>`,
+    `<dt><label for="prop-previous">previous</label></dt><dd>${picker}</dd>`,
+  ];
 }
 
 function propsHtml(): string {
@@ -71,8 +100,10 @@ function propsHtml(): string {
     const opts = ['', ...letters].map((l) => `<option value="${l}"${l === (cur ?? '') ? ' selected' : ''}>${l || 'None'}</option>`).join('');
     rows.push(`<dt><label for="prop-priority">priority</label></dt><dd><select id="prop-priority" class="inp">${opts}</select></dd>`);
   }
+  if (isMeetingNote(n)) rows.push(...meetingRows(n));
   for (const [k, v] of Object.entries(fm)) {
     if (k === 'status' || k === 'due' || k === 'priority' || k === 'project' || k === 'people') continue;
+    if (isMeetingNote(n) && (k === 'series' || k === 'previous')) continue; // they have their own rows above
     const val = Array.isArray(v) ? v.map((x) => `<span class="chip mono">${esc(String(x))}</span>`).join(' ') : esc(String(v));
     rows.push(`<dt>${esc(k)}</dt><dd>${val}</dd>`);
   }
