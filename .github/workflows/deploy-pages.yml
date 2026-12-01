@@ -147,6 +147,12 @@ jobs:
             SHA=$(git log "$GITHUB_SHA" --format=%H --fixed-strings --grep="($V)" -1)
             [ -z "$SHA" ] && SHA="$GITHUB_SHA"
             npx tsx scripts/release-notes.ts "$V" > release-notes.md
-            gh release create "v$V" --title "v$V" --notes-file release-notes.md --target "$SHA"
-            echo "Published v$V at $SHA"
+            if gh release create "v$V" --title "v$V" --notes-file release-notes.md --target "$SHA"; then
+              echo "Published v$V at $SHA"
+            else
+              # The tag could not be put on the commit that shipped it, so it goes on this one. The notes are the same.
+              echo "Could not tag $SHA for v$V: tagging $GITHUB_SHA instead"
+              gh release create "v$V" --title "v$V" --notes-file release-notes.md --target "$GITHUB_SHA"
+              echo "Published v$V at $GITHUB_SHA"
+            fi
           done
