@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.41.1] - 2026-12-01
+
+### Security
+- **A Content Security Policy** on the page: scripts run only from this site (the inline theme script moved to `theme.js`), nothing is loaded from other sites, and the app can connect only to its own site, Dropbox and Microsoft. Inline styles stay allowed because the editor and screens set them. A browser test goes through every screen under the policy and fails if the browser blocks anything, and a unit test checks that every address the Dropbox and OneDrive code uses is allowed.
+- Not checked against a live account: OneDrive's download and upload addresses vary, so the policy allows `*.sharepoint.com`, `*.1drv.com` and `*.microsoftpersonalcontent.com`. If a Dropbox or OneDrive folder will not open after this release, the browser console names the blocked address.
+
 ## [2.41.0] - 2026-12-01
 
 ### Added

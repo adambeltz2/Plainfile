@@ -92,6 +92,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
   only what changed. Dropbox rescans ask just for the changes.
 - **Big folders:** a progress bar with counts and a Cancel button while a large folder is read.
   Files that cannot be read are skipped and listed, so one bad file never blocks the folder.
+- **A strict Content Security Policy:** the page runs scripts from its own site only (no inline scripts, no eval, nothing loaded from elsewhere) and can connect only to its own site, Dropbox and Microsoft (sign-in, Graph and OneDrive's download and upload hosts). A browser test uses every screen under it and fails if anything is blocked; a unit test checks that every address the cloud code uses is allowed.
 - **OneDrive:** open a vault stored in OneDrive (personal, or work or school) from any browser. Files go only between your browser and Microsoft, sign-in uses PKCE with no server, writes are sent with OneDrive's own revision (`If-Match`) so another device's edit is never overwritten, and large images are uploaded in pieces. A browser sign-in lasts a day, then it asks you to sign in again. The card shows once the site has a registered app (see [ONEDRIVE.md](ONEDRIVE.md)). Google Drive is not built (see [GOOGLE-DRIVE.md](GOOGLE-DRIVE.md)).
 - **Dropbox:** open a vault stored in Dropbox from any browser. Files go only between your browser and
   Dropbox, sign-in uses PKCE with no server, and writes are checked against Dropbox revisions.

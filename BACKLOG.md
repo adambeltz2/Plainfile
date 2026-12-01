@@ -110,7 +110,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - `[DEBT]` Pasted images are never deleted with their note; Vault health lists unused attachments for cleanup. `src/health.ts`.
 
 **Security**
-- `[DEBT]` No Content Security Policy, and Dropbox and OneDrive tokens sit in `localStorage`. Add a CSP meta tag (default-src 'self'; script-src 'self' plus a hash for the inline theme script; connect-src for the Dropbox, Microsoft and Graph hosts; img-src 'self' data: blob:) and run the browser tests against it. Needs a real sign-in check. `web/index.html`, `web/cloud.ts`, `web/cloud-onedrive.ts`.
+- `[DEBT]` Dropbox and OneDrive sign-in tokens still sit in `localStorage` (the Content Security Policy now stops other scripts from running on the page, which is what protects them). Decide whether they should live in memory only and ask for a sign-in after a reload. Check OneDrive's download and upload hosts against a real account: the policy allows `*.sharepoint.com`, `*.1drv.com` and `*.microsoftpersonalcontent.com`. `web/cloud.ts`, `web/cloud-onedrive.ts`, `web/index.html`.
 
 **Performance** (measured at 5,000 notes with the CPU slowed 4x: `node scripts/perf.mjs 5000 4 --screens`)
 - `[DEBT]` Insight is the slowest screen (about 0.7 to 1.0 s; the code in it is small, most is drawing). People is slow only with hundreds of person notes; page the list if it matters. `web/insight.ts`, `web/people.ts`.
