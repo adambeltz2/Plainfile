@@ -18,7 +18,7 @@ import { kindIcon } from './kind-icon';
 import { pinnedNotes as pinned } from '../src/pins';
 import { dropboxPath, fullPath } from '../src/filepath';
 import { fmtDate, localDateOf } from '../src/dates';
-import { saveImage, mimeFor, isDiagram } from '../src/attachments';
+import { saveImage, mimeFor } from '../src/attachments';
 import { dirname, joinPath } from '../src/index';
 import { parseNote, type Note } from '../src/parse';
 import { isProjectNote, listProjects, noteProjects, projectContents } from '../src/projects';
@@ -319,7 +319,6 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
       suggest,
       pasteImage,
       loadImage,
-      editDiagram: (rel) => void editDiagram(rel),
       openLink,
     });
     rememberLast(path);
@@ -389,39 +388,21 @@ function imageFile(rel: string): string | undefined {
   return index.files.has(target) ? target : index.resolveEmbed(index.notes.get(path)!, decodeURI(rel));
 }
 
-/** An image the note refers to, as a URL the editor can show. Kept until the folder changes; a draw.io diagram is kept per version of the file, since it is edited in another program. */
+/** An image the note refers to, as a URL the editor can show. Kept until the folder changes. */
 async function loadImage(rel: string): Promise<string | undefined> {
   const { storage } = state;
   const real = imageFile(rel);
   if (!storage || !real) return undefined;
   try {
-    const key = isDiagram(real) ? `${real}@${(await storage.stat(real)).mtime}` : real;
-    const hit = imageUrls.get(key);
+    const hit = imageUrls.get(real);
     if (hit) return hit;
     const url = URL.createObjectURL(new Blob([(await storage.readBinary(real)) as unknown as BlobPart], { type: mimeFor(real) }));
-    imageUrls.set(key, url);
+    imageUrls.set(real, url);
     return url;
   } catch {
     return undefined;
   }
 }
-
-/** "Edit diagram" on a draw.io picture: copy where the file is, to open it in draw.io. The picture is redrawn when this window is back. */
-let diagramOpened = false;
-async function editDiagram(rel: string): Promise<void> {
-  const real = imageFile(rel);
-  if (!real) return;
-  diagramOpened = true;
-  await copyFilePath(real);
-  if (/^Copied/.test(notes.status)) setStatus(`${notes.status}. Open it in draw.io; the picture updates when you come back.`);
-}
-const redrawDiagrams = (): void => {
-  if (!diagramOpened || document.visibilityState === 'hidden') return;
-  diagramOpened = false;
-  notes.handle?.refreshImages();
-};
-window.addEventListener('focus', redrawDiagrams);
-document.addEventListener('visibilitychange', redrawDiagrams);
 
 /** The type-ahead for the editor: link targets (kept until the notes change) and the names already in use. */
 let linkCache: { version: number; path: string; list: LinkTarget[] } | undefined;
