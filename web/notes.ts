@@ -304,6 +304,11 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
       pasteImage,
       loadImage,
       openLink,
+      frontmatterOpen: notes.fmOpen.has(path),
+      onFrontmatter: (open) => {
+        if (open) notes.fmOpen.add(path);
+        else notes.fmOpen.delete(path);
+      },
     });
     rememberLast(path);
   } catch (e) {

@@ -78,7 +78,8 @@ function propsHtml(): string {
       '<div class="notice small" style="margin:0 0 8px">This note has no frontmatter. Add a starter block with its title, today as the created date, and empty tags. The text of the note is not changed.' +
       '<div class="row-gap"><button class="btn primary small" data-act="add-frontmatter">Add default frontmatter</button></div></div>';
   }
-  if (n.frontmatterError) out += `<div class="notice err small">The frontmatter has a problem: ${esc(n.frontmatterError)}</div>`;
+  if (n.frontmatterError)
+    out += `<div class="notice err small">The frontmatter has a problem: ${esc(n.frontmatterError)}${n.frontmatterFixLines?.length ? `<div class="row-gap"><button class="btn small primary" data-act="fix-colon">Add the missing space${n.frontmatterFixLines.length > 1 ? 's' : ''}</button></div>` : ''}</div>`;
   const rows: string[] = [];
   const hasStatus = fm.status !== undefined;
   const hasDue = fm.due !== undefined;

@@ -111,7 +111,7 @@ export function valueNames(index: VaultIndex, key: string): Suggestion[] {
 }
 
 /** What the type-ahead offers for a field kind. */
-export type SuggestKind = 'people' | 'tags' | 'projects' | 'types' | 'statuses' | 'companies';
+export type SuggestKind = 'people' | 'tags' | 'projects' | 'types' | 'statuses' | 'companies' | 'series';
 export function suggestionsFor(index: VaultIndex, kind: SuggestKind): Suggestion[] {
   switch (kind) {
     case 'people':
@@ -126,6 +126,8 @@ export function suggestionsFor(index: VaultIndex, kind: SuggestKind): Suggestion
       return valueNames(index, 'status');
     case 'companies':
       return valueNames(index, 'company'); // as written, with its capitals and spaces
+    case 'series':
+      return valueNames(index, 'series'); // the recurring meetings already named
   }
 }
 

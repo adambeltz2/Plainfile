@@ -165,34 +165,52 @@ function frontmatterSummary(doc: EditorState['doc'], end: number): string {
   return bits.length ? bits.join(' · ') : `${end - 2} propert${end - 2 === 1 ? 'y' : 'ies'}`;
 }
 
-/** The folded frontmatter: one quiet line. Pressing it puts the cursor in the frontmatter, which opens it. */
-class FoldedFrontmatter extends WidgetType {
-  constructor(readonly summary: string) {
+/** Open or close the frontmatter (the properties at the top of the file). */
+const fmOpen = StateEffect.define<boolean>();
+
+/**
+ * The line that stands for the frontmatter. Folded it says what the frontmatter holds and opens it when pressed; open it is a bar above the
+ * frontmatter that closes it when pressed. It stays as you left it: clicking elsewhere never folds it.
+ */
+class FrontmatterBar extends WidgetType {
+  constructor(
+    readonly summary: string,
+    readonly open: boolean,
+  ) {
     super();
   }
-  eq(o: FoldedFrontmatter): boolean {
-    return o.summary === this.summary;
+  eq(o: FrontmatterBar): boolean {
+    return o.summary === this.summary && o.open === this.open;
   }
   toDOM(view: EditorView): HTMLElement {
     const el = document.createElement('div');
-    el.className = 'cm-fmfold';
+    el.className = `cm-fmfold${this.open ? ' open' : ''}`;
     el.setAttribute('role', 'button');
     el.tabIndex = 0;
-    el.setAttribute('aria-label', 'Show the frontmatter');
-    el.title = 'Show the frontmatter (the properties at the top of the file)';
+    el.setAttribute('aria-expanded', String(this.open));
+    el.setAttribute('aria-label', this.open ? 'Close the frontmatter' : 'Show the frontmatter');
+    el.title = this.open ? 'Close the frontmatter (press again to show it)' : 'Show the frontmatter (the properties at the top of the file)';
     const label = document.createElement('span');
-    label.textContent = `Properties · ${this.summary}`;
+    label.textContent = this.open ? 'Properties' : `Properties · ${this.summary}`;
     const arrow = document.createElement('span');
-    arrow.textContent = '▸';
+    arrow.textContent = this.open ? '▾' : '▸';
     el.append(label, arrow);
-    const open = (e: Event): void => {
+    const toggle = (e: Event): void => {
       e.preventDefault();
-      view.dispatch({ selection: { anchor: 0 } });
+      if (this.open) {
+        // Closing: a cursor left inside the hidden lines would be typing into text you cannot see, so it moves to the text below.
+        const end = frontmatterEndOf(view.state.doc);
+        const to = end ? view.state.doc.line(end).to : 0;
+        const inside = view.state.selection.ranges.some((r) => r.to <= to);
+        view.dispatch({ effects: fmOpen.of(false), ...(inside ? { selection: { anchor: Math.min(to + 1, view.state.doc.length) } } : {}) });
+      } else {
+        view.dispatch({ effects: fmOpen.of(true), selection: { anchor: 0 } });
+      }
       view.focus();
     };
-    el.addEventListener('mousedown', open);
+    el.addEventListener('mousedown', toggle);
     el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') open(e);
+      if (e.key === 'Enter' || e.key === ' ') toggle(e);
     });
     return el;
   }
@@ -201,29 +219,39 @@ class FoldedFrontmatter extends WidgetType {
   }
 }
 
-const fmFocus = StateEffect.define<boolean>();
-
-function foldedFrontmatter(state: EditorState, focused: boolean): DecorationSet {
+function frontmatterDecos(state: EditorState, open: boolean): DecorationSet {
   const end = frontmatterEndOf(state.doc);
   if (end === 0) return Decoration.none;
-  const to = state.doc.line(end).to;
-  // The cursor is in it, in an editor you are typing in: show it.
-  if (focused && state.selection.ranges.some((r) => r.from <= to)) return Decoration.none;
-  return Decoration.set([Decoration.replace({ block: true, widget: new FoldedFrontmatter(frontmatterSummary(state.doc, end)) }).range(0, to)]);
+  const summary = frontmatterSummary(state.doc, end);
+  if (open) return Decoration.set([Decoration.widget({ block: true, side: -1, widget: new FrontmatterBar(summary, true) }).range(0)]);
+  return Decoration.set([Decoration.replace({ block: true, widget: new FrontmatterBar(summary, false) }).range(0, state.doc.line(end).to)]);
 }
 
-/** The frontmatter shows as one line until you put the cursor in it (and X-ray shows everything). Block decorations need a state field. */
-const frontmatterFold = StateField.define<{ focused: boolean; deco: DecorationSet }>({
-  create: (state) => ({ focused: false, deco: foldedFrontmatter(state, false) }),
+/**
+ * The frontmatter shows as one line until you open it, and stays open until you close it (X-ray shows everything). A cursor that lands in it,
+ * from an arrow key or a jump to one of its lines, opens it too. Block decorations need a state field.
+ */
+const frontmatterFold = StateField.define<{ open: boolean; deco: DecorationSet }>({
+  create: (state) => ({ open: false, deco: frontmatterDecos(state, false) }),
   update(v, tr) {
-    let focused = v.focused;
-    for (const e of tr.effects) if (e.is(fmFocus)) focused = e.value;
-    if (!tr.docChanged && !tr.selection && focused === v.focused) return v;
-    return { focused, deco: foldedFrontmatter(tr.state, focused) };
+    let open = v.open;
+    let said = false;
+    for (const e of tr.effects)
+      if (e.is(fmOpen)) {
+        open = e.value;
+        said = true;
+      }
+    // Only a cursor move you make (an arrow key, a click) or a jump to a line opens it, not the app placing the cursor while it loads a note.
+    if (!open && !said && tr.selection && tr.isUserEvent('select')) {
+      const end = frontmatterEndOf(tr.state.doc);
+      if (end && tr.state.selection.ranges.some((r) => r.to <= tr.state.doc.line(end).to)) open = true;
+    }
+    if (!tr.docChanged && open === v.open) return v;
+    return { open, deco: frontmatterDecos(tr.state, open) };
   },
   provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
 });
-const frontmatterFoldOn = [frontmatterFold, EditorView.focusChangeEffect.of((_s, focusing) => fmFocus.of(focusing))];
+const frontmatterFoldOn = [frontmatterFold];
 
 function inline(text: string, base: number, start: number, items: Range<Decoration>[], atomic: Range<Decoration>[]): void {
   const taken: boolean[] = new Array(text.length).fill(false);
@@ -510,7 +538,7 @@ function applyLink(insert: string) {
   };
 }
 
-const SCALAR_KEYS: Record<string, SuggestKind> = { project: 'projects', type: 'types', status: 'statuses', company: 'companies' };
+const SCALAR_KEYS: Record<string, SuggestKind> = { project: 'projects', type: 'types', status: 'statuses', company: 'companies', series: 'series' };
 const STATUS_OPTIONS = [
   { label: 'doing', detail: 'under way', type: 'keyword' },
   { label: 'waiting', detail: 'waiting on someone', type: 'keyword' },
@@ -629,7 +657,11 @@ function suggestSource(s: Suggester, today: () => string): CompletionSource {
     if (key === 'priority' && !rest.includes('[')) return { from: ctx.pos - rest.length, options: PRIORITY_OPTIONS, validFor: /^[A-Za-z]*$/ };
     const scalar = SCALAR_KEYS[key];
     if (scalar && !rest.includes('['))
-      return { from: ctx.pos - rest.length, options: options(scalar), validFor: scalar === 'companies' ? /^[^\]\n]*$/ : /^[^\s,\]]*$/ }; // a company can have spaces
+      return {
+        from: ctx.pos - rest.length,
+        options: options(scalar).filter((o) => o.label.toLowerCase() !== rest.trim().toLowerCase()),
+        validFor: scalar === 'companies' || scalar === 'series' ? /^[^\]\n]*$/ : /^[^\s,\]]*$/,
+      }; // a company or a series can have spaces
     const list = LIST_KEYS[key];
     if (list) {
       const token = /(?:\[|,)\s*([^,\]]*)$/.exec(rest);
@@ -766,6 +798,9 @@ export function createEditor(o: {
   suggest?: Suggester;
   pasteImage?: (f: File) => Promise<string | null>;
   loadImage?: (rel: string) => Promise<string | undefined>;
+  /** The frontmatter starts open (the app remembers which notes you opened it in), and is told when it opens or closes. */
+  frontmatterOpen?: boolean;
+  onFrontmatter?: (open: boolean) => void;
 }): EditorHandle {
   const mode = new Compartment();
   const host = document.createElement('div');
@@ -859,10 +894,13 @@ export function createEditor(o: {
       }),
       EditorView.updateListener.of((u) => {
         if (u.docChanged) o.onChange();
+        const now = u.state.field(frontmatterFold, false)?.open;
+        if (now !== undefined && now !== u.startState.field(frontmatterFold, false)?.open) o.onFrontmatter?.(now);
       }),
     ],
   });
   const view = new EditorView({ state, parent: host });
+  if (o.frontmatterOpen) view.dispatch({ effects: fmOpen.of(true) });
   const text = (): string => view.state.doc.sliceString(0, view.state.doc.length, view.state.lineBreak);
 
   return {
@@ -871,7 +909,8 @@ export function createEditor(o: {
     getText: text,
     getSelection: () => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to),
     setText(t) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: t } });
+      // A different note starts folded again.
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: t }, effects: fmOpen.of(false) });
     },
     setXray(on) {
       view.dispatch({ effects: mode.reconfigure(on ? EditorView.contentAttributes.of({ class: 'cm-xray' }) : [livePreview, tableView, frontmatterFoldOn]) });
@@ -902,7 +941,7 @@ export function createEditor(o: {
     },
     goToLine(n) {
       const line = view.state.doc.line(Math.max(1, Math.min(n, view.state.doc.lines)));
-      view.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) });
+      view.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }), userEvent: 'select.jump' });
       view.focus();
     },
     selectFirst(word, line) {
@@ -911,7 +950,11 @@ export function createEditor(o: {
       const scan = (from: number, text: string): boolean => {
         const i = text.toLowerCase().indexOf(word.toLowerCase());
         if (i < 0) return false;
-        view.dispatch({ selection: { anchor: from + i, head: from + i + word.length }, effects: EditorView.scrollIntoView(from + i, { y: 'center' }) });
+        view.dispatch({
+          selection: { anchor: from + i, head: from + i + word.length },
+          effects: EditorView.scrollIntoView(from + i, { y: 'center' }),
+          userEvent: 'select.jump',
+        });
         view.focus();
         return true;
       };
@@ -920,7 +963,7 @@ export function createEditor(o: {
     },
     goToOffset(offset) {
       const at = Math.max(0, Math.min(offset, view.state.doc.length));
-      view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: 'center' }) });
+      view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: 'center' }), userEvent: 'select.jump' });
       view.focus();
     },
     applyText(next) {
