@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.51.0] - 2026-12-02
+
+### Fixed
+- **The Notes editor has one left edge.** The 100-character reading width from 2.44.0 was measured per line, so headings, paragraphs, bullets and the Properties line each got a different width and started at a different place on a wide screen. The column is now one fixed width (about 100 characters) kept at the left, with the title, the Properties line and the text lined up.
+- **The editor fills the pane.** On a wide screen there is no inner card, and the editor grows to the height of the pane instead of stopping at 340 pixels with an empty strip below, and a click below the text keeps typing at the end of the note. The Notes list fills its pane too, and the labels in Properties line up with the top of their fields.
+
 ## [2.50.0] - 2026-12-02
 
 ### Added
