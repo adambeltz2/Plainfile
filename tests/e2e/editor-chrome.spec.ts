@@ -41,3 +41,15 @@ test('the editor header keeps the title and the note actions, with the tools as 
   await tools.getByRole('button', { name: 'Details' }).click();
   await expect(page.locator('#note-side')).toBeHidden();
 });
+
+test('the notes list is one line per note, with the full title as a tooltip, and a sort menu instead of four buttons', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const long = '2026.11.30 - Transform-HJ - HJ & SIs PMO Weekly Updates and Planning Notes for the Quarter';
+  await openVault(page, { 'a.md': `---\ntitle: "${long}"\n---\nText\n`, 'b.md': '# B\n' });
+  await nav(page, 'Notes').click();
+  const row = page.locator('#note-list .note-item', { hasText: '2026.11.30' });
+  await expect(row).toHaveAttribute('title', long);
+  expect((await row.boundingBox())!.height).toBeLessThan(32); // one line, not three
+  await expect(page.locator('#note-sort')).toBeVisible();
+  await expect(page.locator('#note-sort option')).toHaveText(['Folders', 'A to Z', 'Changed', 'Type']);
+});

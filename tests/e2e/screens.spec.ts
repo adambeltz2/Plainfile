@@ -544,19 +544,20 @@ test.describe('phone layout (2.21.2)', () => {
     expect(title!.height, 'the calendar title is on one line').toBeLessThan(40);
     await page.locator('.tabbar').getByRole('button', { name: 'Notes' }).click();
     await page.locator('.side-toggle').click();
-    const labels = await page.locator('.note-sort button').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().height));
-    expect(Math.max(...labels), 'no sort label wraps').toBeLessThan(40);
+    const sort = await page.locator('#note-sort').boundingBox();
+    expect(sort!.height, 'the sort menu is one line').toBeLessThan(40);
     for (const b of await page.locator('button.chip, .btn.small').all())
       if (await b.isVisible()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(31);
   });
 });
 
-test('on a phone the Notes sort switch spans the list', async ({ page }) => {
+test('on a phone the Notes sort menu fits beside the count', async ({ page }) => {
   await page.goto('/');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Try the sample vault' }).click();
   await page.locator('.tabbar').getByRole('button', { name: 'Notes' }).click();
   await page.locator('.side-toggle').click();
-  const sw = await page.locator('.note-sort').boundingBox();
-  expect(sw!.width).toBeGreaterThan(300);
+  const sw = await page.locator('#note-sort').boundingBox();
+  expect(sw!.width).toBeGreaterThan(120);
+  expect((await page.locator('.note-sortbar').boundingBox())!.width).toBeGreaterThan(300);
 });

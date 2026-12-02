@@ -690,16 +690,16 @@ test('the Notes list can be one flat list: A to Z, by when it changed, or by typ
   await nav(page, 'Notes').click();
   await (await noteItem(page, 'Beta')).click();
   await expect(page.locator('.note-total')).toContainText('133 notes');
-  await expect(page.locator('.note-sort button[aria-pressed="true"]')).toHaveText('Folders');
-  await page.locator('.note-sort').getByRole('button', { name: 'A to Z' }).click();
+  await expect(page.locator('#note-sort')).toHaveValue('folders');
+  await page.locator('#note-sort').selectOption('az');
   await expect(page.locator('#note-list .note-item').first()).toContainText('Alpha');
   await expect(page.locator('#note-list .note-item').first().locator('.note-where')).toHaveText('zeta'); // the folder rides along
   await expect(page.locator('#note-list .note-item')).toHaveCount(100);
   await page.getByRole('button', { name: 'Show 33 more' }).click();
   await expect(page.locator('#note-list .note-item')).toHaveCount(133);
-  await page.locator('.note-sort').getByRole('button', { name: 'Changed' }).click();
+  await page.locator('#note-sort').selectOption('changed');
   await expect(page.locator('#note-list .folder').first()).toHaveText('Today');
-  await page.locator('.note-sort').getByRole('button', { name: 'Type' }).click();
+  await page.locator('#note-sort').selectOption('type');
   await expect(page.locator('#note-list .folder').first()).toHaveText('People (1)');
   await page.locator('#note-filter').fill('cara');
   await expect(page.locator('#note-list .note-item')).toHaveCount(1);

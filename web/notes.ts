@@ -16,7 +16,7 @@ import { findProject } from '../src/quickline';
 import { linkTargets, suggestionsFor, type LinkTarget } from '../src/vocabulary';
 import { ConflictError } from '../src/storage';
 import { nameForTitle } from '../src/rename';
-import { groupNotes, NOTE_SORTS } from '../src/notelist';
+import { groupNotes, NOTE_SORTS, type NoteSort } from '../src/notelist';
 import { readingStats } from '../src/render';
 import { MOD } from './keys';
 import { isMeetingNote, meetingChain } from '../src/meetings';
@@ -472,7 +472,7 @@ export function listHtml(): string {
   const limit = notes.listPages * page;
   const groups = groupNotes(all, notes.sort, today());
   let h = '';
-  const switcher = `<div class="seg note-sort" role="group" aria-label="Arrange the list">${NOTE_SORTS.map(([id, label]) => `<button data-act="notes-sort" data-sort="${id}" aria-pressed="${notes.sort === id}">${label}</button>`).join('')}</div>`;
+  const sorter = `<label class="sr" for="note-sort">Arrange the list</label><select id="note-sort" class="inp note-sort" title="Arrange the list">${NOTE_SORTS.map(([id, label]) => `<option value="${id}"${notes.sort === id ? ' selected' : ''}>${label}</option>`).join('')}</select>`;
   if (!q && notes.sort === 'folders') {
     const pins = pinnedNotes();
     const recent = [...idxNotes()]
@@ -489,7 +489,7 @@ export function listHtml(): string {
     const where = flat
       ? `<i class="mono note-where">${esc(notes.sort === 'changed' && localDateOf(n.mtime) === today() ? new Date(n.mtime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : dirname(n.path) || '(top level)')}</i>`
       : '';
-    return `<button class="item note-item${flat ? ' flat' : ''}" data-note="${esc(n.path)}" aria-current="${n.path === notes.path}"><span>${kindIcon(n)}${esc(n.title)}</span>${where}</button>`;
+    return `<button class="item note-item${flat ? ' flat' : ''}" data-note="${esc(n.path)}" aria-current="${n.path === notes.path}" title="${esc(n.title)}"><span class="note-title">${kindIcon(n)}${esc(n.title)}</span>${where}</button>`;
   };
   for (const g of groups) {
     if (count >= limit) break;
@@ -504,7 +504,7 @@ export function listHtml(): string {
   if (all.length > limit) {
     h += `<p class="muted small" style="margin:10px 0 4px">Showing ${limit} of ${all.length} notes. Type in the filter to narrow them.</p><button class="btn small" data-act="notes-more">Show ${Math.min(page, all.length - limit)} more</button>`;
   }
-  h = `${switcher}<div class="small muted note-total">${all.length} note${all.length === 1 ? '' : 's'}${q ? ' match' : ''}</div>${h}`;
+  h = `<div class="note-sortbar">${sorter}<span class="small muted note-total">${all.length} note${all.length === 1 ? '' : 's'}${q ? ' match' : ''}</span></div>${h}`;
   return h;
 }
 
@@ -737,8 +737,25 @@ export function input(e: Event): boolean {
   return false;
 }
 
+/** Arrange the list of notes (Folders, A to Z, Changed, Type), and remember the choice in this browser. */
+function setNoteSort(v: NoteSort): void {
+  notes.sort = v;
+  notes.listPages = 1;
+  try {
+    localStorage.setItem('plainfile.notesort', v);
+  } catch {
+    /* the choice just is not remembered */
+  }
+  const list = document.getElementById('note-list');
+  if (list) list.innerHTML = listHtml();
+}
+
 export function change(e: Event): boolean {
   const t = e.target as HTMLInputElement | HTMLSelectElement;
+  if (t.id === 'note-sort') {
+    setNoteSort(t.value as NoteSort);
+    return true;
+  }
   if (t.id === 'note-title') {
     commitTitle(t as HTMLInputElement);
     return true;

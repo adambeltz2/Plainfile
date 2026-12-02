@@ -2,7 +2,6 @@ import { listTrash, purgeTrashItem } from '../src/delete';
 import { fullPath } from '../src/filepath';
 import { addDefaultFrontmatter, removeFrontmatterListItem, setProjects } from '../src/frontmatter';
 import { readVersion } from '../src/history';
-import type { NoteSort } from '../src/notelist';
 import { parseNote } from '../src/parse';
 import { noteProjects } from '../src/projects';
 import { errorMessage, render, state, today } from './store';
@@ -107,19 +106,6 @@ export async function click(target: HTMLElement): Promise<boolean> {
     case 'add-prop':
       applyProperty(act.dataset.key ?? '', act.dataset.val ?? '');
       return true;
-    case 'notes-sort': {
-      const v = act.dataset.sort as NoteSort;
-      notes.sort = v;
-      notes.listPages = 1;
-      try {
-        localStorage.setItem('plainfile.notesort', v);
-      } catch {
-        /* the choice just is not remembered */
-      }
-      const list = document.getElementById('note-list');
-      if (list) list.innerHTML = listHtml();
-      return true;
-    }
     case 'notes-more': {
       notes.listPages += 1;
       const list = document.getElementById('note-list');
