@@ -1080,8 +1080,8 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
   .hubwrap.tbl { grid-template-columns: 160px minmax(0, 1fr); }
   .hubwrap.tbl.norail { grid-template-columns: minmax(0, 1fr); }
 }
-.thead, .trow { display: grid; grid-template-columns: 44px minmax(0, 1fr) 130px 120px 120px; gap: 10px; align-items: center; }
-.hubwrap.tbl.norail .thead, .hubwrap.tbl.norail .trow { grid-template-columns: 44px minmax(0, 1fr) 130px 120px; }
+.thead, .trow { display: grid; grid-template-columns: 44px minmax(0, 1fr) 130px 120px 150px; gap: 10px; align-items: center; }
+.hubwrap.tbl.norail .thead, .hubwrap.tbl.norail .trow { grid-template-columns: 44px minmax(0, 1fr) 120px 150px; }
 .thead { padding: 4px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mute); border-bottom: 1px solid var(--line); margin-bottom: 2px; }
 .trow { padding: 5px 8px; }
 .trow .tcb { display: flex; gap: 6px; align-items: center; }
@@ -1090,7 +1090,8 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 .trow .tx { color: var(--mute); font-size: 12.5px; }
 .trow .tc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--mute); }
 .trow .tc.due { color: var(--fg); font-variant-numeric: tabular-nums; }
-.trow .age { margin: 0 0 0 4px; }
+.trow .age { margin: 0 0 0 4px; white-space: nowrap; }
+.trow .tc.due { overflow: visible; white-space: nowrap; }
 /* With a task open beside the list there is no room for every column: the pane shows its project and who, so the table keeps Task and Due. */
 .hubwrap.tbl.has-editor .thead, .hubwrap.tbl.has-editor .trow { grid-template-columns: 44px minmax(0, 1fr) auto; }
 .hubwrap.tbl.has-editor .trow .tc:not(.due), .hubwrap.tbl.has-editor .thead span:not(:nth-child(-n + 2)):not(:last-child) { display: none; }

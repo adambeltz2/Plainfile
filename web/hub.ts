@@ -196,6 +196,7 @@ function tasksOf(idx: NonNullable<typeof state.index>, path: string): HubTask[] 
 /** Start fresh for a project: the filters of one project make no sense in another. */
 export function resetFor(path: string): void {
   if (hubState.project === path) return;
+  for (const k of [...hubState.secs]) if (k.startsWith('bar-')) hubState.secs.delete(k); // no filter menu is left open on the next project
   Object.assign(hubState, {
     project: path,
     filters: newFilters(),
@@ -972,6 +973,11 @@ export async function click(target: HTMLElement): Promise<boolean> {
   if (hubState.viewOpen && !target.closest('.hub-viewmenu')) {
     hubState.viewOpen = false;
     document.querySelector('.hub-viewmenu')?.removeAttribute('open');
+  }
+  // The same for the filter menus on the bar: a click anywhere else folds them (a choice inside one keeps it open, to pick more).
+  if (!target.closest('.fpop')) {
+    for (const k of [...hubState.secs]) if (k.startsWith('bar-')) hubState.secs.delete(k);
+    for (const o of document.querySelectorAll('.fpop[open]')) o.removeAttribute('open');
   }
   const cardOpen = target.closest<HTMLElement>('[data-card-open]');
   if (cardOpen?.dataset.cardOpen && !target.closest('button')) {

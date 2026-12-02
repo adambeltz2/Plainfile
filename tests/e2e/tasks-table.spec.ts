@@ -67,6 +67,35 @@ test.describe('the table layout (View menu), a switch to compare with the origin
     await expect(page.locator('li.trow')).toHaveCount(3);
   });
 
+  test('a filter menu folds when you click anywhere else, and one opens at a time', async ({ page }) => {
+    await openVault(page, FILES);
+    await turnOn(page);
+    await page.locator('.fpop > summary', { hasText: 'People' }).click();
+    await expect(page.locator('.fpop[open]')).toHaveCount(1);
+    await page.locator('.fpop > summary', { hasText: 'Tags' }).click();
+    await expect(page.locator('.fpop[open]')).toHaveCount(1);
+    await expect(page.locator('.fpop[open] > summary')).toContainText('Tags');
+    await page.locator('#hub-q').click();
+    await expect(page.locator('.fpop[open]')).toHaveCount(0);
+    // Open one, then go to a project from the rail: it is not left open on the next screen.
+    await page.locator('.fpop > summary', { hasText: 'People' }).click();
+    await page
+      .locator('.hub-rail')
+      .getByRole('button', { name: /Website relaunch/ })
+      .click();
+    await expect(page.locator('.fpop[open]')).toHaveCount(0);
+  });
+
+  test('a late badge is shown whole, not cut off', async ({ page }) => {
+    await openVault(page, FILES);
+    await turnOn(page);
+    const badge = page.locator('li.trow', { hasText: 'Write copy' }).locator('.age');
+    await expect(badge).toHaveText('2d late');
+    const box = await badge.boundingBox();
+    const cell = await page.locator('li.trow', { hasText: 'Write copy' }).locator('.due').boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual((cell?.x ?? 0) + (cell?.width ?? 0) + 1);
+  });
+
   test('inside one project the rail and the Project column go away, with a way back', async ({ page }) => {
     await openVault(page, FILES);
     await turnOn(page);

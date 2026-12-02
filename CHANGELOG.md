@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.47.1] - 2026-12-02
+
+### Fixed
+- **Table layout for Tasks:** the "late" badge in the Due column is shown whole instead of cut off, and a filter menu on the bar folds when you click anywhere else or go to another project, instead of staying open.
+
 ## [2.47.0] - 2026-12-02
 
 ### Added
