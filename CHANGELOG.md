@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.49.0] - 2026-12-02
+
+### Changed
+- **The Properties line is a toggle.** Press it to open the frontmatter and press the bar again to close it. It no longer folds itself when you click away, and it stays as you left it for that note until you close the app. A cursor you move into it (an arrow key up from the text, a jump to one of its lines) still opens it, and closing it while the cursor is inside moves the cursor to the text below.
+
+### Added
+- **`series:` offers the recurring meetings you already have**, as you type it in the frontmatter, with spaces allowed in a name. A suggestion that matches exactly what you typed is no longer offered.
+- **A missing space after a colon is read as you meant it.** `series:HJ-SI-PMO-Weekly` used to make the whole frontmatter unreadable, so Properties showed no series and no other fields. Now the note is read as `series: HJ-SI-PMO-Weekly`, the Properties panel says which line needs the space, and "Add the missing space" fixes the file with that one change.
+
 ## [2.48.0] - 2026-12-02
 
 ### Changed

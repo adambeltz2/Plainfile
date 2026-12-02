@@ -69,6 +69,8 @@ export const notes = {
   trashOpen: false,
   purgeArm: undefined as string | undefined,
   versions: [] as Version[],
+  /** Notes whose frontmatter was opened, so it is still open when you come back to them (this session only). */
+  fmOpen: new Set<string>(),
   /** Which tab of the right-hand panel is showing. */
   sideTab: 'props' as 'props' | 'links' | 'history',
   /** The note whose full list of people is showing in Properties (a long list shows the first few and "+N"). */

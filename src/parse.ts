@@ -1,3 +1,4 @@
+import { colonSlips, withColonSpaces } from './fmfix';
 import { parse as parseYaml } from 'yaml';
 import { extractInlineStatus, INLINE_STATUS_RE } from './inline-status';
 import { extractPriority, normalizePriority, stripPriority } from './priority';
@@ -76,6 +77,8 @@ export interface Note {
   tags: string[];
   frontmatter: Record<string, unknown>;
   frontmatterError?: string;
+  /** File lines (1-based) in the frontmatter that are missing the space after a colon, when that is what made it unreadable. */
+  frontmatterFixLines?: number[];
   headings: { level: number; text: string; line: number }[];
   links: LinkRef[];
   embeds: EmbedRef[];
@@ -226,6 +229,7 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
   // Frontmatter: only valid if the very first line is ---
   let fm: Record<string, unknown> = {};
   let fmError: string | undefined;
+  let fmFixLines: number[] | undefined;
   let bodyStart = 0;
   let fmEnd = -1;
   if (lines[0] === '---') {
@@ -242,6 +246,22 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) fm = parsed as Record<string, unknown>;
       } catch (e) {
         fmError = e instanceof Error ? e.message.split('\n')[0] : 'invalid frontmatter';
+        // A missing space after a colon (`series:Weekly`) is the usual cause: read it as it was meant, and say which line to fix.
+        const body = lines.slice(1, fmEnd);
+        const slips = colonSlips(body);
+        if (slips.length) {
+          try {
+            const again = parseYaml(withColonSpaces(body).lines.join('\n'));
+            if (again && typeof again === 'object' && !Array.isArray(again)) {
+              fm = again as Record<string, unknown>;
+              fmFixLines = slips.map((i) => i + 2);
+              const first = slips[0] as number;
+              fmError = `line ${first + 2}, "${body[first]}", needs a space after the colon. It is read as "${withColonSpaces(body).lines[first]}" for now.`;
+            }
+          } catch {
+            /* still not readable: the original message stands */
+          }
+        }
       }
     }
   }
@@ -375,6 +395,7 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
     tags: [...tags],
     frontmatter: fm,
     frontmatterError: fmError,
+    frontmatterFixLines: fmFixLines,
     headings,
     links,
     embeds,

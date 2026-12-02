@@ -1,3 +1,4 @@
+import { addMissingColonSpaces } from '../src/fmfix';
 import { listTrash, purgeTrashItem } from '../src/delete';
 import { fullPath } from '../src/filepath';
 import { addDefaultFrontmatter, removeFrontmatterListItem, setProjects } from '../src/frontmatter';
@@ -55,6 +56,13 @@ export async function click(target: HTMLElement): Promise<boolean> {
       if (!h || !notes.path) return true;
       const note = parseNote(notes.path, h.getText(), { mtime: 0, size: 0 });
       h.applyText(addDefaultFrontmatter(h.getText(), note.title, today()));
+      refreshSide();
+      return true;
+    }
+    case 'fix-colon': {
+      const h = notes.handle;
+      if (!h || !notes.path) return true;
+      h.applyText(addMissingColonSpaces(h.getText()));
       refreshSide();
       return true;
     }
