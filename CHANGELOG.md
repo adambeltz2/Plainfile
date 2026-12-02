@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.50.0] - 2026-12-02
+
+### Added
+- **The New meeting form has a Series box.** Type the recurring meeting this belongs to and it offers the series you already have (names with spaces work), then writes `series:` in the new note. Leave it empty and the line stays empty, as before.
+
 ## [2.49.0] - 2026-12-02
 
 ### Changed

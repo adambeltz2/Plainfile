@@ -4,7 +4,7 @@ import { esc } from './util';
 
 /**
  * A small dropdown for text fields: tags, people, projects and so on that already exist. A field opts
- * in with data-suggest="people|tags|projects|types|statuses|companies". It offers matches for the word being
+ * in with data-suggest="people|tags|projects|types|statuses|companies|series". It offers matches for the word being
  * typed, leaves out ones already in the field, and never takes over Enter unless you have moved onto
  * a suggestion, so Enter still submits a form.
  */
@@ -27,7 +27,8 @@ let quiet = false;
 function tokenAt(input: HTMLInputElement): { start: number; end: number; token: string } {
   const v = input.value;
   // A box that takes one name (a person, or a company, with a space in it) is matched as a whole, not word by word.
-  if (input.dataset.suggestOne !== undefined || input.dataset.suggest === 'companies') return { start: 0, end: v.length, token: v };
+  if (input.dataset.suggestOne !== undefined || input.dataset.suggest === 'companies' || input.dataset.suggest === 'series')
+    return { start: 0, end: v.length, token: v };
   const pos = input.selectionStart ?? v.length;
   let s = pos;
   while (s > 0 && !/[\s,]/.test(v[s - 1] ?? '')) s--;

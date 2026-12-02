@@ -35,6 +35,16 @@ describe('renderTemplate', () => {
     expect(r.content).toContain('- [ ] ');
   });
 
+  it('the Meeting template asks for a series and writes it, or leaves it empty', () => {
+    const t = byName('Meeting');
+    expect(t.prompts.map((p) => p.id)).toContain('series');
+    const named = renderTemplate(t, { title: 'Sync', attendees: '', project: '', series: 'Leadership sync' }, TODAY);
+    expect(named.content).toContain('tags: [meeting]\nseries: Leadership sync\nprevious:');
+    const none = renderTemplate(t, { title: 'Sync', attendees: '', project: '' }, TODAY);
+    expect(none.content).not.toContain('{{');
+    expect(none.content).toMatch(/\nseries:\s*\nprevious:/);
+  });
+
   it('places the cursor where {{cursor}} was and removes the marker', () => {
     const r = renderTemplate(byName('Meeting'), { title: 'x', attendees: '' }, TODAY);
     expect(r.content).not.toContain('{{');
