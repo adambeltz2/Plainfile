@@ -33,10 +33,9 @@ function sizeOf(n: number): string {
 
 export function historyHtml(): string {
   const n = notes.versions.length;
-  let h = `<h2 style="margin-top:16px">History <button class="btn small" data-act="history-toggle" aria-expanded="${notes.historyOpen}">${n} saved</button></h2>`;
   if (!n)
-    return `${h}<p class="muted small" style="margin:0">Earlier versions of this note appear here after you edit and save it, so a mistake can be undone even after you close it.</p>`;
-  if (!notes.historyOpen) return h;
+    return '<p class="muted small" style="margin:0">Earlier versions of this note appear here after you edit and save it, so a mistake can be undone even after you close it.</p>';
+  let h = '';
   const cur = notes.handle?.getText() ?? '';
   h += '<ul class="plain small">';
   for (const v of notes.versions) {

@@ -65,6 +65,7 @@ test.describe('version history', () => {
   test('keeps what was on disk before the first save, and lets you compare and restore it', async ({ page }) => {
     const dir = await openVault(page, { 'n.md': 'Original text' });
     await open(page, 'n');
+    await page.getByRole('tab', { name: /^History/ }).click();
     await expect(page.locator('#note-side')).toContainText('Earlier versions of this note appear here');
     await typeAtEnd(page, ' plus a mistake');
     await expect(page.locator('#note-status')).toHaveText('Saved');
@@ -74,8 +75,8 @@ test.describe('version history', () => {
     expect(files[0]).toContain('/n.md/');
     expect(await readFile(page, dir, files[0] as string)).toBe('Original text');
 
-    await expect(page.getByRole('button', { name: '1 saved' })).toBeVisible();
-    await page.getByRole('button', { name: '1 saved' }).click();
+    await expect(page.getByRole('tab', { name: /^History/ })).toContainText('1');
+    await expect(page.getByRole('button', { name: 'Compare' })).toBeVisible();
     await page.getByRole('button', { name: 'Compare' }).click();
     await expect(page.locator('#note-side .diff.plain-box')).toContainText('If you restore this');
     await expect(page.locator('#note-side .diff.plain-box .add')).toContainText('Original text');
@@ -105,7 +106,7 @@ test.describe('version history', () => {
     // Go to another note and come back: the version is still there.
     await page.locator('.note-item', { hasText: 'm' }).click();
     await page.locator('.note-item', { hasText: 'n' }).click();
-    await expect(page.getByRole('button', { name: '1 saved' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^History/ })).toContainText('1');
   });
 
   test('is kept out of the notes list and search', async ({ page }) => {

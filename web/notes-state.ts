@@ -69,7 +69,10 @@ export const notes = {
   trashOpen: false,
   purgeArm: undefined as string | undefined,
   versions: [] as Version[],
-  historyOpen: false,
+  /** Which tab of the right-hand panel is showing. */
+  sideTab: 'props' as 'props' | 'links' | 'history',
+  /** The note whose full list of people is showing in Properties (a long list shows the first few and "+N"). */
+  peopleAll: undefined as string | undefined,
   /** The Contents list in the side panel: open unless folded away. */
   tocOpen: true,
   lastSnapshotAt: undefined as number | undefined,
