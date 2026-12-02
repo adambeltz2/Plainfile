@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.47.0] - 2026-12-02
+
+### Added
+- **A table layout for Tasks, to compare with the current one.** On a wide screen, View ▸ "Table layout (new)" swaps the filters panel for one bar above the list (a menu each for Status, People, Tags, Priority and Created, with how many are on, plus Show done, Select tasks and Clear filters), and shows the tasks as a table: task, project, who and due, one line each with the full title in the tooltip. A slim project list sits on the left of All tasks and goes away inside one project (with ‹ All tasks to go back). Opening a task gives the editor more width, and the table keeps Task and Due while it is open. It is off until you turn it on, the choice is remembered on that device, and a phone keeps its layout.
+
 ## [2.46.0] - 2026-12-02
 
 ### Changed
