@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { localDate, nav, openViewMenu, openVault } from './helpers';
 
 const FILES: Record<string, string> = {
@@ -13,35 +13,33 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-async function turnOn(page: import('@playwright/test').Page): Promise<void> {
+async function tasks(page: Page): Promise<void> {
+  await openVault(page, FILES);
   await nav(page, 'Tasks').click();
-  await openViewMenu(page);
-  await page.locator('#hub-table').check();
 }
 
-test.describe('the table layout (View menu), a switch to compare with the original', () => {
-  test('is off at first: the filters panel is on the left, and the switch is in the View menu', async ({ page }) => {
-    await openVault(page, FILES);
-    await nav(page, 'Tasks').click();
+test.describe('Tasks on a wide screen: the filters panel, a table, and a short top', () => {
+  test('the tabs, search and View share one line, and the count tiles and Calendar link are gone from the top', async ({ page }) => {
+    await tasks(page);
     await expect(page.locator('.fpane')).toBeVisible();
-    await expect(page.locator('.fbar')).toHaveCount(0);
-    await openViewMenu(page);
-    await expect(page.locator('#hub-table')).not.toBeChecked();
-  });
-
-  test('replaces the side panel with one filter bar, and a slim project rail on All tasks', async ({ page }) => {
-    await openVault(page, FILES);
-    await turnOn(page);
-    await expect(page.locator('.fpane')).toHaveCount(0);
-    await expect(page.locator('.fbar')).toBeVisible();
-    await expect(page.locator('.hub-rail')).toBeVisible();
-    await expect(page.locator('.hub-rail')).toContainText('Website relaunch');
-    await expect(page.locator('.hub-rail')).toContainText('Home Lab');
+    const row = page.locator('.tabsrow');
+    await expect(row.locator('.tabs')).toBeVisible();
+    await expect(row.locator('#hub-q')).toBeVisible();
+    await expect(row.locator('.hub-viewmenu')).toBeVisible();
+    await expect(page.locator('.tab-link')).toHaveCount(0);
+    await expect(page.locator('.hub-dash')).toBeHidden(); // the panel has the same counts
+    await expect(page.locator('.fpane')).toContainText('Upcoming');
+    // Search and the tabs sit on the same line.
+    const a = await row.locator('.tabs').boundingBox();
+    const b = await row.locator('#hub-q').boundingBox();
+    expect(Math.abs((a?.y ?? 0) + (a?.height ?? 0) / 2 - ((b?.y ?? 0) + (b?.height ?? 0) / 2))).toBeLessThan(25);
+    // And the list starts close to the top: the column heads are within 130px of the tabs.
+    const head = await page.locator('.thead').boundingBox();
+    expect((head?.y ?? 0) - ((a?.y ?? 0) + (a?.height ?? 0))).toBeLessThan(130);
   });
 
   test('rows are a table with one line each: task, project, who, due', async ({ page }) => {
-    await openVault(page, FILES);
-    await turnOn(page);
+    await tasks(page);
     await expect(page.locator('.thead')).toContainText('Project');
     const row = page.locator('li.trow', { hasText: 'Write copy' });
     await expect(row).toHaveCount(1);
@@ -49,97 +47,94 @@ test.describe('the table layout (View menu), a switch to compare with the origin
     await expect(row.locator('.tc').nth(1)).toHaveText('@dana');
     await expect(row.locator('.due')).toContainText('2d late');
     await expect(row.locator('.tx')).toContainText('#web');
-    const h = (await row.boundingBox())?.height ?? 999;
-    expect(h).toBeLessThan(40); // one line, however long the title
+    expect((await row.boundingBox())?.height ?? 999).toBeLessThan(40); // one line, however long the title
     await expect(row.locator('.tt')).toHaveAttribute('title', /quite long indeed/);
   });
 
-  test('a filter menu opens on the bar, filters the list, and shows how many are on', async ({ page }) => {
-    await openVault(page, FILES);
-    await turnOn(page);
-    await expect(page.locator('li.trow')).toHaveCount(3);
-    await page.locator('.fpop > summary', { hasText: 'People' }).click();
-    await page.locator('.fpop-box').getByRole('button', { name: /@sam/ }).click();
-    await expect(page.locator('li.trow')).toHaveCount(1);
-    await expect(page.locator('li.trow')).toContainText('Rack the server');
-    await expect(page.locator('.fpop > summary', { hasText: 'People' })).toContainText('1');
-    await page.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(page.locator('li.trow')).toHaveCount(3);
-  });
-
-  test('a filter menu folds when you click anywhere else, and one opens at a time', async ({ page }) => {
-    await openVault(page, FILES);
-    await turnOn(page);
-    await page.locator('.fpop > summary', { hasText: 'People' }).click();
-    await expect(page.locator('.fpop[open]')).toHaveCount(1);
-    await page.locator('.fpop > summary', { hasText: 'Tags' }).click();
-    await expect(page.locator('.fpop[open]')).toHaveCount(1);
-    await expect(page.locator('.fpop[open] > summary')).toContainText('Tags');
-    await page.locator('#hub-q').click();
-    await expect(page.locator('.fpop[open]')).toHaveCount(0);
-    // Open one, then go to a project from the rail: it is not left open on the next screen.
-    await page.locator('.fpop > summary', { hasText: 'People' }).click();
-    await page
-      .locator('.hub-rail')
-      .getByRole('button', { name: /Website relaunch/ })
-      .click();
-    await expect(page.locator('.fpop[open]')).toHaveCount(0);
-  });
-
   test('a late badge is shown whole, not cut off', async ({ page }) => {
-    await openVault(page, FILES);
-    await turnOn(page);
-    const badge = page.locator('li.trow', { hasText: 'Write copy' }).locator('.age');
-    await expect(badge).toHaveText('2d late');
-    const box = await badge.boundingBox();
-    const cell = await page.locator('li.trow', { hasText: 'Write copy' }).locator('.due').boundingBox();
+    await tasks(page);
+    const r = page.locator('li.trow', { hasText: 'Write copy' });
+    const box = await r.locator('.age').boundingBox();
+    const cell = await r.locator('.due').boundingBox();
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual((cell?.x ?? 0) + (cell?.width ?? 0) + 1);
   });
 
-  test('inside one project the rail and the Project column go away, with a way back', async ({ page }) => {
-    await openVault(page, FILES);
-    await turnOn(page);
-    await page
-      .locator('.hub-rail')
-      .getByRole('button', { name: /Website relaunch/ })
-      .click();
-    await expect(page.locator('.hub-rail')).toHaveCount(0);
-    await expect(page.locator('.thead')).not.toContainText('Project');
-    await expect(page.locator('li.trow')).toHaveCount(2);
-    await page.getByRole('button', { name: '‹ All tasks' }).click();
-    await expect(page.locator('.hub-rail')).toBeVisible();
+  test('quick add is the first row of the table, above the groups, and adds a task', async ({ page }) => {
+    await tasks(page);
+    const add = page.locator('form.quick.addrow');
+    await expect(add).toBeVisible();
+    const head = await page.locator('.thead').boundingBox();
+    const form = await add.boundingBox();
+    const first = await page.locator('.hub-group').first().boundingBox();
+    expect(form?.y ?? 0).toBeGreaterThan(head?.y ?? 0);
+    expect(form?.y ?? 0).toBeLessThan(first?.y ?? 0);
+    await add.locator('input').fill(`Call Dana @dana due:${localDate(2)}`);
+    await add.locator('input').press('Enter');
+    await expect(page.locator('li.trow', { hasText: 'Call Dana' })).toHaveCount(1);
+    await expect(add.locator('input')).toHaveValue('');
   });
 
-  test('a row still opens its task, in a wider detail pane', async ({ page }) => {
-    await openVault(page, FILES);
-    await turnOn(page);
-    const list = (await page.locator('.hub-main').boundingBox())?.width ?? 0;
+  test('what is typed in the add row is kept when a group is folded or unfolded', async ({ page }) => {
+    await tasks(page);
+    const box = page.locator('form.quick.addrow input');
+    await box.fill('Half a thought');
+    await page.locator('.hub-group .grp').first().click();
+    await expect(box).toHaveValue('Half a thought');
+  });
+
+  test('inside one project there is no Project column and no add row (the + Task button is there)', async ({ page }) => {
+    await tasks(page);
+    await page
+      .getByRole('group', { name: 'Show' })
+      .getByRole('button', { name: /^All\b/ })
+      .first()
+      .click();
+    await page
+      .locator('.fpane')
+      .getByRole('button', { name: /Website relaunch/ })
+      .click();
+    await expect(page.locator('.thead')).not.toContainText('Project');
+    await expect(page.locator('form.quick.addrow')).toHaveCount(0);
+    await expect(page.locator('li.trow')).toHaveCount(2);
+  });
+
+  test('Detailed rows brings the longer rows back', async ({ page }) => {
+    await tasks(page);
+    await openViewMenu(page);
+    await page.locator('#hub-detailed').check();
+    await expect(page.locator('li.trow')).toHaveCount(0);
+    await expect(page.locator('li.task.simple, li.task').first()).toBeVisible();
+    await expect(page.locator('.thead')).toHaveCount(0);
+  });
+
+  test('a row still opens its task, in a wider detail pane that leaves the title room', async ({ page }) => {
+    await tasks(page);
     await page.locator('li.trow', { hasText: 'Ship it' }).click();
-    await expect(page.locator('.hub-status.has-editor')).toBeVisible();
     const pane = (await page.locator('.hub-status.has-editor').boundingBox())?.width ?? 0;
     expect(pane).toBeGreaterThan(440);
-    expect(list).toBeGreaterThan(0);
-    // The list narrows, so it keeps the title and the date and leaves the rest to the pane; the title still gets room.
     await expect(page.locator('li.trow', { hasText: 'Ship it' }).locator('.tc:not(.due)').first()).toBeHidden();
     const title = (await page.locator('li.trow', { hasText: 'Ship it' }).locator('.tt').boundingBox())?.width ?? 0;
     expect(title).toBeGreaterThan(150);
   });
 
-  test('ticking a row marks the task done, and the choice is remembered after a reload', async ({ page }) => {
-    await openVault(page, FILES);
-    await turnOn(page);
-    await page.locator('li.trow', { hasText: 'Ship it' }).locator('.cb').click();
-    await expect(page.locator('li.trow', { hasText: 'Ship it' })).toHaveClass(/done/);
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('plainfile:tasks-table'))).toBe('1');
+  test('with the panel folded, small count pills come back above the table', async ({ page }) => {
+    await tasks(page);
+    await expect(page.locator('.hub-dash')).toBeHidden();
+    await page.getByRole('button', { name: 'Hide the filters panel' }).click();
+    await expect(page.locator('.hub-dash')).toBeVisible();
+    await expect(page.locator('.hub-dash .cell').first()).toContainText('Overdue');
+    const h = (await page.locator('.hub-dash').boundingBox())?.height ?? 999;
+    expect(h).toBeLessThan(40);
+    // The list takes the room the panel left, instead of staying in a narrow first column.
+    expect((await page.locator('.hub-main').boundingBox())?.width ?? 0).toBeGreaterThan(700);
   });
 
-  test('is off on a phone, which keeps its layout', async ({ page }) => {
+  test('a phone keeps its layout: count tiles, short rows, the Filters button', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/');
-    await page.evaluate(() => localStorage.setItem('plainfile:tasks-table', '1'));
-    await openVault(page, FILES);
-    await nav(page, 'Tasks').click();
-    await expect(page.locator('.fbar')).toHaveCount(0);
+    await tasks(page);
     await expect(page.locator('li.trow')).toHaveCount(0);
+    await expect(page.locator('.hub-dash')).toBeVisible();
+    await expect(page.locator('.hub-filterbtn')).toBeVisible();
   });
 });

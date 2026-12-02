@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.48.0] - 2026-12-02
+
+### Changed
+- **Tasks is quieter at the top and lists tasks as a table.** On a wide screen the tabs, search and View share one line, the four big count tiles are gone (the filters panel on the left has the same counts, and small pills come back if you fold the panel), and quick add is the first row of the table instead of a box above it. Tasks are rows of task, project (on All tasks), who and due, one line each, with the full title as a tooltip, and a task open beside the list gets a wider editor. The Calendar link at the top is gone because View has it. A phone keeps its layout, and View ▸ Detailed rows brings the longer rows back.
+- The optional table layout from 2.47.0 (filter bar, project rail, View switch) is removed, since the table is now the way Tasks looks and the filters panel stays.
+
+### Fixed
+- Folding the filters panel on a wide screen left the list squeezed into a narrow column. It now takes the room.
+
 ## [2.47.1] - 2026-12-02
 
 ### Fixed
