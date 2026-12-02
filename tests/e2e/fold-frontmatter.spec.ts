@@ -17,49 +17,45 @@ async function open(page: import('@playwright/test').Page) {
   return dir;
 }
 
-test('the frontmatter is folded into one line saying what it holds, and the text starts right below it', async ({ page }) => {
+test('the frontmatter shows in full when a note opens, under a bar that closes it into one line saying what it holds', async ({ page }) => {
   await open(page);
-  const fold = page.locator('.cm-fmfold');
-  await expect(fold).toContainText('meeting · 2026-11-30 · transformhj · 3 people · #meeting');
-  await expect(page.locator('.cm-fm')).toHaveCount(0);
+  const bar = page.locator('.cm-fmfold');
+  await expect(bar).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.cm-fm').first()).toBeVisible();
+  await expect(page.locator('.cm-content')).toContainText('title: Herff Jones Daily PMO');
   await expect(page.locator('.cm-content')).toContainText('Agenda text here.');
+  await bar.click();
+  await expect(page.locator('.cm-fm')).toHaveCount(0);
+  await expect(bar).toContainText('meeting · 2026-11-30 · transformhj · 3 people · #meeting');
   await expect(page.locator('.cm-content')).not.toContainText('title: Herff Jones');
+  await expect(page.locator('.cm-content')).toContainText('Agenda text here.');
 });
 
-test('pressing the line opens the frontmatter for editing, and it stays open until you press the bar again', async ({ page }) => {
+test('it stays as you left it: clicking into the text or outside the editor never folds it, and only the bar does', async ({ page }) => {
   const dir = await open(page);
-  await page.locator('.cm-fmfold').click();
-  await expect(page.locator('.cm-fm').first()).toBeVisible();
-  await expect(page.locator('.cm-content')).toContainText('type: meeting');
-  await expect(page.locator('.cm-fmfold')).toHaveAttribute('aria-expanded', 'true');
   // Edit a value in it; the file follows.
-  await page.keyboard.press('ArrowDown');
+  await page.locator('.cm-content').getByText('title: Herff Jones Daily PMO').click();
   await page.keyboard.press('End');
   await page.keyboard.type(' v2');
   await expect.poll(() => readFileOrEmpty(page, dir, 'n.md')).toContain('title: Herff Jones Daily PMO v2');
-  // Clicking into the text does not fold it.
   await page.locator('.cm-content').getByText('Agenda text here.').click();
-  await expect(page.locator('.cm-fm').first()).toBeVisible();
   await expect(page.locator('.cm-content')).toContainText('type: meeting');
-  // Neither does clicking outside the editor.
   await page.locator('#note-title').click();
   await expect(page.locator('.cm-content')).toContainText('type: meeting');
-  // Pressing the bar closes it, and the text stays where it was.
+  // Pressing the bar folds it, the text stays where it was, and pressing again opens it.
   await page.locator('.cm-fmfold').click();
   await expect(page.locator('.cm-fm')).toHaveCount(0);
   await expect(page.locator('.cm-fmfold')).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('.cm-fmfold')).toContainText('meeting');
   await expect(page.locator('.cm-content')).toContainText('Agenda text here.');
-  // And it can be opened again.
   await page.locator('.cm-fmfold').click();
   await expect(page.locator('.cm-content')).toContainText('type: meeting');
 });
 
-test('closing it while the cursor is in it moves the cursor to the text, so typing goes there', async ({ page }) => {
+test('folding it while the cursor is in it moves the cursor to the text, so typing goes there', async ({ page }) => {
   const dir = await open(page);
+  await page.locator('.cm-content').getByText('type: meeting').click(); // the cursor is in the frontmatter
   await page.locator('.cm-fmfold').click();
-  await expect(page.locator('.cm-content')).toContainText('type: meeting');
-  await page.locator('.cm-fmfold').click();
+  await expect(page.locator('.cm-fm')).toHaveCount(0);
   await page.keyboard.type('ZZ');
   await expect.poll(() => readFileOrEmpty(page, dir, 'n.md')).toContain('ZZ');
   const file = await readFileOrEmpty(page, dir, 'n.md');
@@ -69,24 +65,26 @@ test('closing it while the cursor is in it moves the cursor to the text, so typi
 
 test('moving the cursor up into a folded frontmatter opens it', async ({ page }) => {
   await open(page);
+  await page.locator('.cm-fmfold').click();
+  await expect(page.locator('.cm-fm')).toHaveCount(0);
   await page.locator('.cm-content').getByText('Agenda text here.').click();
   await page.keyboard.press('Control+Home');
   await expect(page.locator('.cm-content')).toContainText('type: meeting');
   await expect(page.locator('.cm-fmfold')).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('each note remembers whether you opened it: another note starts folded, and coming back finds it as you left it', async ({ page }) => {
+test('each note remembers if you folded it: another note starts open, and coming back finds it as you left it', async ({ page }) => {
   await openVault(page, { 'n.md': NOTE, 'other.md': '---\ntitle: Other note\ntype: meeting\n---\n\nSecond.\n' });
   await nav(page, 'Notes').click();
   await (await noteItem(page, /^Herff Jones Daily PMO$/)).first().click();
   await page.locator('.cm-fmfold').click();
-  await expect(page.locator('.cm-content')).toContainText('type: meeting');
-  await (await noteItem(page, /^Other note$/)).first().click();
   await expect(page.locator('.cm-fmfold')).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('.cm-content')).not.toContainText('type: meeting');
-  await (await noteItem(page, /^Herff Jones Daily PMO$/)).first().click();
+  await (await noteItem(page, /^Other note$/)).first().click();
   await expect(page.locator('.cm-fmfold')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.cm-content')).toContainText('type: meeting');
+  await (await noteItem(page, /^Herff Jones Daily PMO$/)).first().click();
+  await expect(page.locator('.cm-fmfold')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.cm-content')).not.toContainText('type: meeting');
 });
 
 test('X-ray shows the whole file with nothing folded, and a note with no frontmatter has no folded line', async ({ page }) => {
@@ -96,6 +94,7 @@ test('X-ray shows the whole file with nothing folded, and a note with no frontma
   await expect(page.locator('.cm-content')).toContainText('title: Herff Jones Daily PMO');
   await page.keyboard.press('Control+Shift+x');
   await expect(page.locator('.cm-fmfold')).toBeVisible();
+  await expect(page.locator('.cm-fmfold')).toHaveAttribute('aria-expanded', 'true');
   await (await noteItem(page, /^plain$/)).first().click();
   await expect(page.locator('.cm-content')).toContainText('No frontmatter here.');
   await expect(page.locator('.cm-fmfold')).toHaveCount(0);

@@ -150,7 +150,7 @@ export async function openTaskEditor(id: string): Promise<void> {
     render();
   };
   if (notes.handle && notes.path === t.path) notes.pending = { line: t.line };
-  else if ((await loadNote(t.path, { line: t.line })) !== 'ok') hubState.editing = false;
+  else if ((await loadNote(t.path, { line: t.line, foldProperties: true })) !== 'ok') hubState.editing = false;
   editedSig = taskSig(t.path);
 }
 

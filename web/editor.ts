@@ -232,7 +232,7 @@ function frontmatterDecos(state: EditorState, open: boolean): DecorationSet {
  * from an arrow key or a jump to one of its lines, opens it too. Block decorations need a state field.
  */
 const frontmatterFold = StateField.define<{ open: boolean; deco: DecorationSet }>({
-  create: (state) => ({ open: false, deco: frontmatterDecos(state, false) }),
+  create: (state) => ({ open: true, deco: frontmatterDecos(state, true) }),
   update(v, tr) {
     let open = v.open;
     let said = false;
@@ -798,7 +798,7 @@ export function createEditor(o: {
   suggest?: Suggester;
   pasteImage?: (f: File) => Promise<string | null>;
   loadImage?: (rel: string) => Promise<string | undefined>;
-  /** The frontmatter starts open (the app remembers which notes you opened it in), and is told when it opens or closes. */
+  /** Whether the frontmatter starts open (it does unless this is false), and a callback for when it opens or closes. */
   frontmatterOpen?: boolean;
   onFrontmatter?: (open: boolean) => void;
 }): EditorHandle {
@@ -900,7 +900,7 @@ export function createEditor(o: {
     ],
   });
   const view = new EditorView({ state, parent: host });
-  if (o.frontmatterOpen) view.dispatch({ effects: fmOpen.of(true) });
+  if (o.frontmatterOpen === false) view.dispatch({ effects: fmOpen.of(false) });
   const text = (): string => view.state.doc.sliceString(0, view.state.doc.length, view.state.lineBreak);
 
   return {
@@ -909,8 +909,7 @@ export function createEditor(o: {
     getText: text,
     getSelection: () => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to),
     setText(t) {
-      // A different note starts folded again.
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: t }, effects: fmOpen.of(false) });
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: t }, effects: fmOpen.of(true) });
     },
     setXray(on) {
       view.dispatch({ effects: mode.reconfigure(on ? EditorView.contentAttributes.of({ class: 'cm-xray' }) : [livePreview, tableView, frontmatterFoldOn]) });

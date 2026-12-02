@@ -10,6 +10,8 @@ export interface At {
   offset?: number;
   /** A word to select once the note is open, such as the one a search matched. */
   find?: string;
+  /** The Tasks pane is small, so the frontmatter starts folded there (the Notes screen shows it open). */
+  foldProperties?: boolean;
 }
 
 function loadPanes(): { list: boolean; details: boolean } {
@@ -69,7 +71,9 @@ export const notes = {
   trashOpen: false,
   purgeArm: undefined as string | undefined,
   versions: [] as Version[],
-  /** Notes whose frontmatter was opened, so it is still open when you come back to them (this session only). */
+  /** Notes whose frontmatter you folded in Notes, which start folded when you come back to them (this session only). */
+  fmClosed: new Set<string>(),
+  /** Notes whose frontmatter you opened in the Tasks pane, which starts folded. */
   fmOpen: new Set<string>(),
   /** Which tab of the right-hand panel is showing. */
   sideTab: 'props' as 'props' | 'links' | 'history',

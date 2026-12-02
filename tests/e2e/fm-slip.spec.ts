@@ -33,8 +33,7 @@ test('series: offers the recurring meetings already named, even with spaces in t
   });
   await nav(page, 'Notes').click();
   await (await noteItem(page, /^Third$/)).first().click();
-  await page.locator('.cm-fmfold').click();
-  await page.locator('.cm-content').getByText('series:').click();
+  await page.locator('.cm-content').getByText('series:').click(); // the frontmatter is open when a note opens
   await page.keyboard.press('End');
   await page.keyboard.type('Lead');
   const tip = page.locator('.cm-tooltip-autocomplete');
