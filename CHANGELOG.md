@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.46.0] - 2026-12-02
+
+### Changed
+- **The Notes details panel is three tabs.** Properties (with Contents under it), Links (what links here, and a meeting's topics) and History each have their own tab, and the Links and History tabs show how many they hold. A long list of people shows the first four and "+N more". The ⋯ menu's History opens the History tab.
+
 ## [2.45.0] - 2026-12-02
 
 ### Changed

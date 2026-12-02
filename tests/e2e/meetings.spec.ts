@@ -32,6 +32,7 @@ test.describe('a meeting note', () => {
     await expect(page.getByRole('button', { name: '‹ Previous' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Next ›' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Next meeting…' })).toBeVisible();
+    await page.getByRole('tab', { name: /^Links/ }).click();
     const topics = page.locator('#note-side');
     await expect(topics).toContainText('Topics');
     await expect(topics.locator('li', { hasText: 'Hiring plan' })).toContainText('last discussed');

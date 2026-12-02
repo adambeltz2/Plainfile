@@ -1050,3 +1050,6 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 .te-details .hub-taskpanel .tp-title, .te-details .hub-taskpanel .tp-kind { display: none; }
 .te-slot { flex: 1 1 auto; min-height: 320px; border: 1px solid var(--line); border-radius: 6px; overflow: auto; }
 .te-foot { min-height: 1.2em; }
+.side-tabs { margin: -4px 0 10px; }
+.side-tabs .tab { padding: 6px 10px; font-size: 13px; }
+.side-tabs .tab .n { font-variant-numeric: tabular-nums; opacity: 0.7; font-weight: 400; }

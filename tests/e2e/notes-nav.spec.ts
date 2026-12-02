@@ -442,6 +442,8 @@ test('Linked from shows each linking note by title with the line the link is on,
   });
   await nav(page, 'Notes').click();
   await (await noteItem(page, 'Target')).click();
+  await expect(page.getByRole('tab', { name: /^Links/ })).toContainText('2');
+  await page.getByRole('tab', { name: /^Links/ }).click();
   const list = page.locator('#note-side .backlinks');
   await expect(list.locator('li')).toHaveCount(2);
   await expect(list).toContainText('First source');

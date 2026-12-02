@@ -134,7 +134,17 @@ export async function click(target: HTMLElement): Promise<boolean> {
       notes.handle?.goToLine(Number(act.dataset.line));
       return true;
     case 'history-toggle':
-      notes.historyOpen = !notes.historyOpen;
+      notes.sideTab = 'history';
+      refreshSide();
+      return true;
+    case 'side-tab': {
+      const t = act.dataset.tab;
+      if (t === 'props' || t === 'links' || t === 'history') notes.sideTab = t;
+      refreshSide();
+      return true;
+    }
+    case 'people-all':
+      notes.peopleAll = notes.peopleAll === notes.path ? undefined : notes.path;
       refreshSide();
       return true;
     case 'ver-compare': {

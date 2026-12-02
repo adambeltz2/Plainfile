@@ -15,7 +15,7 @@ import { historyHtml } from './notes-history';
 
 /**
  * The right-hand side of the Notes screen: Properties (the title, type, status, due, priority, projects, people and tags of the open
- * note), Contents, the topics of a meeting, Linked from, and History. Built from the open note, and from the editor's text.
+ * note, with its Contents) | Links (Linked from, and the topics of a meeting) | History, as tabs. Built from the open note, and from the editor's text.
  */
 const STATUSES = ['todo', 'doing', 'waiting', 'done'];
 /** The priorities offered in Properties. Any A to Z already in a note is kept and shown as well. */
@@ -108,15 +108,25 @@ function propsHtml(): string {
     rows.push(`<dt>${esc(k)}</dt><dd>${val}</dd>`);
   }
   const who = listOf(fm.people).map((x) => x.replace(/^@/, ''));
+  const SHOWN = 4;
+  const allWho = notes.peopleAll === notes.path;
+  const seen = allWho || who.length <= SHOWN + 1 ? who : who.slice(0, SHOWN);
+  const hidden = who.length - seen.length;
+  const moreBtn =
+    hidden > 0
+      ? `<button class="chip quiet plain-btn" data-act="people-all" title="Show everyone">+${hidden} more</button>`
+      : allWho && who.length > SHOWN + 1
+        ? '<button class="chip quiet plain-btn" data-act="people-all">Show fewer</button>'
+        : '';
   rows.push(
-    `<dt>people</dt><dd class="projrow">${who
+    `<dt>people</dt><dd class="projrow">${seen
       .map(
         (name) =>
           `<span class="chip projchip"><span>${esc(name.replace(/-/g, ' '))}</span><button class="plain-btn x" data-act="person-remove" data-name="${esc(name)}" aria-label="Remove ${esc(name.replace(/-/g, ' '))}">×</button></span>`,
       )
       .join(
         '',
-      )}<form data-person-add class="projadd"><input id="prop-person" class="inp" type="text" autocomplete="off" data-suggest="people" data-suggest-one data-suggest-sep="" placeholder="${who.length ? '+ Another person' : '+ Add a person'}" aria-label="Add a person"><button class="btn small" type="submit">Add</button></form></dd>`,
+      )}${moreBtn}<form data-person-add class="projadd"><input id="prop-person" class="inp" type="text" autocomplete="off" data-suggest="people" data-suggest-one data-suggest-sep="" placeholder="${who.length ? '+ Another person' : '+ Add a person'}" aria-label="Add a person"><button class="btn small" type="submit">Add</button></form></dd>`,
   );
   const mine = noteProjects(n);
   const known = state.index ? listProjects(state.index) : [];
@@ -183,40 +193,61 @@ function meetingTopicsHtml(path: string): string {
   );
 }
 
+/** The three tabs of the panel, with how many links and saved versions each holds. */
+function tabsHtml(links: number): string {
+  const tab = (id: 'props' | 'links' | 'history', label: string, n?: number): string =>
+    `<button class="tab${notes.sideTab === id ? ' on' : ''}" role="tab" id="side-tab-${id}" aria-selected="${notes.sideTab === id}" data-act="side-tab" data-tab="${id}">${label}${n === undefined ? '' : ` <span class="n">${n}</span>`}</button>`;
+  return `<div class="tabs side-tabs" role="tablist" aria-label="Note details">${tab('props', 'Properties')}${tab('links', 'Links', links)}${tab('history', 'History', notes.versions.length)}</div>`;
+}
+
+function linksHtml(idx: NonNullable<typeof state.index>, back: { from: string; line: number }[]): string {
+  let h = back.length
+    ? `<ul class="plain backlinks">${back.map((b) => backlinkItem(idx, b)).join('')}</ul>`
+    : '<p class="muted small" style="margin:0">No other note links here.</p>';
+  const me = notes.path ? idx.notes.get(notes.path) : undefined;
+  if (me && isMeetingNote(me)) h += meetingTopicsHtml(me.path);
+  return h;
+}
+
+function projectHtml(idx: NonNullable<typeof state.index>): string {
+  const me = notes.path ? idx.notes.get(notes.path) : undefined;
+  if (!notes.path || !me || !isProjectNote(me)) return '';
+  const c = projectContents(idx, notes.path);
+  let h = `<h2 style="margin-top:16px">In this project <button class="btn small" data-open-project="${esc(notes.path)}">Dashboard</button></h2>`;
+  h += `<div class="row-gap" style="margin-top:0"><button class="btn small" data-act="proj-task" data-path="${esc(notes.path)}">+ Task</button><button class="btn small" data-act="proj-note" data-path="${esc(notes.path)}">+ Note</button></div>`;
+  h += `<p class="muted small" style="margin:8px 0 4px">${c.tasks.length} open task${c.tasks.length === 1 ? '' : 's'}, ${c.notes.length} note${c.notes.length === 1 ? '' : 's'}</p>`;
+  if (c.tasks.length) {
+    h += `<ul class="plain small">${c.tasks
+      .slice(0, 8)
+      .map(
+        (t) =>
+          `<li><button class="link" data-open="${esc(t.path)}" data-line="${t.line}">${esc(t.title)}</button>${t.due ? ` <span class="muted">${esc(t.due)}</span>` : ''}</li>`,
+      )
+      .join('')}</ul>`;
+  }
+  if (c.notes.length) {
+    h += `<ul class="plain small" style="margin-top:6px">${c.notes
+      .slice(0, 10)
+      .map((n) => `<li><button class="link" data-open="${esc(n.path)}">${esc(n.title)}</button></li>`)
+      .join('')}</ul>`;
+  }
+  return h;
+}
+
 function sideBody(): string {
   const idx = state.index;
   if (!notes.path || !idx) return '<h2>Note</h2><p class="muted small" style="margin:0">Open a note to see its properties, links and what changed.</p>';
   const back = idx.backlinks(notes.path);
-  let h = `<h2>Properties <button class="btn small" data-act="yaml" aria-pressed="${notes.yaml}">${notes.yaml ? 'Show form' : 'Show YAML'}</button></h2>${propsHtml()}`;
-  h += contentsHtml();
-  h += '<h2 style="margin-top:16px">Linked from</h2>';
-  h += back.length
-    ? `<ul class="plain backlinks">${back.map((b) => backlinkItem(idx, b)).join('')}</ul>`
-    : '<p class="muted small" style="margin:0">No other note links here.</p>';
   const me = idx.notes.get(notes.path);
-  if (me && isMeetingNote(me)) h += meetingTopicsHtml(me.path);
-  if (me && isProjectNote(me)) {
-    const c = projectContents(idx, notes.path);
-    h += `<h2 style="margin-top:16px">In this project <button class="btn small" data-open-project="${esc(notes.path)}">Dashboard</button></h2>`;
-    h += `<div class="row-gap" style="margin-top:0"><button class="btn small" data-act="proj-task" data-path="${esc(notes.path)}">+ Task</button><button class="btn small" data-act="proj-note" data-path="${esc(notes.path)}">+ Note</button></div>`;
-    h += `<p class="muted small" style="margin:8px 0 4px">${c.tasks.length} open task${c.tasks.length === 1 ? '' : 's'}, ${c.notes.length} note${c.notes.length === 1 ? '' : 's'}</p>`;
-    if (c.tasks.length) {
-      h += `<ul class="plain small">${c.tasks
-        .slice(0, 8)
-        .map(
-          (t) =>
-            `<li><button class="link" data-open="${esc(t.path)}" data-line="${t.line}">${esc(t.title)}</button>${t.due ? ` <span class="muted">${esc(t.due)}</span>` : ''}</li>`,
-        )
-        .join('')}</ul>`;
-    }
-    if (c.notes.length) {
-      h += `<ul class="plain small" style="margin-top:6px">${c.notes
-        .slice(0, 10)
-        .map((n) => `<li><button class="link" data-open="${esc(n.path)}">${esc(n.title)}</button></li>`)
-        .join('')}</ul>`;
-    }
+  const topics = me && isMeetingNote(me) ? meetingTopics(idx, me.path, today()).length : 0;
+  let h = tabsHtml(back.length + topics);
+  if (notes.sideTab === 'links') h += linksHtml(idx, back);
+  else if (notes.sideTab === 'history') h += historyHtml();
+  else {
+    h += `<h2>Properties <button class="btn small" data-act="yaml" aria-pressed="${notes.yaml}">${notes.yaml ? 'Show form' : 'Show YAML'}</button></h2>${propsHtml()}`;
+    h += contentsHtml() + projectHtml(idx);
   }
-  return h + historyHtml() + diffHtml();
+  return h + diffHtml();
 }
 
 /** One back-link: the note's title, and the line the link sits on, so you can tell what each mention says. */
