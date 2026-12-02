@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.52.0] - 2026-12-02
+
+### Changed
+- **A note opens with its Properties showing.** The frontmatter is open by default in Notes, under the bar that folds it into one line when you press it. Each note remembers if you folded it, until you close the app. The Tasks pane, which is small, still starts folded.
+
 ## [2.51.0] - 2026-12-02
 
 ### Fixed
