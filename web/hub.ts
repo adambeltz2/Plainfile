@@ -78,8 +78,6 @@ export const hubState = {
   statusOpen: false,
   /** Rows with every chip (status, added date, file) instead of the short row. Kept per device. */
   detailed: readDetailed(),
-  /** The table layout (a filter bar, a slim project rail, one-line rows) instead of the side filters panel. Wide screens only, kept per device. */
-  table: readTable(),
   /** The filters panel is folded away on a wide screen. */
   paneHidden: false,
   /** The filters flyout is open on a phone. */
@@ -110,19 +108,11 @@ function readDetailed(): boolean {
   }
 }
 
-function readTable(): boolean {
-  try {
-    return localStorage.getItem('plainfile:tasks-table') === '1';
-  } catch {
-    return false;
-  }
-}
-
 const PAGE = 25;
 const isNarrow = (): boolean => window.matchMedia('(max-width: 760px)').matches;
 
-/** The table layout is showing: it is switched on, and the window is wide enough for it. A phone keeps the layout it had. */
-const tableOn = (): boolean => hubState.table && !isNarrow();
+/** The table rows are showing: on a wide screen, unless Detailed rows is on. A phone keeps its short rows. */
+const tableOn = (): boolean => !hubState.detailed && !isNarrow();
 
 /**
  * The split view: on a wide screen a selected task's whole file opens in the live editor on the right, with the list
@@ -196,7 +186,6 @@ function tasksOf(idx: NonNullable<typeof state.index>, path: string): HubTask[] 
 /** Start fresh for a project: the filters of one project make no sense in another. */
 export function resetFor(path: string): void {
   if (hubState.project === path) return;
-  for (const k of [...hubState.secs]) if (k.startsWith('bar-')) hubState.secs.delete(k); // no filter menu is left open on the next project
   Object.assign(hubState, {
     project: path,
     filters: newFilters(),
@@ -328,71 +317,6 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
   );
 }
 
-/** One filter menu on the bar: a pill that opens the choices (the same buttons the side panel has). */
-function popover(name: string, title: string, on: number, body: string): string {
-  if (!body) return '';
-  const key = `bar-${name}`;
-  return `<details class="fpop" data-sec="${key}"${hubState.secs.has(key) ? ' open' : ''}><summary class="btn pill${on ? ' on' : ''}">${title}${on ? ` · ${on}` : ''} ▾</summary><div class="fpop-box"><div class="opts">${body}</div></div></details>`;
-}
-
-/** The table layout's filters: one bar above the list, with a menu for each kind of filter. */
-function filterBar(all: HubTask[], path: string): string {
-  const f = hubState.filters;
-  const facet = (kind: 'statuses' | 'people' | 'tags' | 'priorities', items: [string, string, number][]): string =>
-    items.map(([v, l, n]) => opt(esc(l), n, (f[kind] as string[]).includes(v), `data-hub-filter="${kind}:${esc(v)}"`)).join('');
-  const statuses = countBy(all.filter((t) => !f.hideDone || t.status !== 'done').map((t) => t.status)).map(([v, n]): [string, string, number] => [v, v, n]);
-  const people = countBy(all.flatMap((t) => t.people)).map(([v, n]): [string, string, number] => [v, `@${v}`, n]);
-  const tags = countBy(all.flatMap((t) => t.tags)).map(([v, n]): [string, string, number] => [v, `#${v}`, n]);
-  const priorities = countBy(all.map((t) => t.item.priority ?? '-'))
-    .sort((a, b) => priorityRank(a[0] === '-' ? undefined : a[0]) - priorityRank(b[0] === '-' ? undefined : b[0]))
-    .map(([v, n]): [string, string, number] => [v, v === '-' ? 'No priority' : `Priority ${v}`, n]);
-  const created = CREATED_FILTERS.map(([v, l]) =>
-    opt(l, all.filter((t) => createdMatches(t.item.created, v, today())).length, f.created === v, `data-hub-created="${v}"`),
-  ).join('');
-  const done = all.filter((t) => t.status === 'done').length;
-  return (
-    '<div class="fbar" role="group" aria-label="Filters">' +
-    (path === ALL_PROJECTS
-      ? ''
-      : `<button class="btn pill" data-open-project="${ALL_PROJECTS}" title="Back to every task, with the project list">‹ All tasks</button>`) +
-    popover('status', 'Status', f.statuses.length, facet('statuses', statuses)) +
-    popover('people', 'People', f.people.length, facet('people', people)) +
-    popover('tags', 'Tags', f.tags.length, facet('tags', tags)) +
-    popover('priority', 'Priority', f.priorities.length, priorities.length > 1 || f.priorities.length ? facet('priorities', priorities) : '') +
-    popover('created', 'Created', f.created ? 1 : 0, created) +
-    `<label class="sw"><input type="checkbox" id="hub-showdone"${f.hideDone ? '' : ' checked'}><span>Show done</span><span class="n">${done}</span></label>` +
-    '<span class="fbar-end">' +
-    (hubState.tab === 'tasks'
-      ? `<button class="btn small" data-hub-selectmode aria-pressed="${hubState.selectMode}">${hubState.selectMode ? 'Stop selecting' : 'Select tasks'}</button>`
-      : '') +
-    '<button class="btn small" data-hub-clear>Clear filters</button></span></div>'
-  );
-}
-
-/** The slim project list on the left of All tasks. Inside one project it is not shown. */
-function rail(): string {
-  const idx = state.index;
-  if (!idx) return '';
-  const projects = listProjects(idx);
-  const allOpen = tasksOf(idx, ALL_PROJECTS).filter((t) => t.status !== 'done').length;
-  const proj = (p: Project): string => opt(esc(p.title), p.openTasks, false, `data-open-project="${esc(p.path)}"`);
-  return (
-    '<nav class="hub-rail" aria-label="Projects"><h3>Projects</h3><div class="opts">' +
-    opt('All tasks', allOpen, true, `data-open-project="${ALL_PROJECTS}"`) +
-    projects
-      .filter((p) => p.active)
-      .map(proj)
-      .join('') +
-    (projects.some((p) => !p.active)
-      ? `<div class="fsub">Archived</div>${projects
-          .filter((p) => !p.active)
-          .map(proj)
-          .join('')}`
-      : '') +
-    '</div><button class="btn small" data-act="proj-back">All projects</button></nav>'
-  );
-}
-
 /** What a table row says after the title, quietly: tags, a status worth reading, a start date, sub-tasks and repeats. */
 function extraOf(t: HubTask): string {
   const bits: string[] = [];
@@ -410,6 +334,12 @@ function tableHead(): string {
   return `<div class="thead" aria-hidden="true"><span></span><span>Task</span>${proj ? '<span>Project</span>' : ''}<span>Who</span><span>Due</span></div>`;
 }
 
+/** The first row of the table on All tasks: the quick add line, in the task column. The same box and the same preview as before. */
+function addRow(): string {
+  const q = quickBar('hub-quick addrow');
+  return `${q.form}${quickBar('', true).below}`;
+}
+
 function tableRow(t: HubTask): string {
   const i = t.item;
   const on = hubState.selected.has(i.id);
@@ -420,7 +350,7 @@ function tableRow(t: HubTask): string {
     `<li class="task trow${i.done ? ' done' : ''}${i.id === state.selected ? ' sel' : ''}${on ? ' picked' : ''}" data-id="${esc(i.id)}" tabindex="0">` +
     `<span class="tcb"><input type="checkbox" class="selbox" data-hub-select="${esc(i.id)}"${on ? ' checked' : ''} aria-label="Select: ${esc(i.title)}">` +
     `<button class="cb" data-toggle="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${i.done ? 'Mark not done' : 'Mark done'}: ${esc(i.title)}">${i.done ? '✓' : ''}</button></span>` +
-    `<span class="tt" title="${esc(i.title)}">${priorityBadge(i.priority)}<span class="ttl">${esc(i.title)}</span>${extra ? ` <span class="tx">${extra}</span>` : ''}</span>` +
+    `<span class="tt" title="${esc(i.title)}"><span class="t ttl">${priorityBadge(i.priority)}${esc(i.title)}</span>${extra ? ` <span class="tx tmeta">${extra}</span>` : ''}</span>` +
     (proj ? `<span class="tc">${esc(t.projects?.[0] ?? '')}</span>` : '') +
     `<span class="tc">${t.people.map((w) => `@${esc(w)}`).join(' ')}</span>` +
     `<span class="tc due">${i.due ? esc(fmtDate(i.due)) : ''}${age ? ` <span class="age late">${esc(age.text)}</span>` : ''}</span></li>`
@@ -442,19 +372,31 @@ function viewMenu(tabs: [Tab, string][]): string {
     '<button class="vm-item" data-nav="calendar">Calendar →</button></div>' +
     (tasksTab
       ? `<label class="vm-row"><span>Group by</span><select id="hub-group" class="inp" aria-label="Group by">${GROUPS.map(([v, l]) => `<option value="${v}"${v === hubState.groupBy ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` +
-        (tableOn() ? '' : `<label class="vm-row check"><input type="checkbox" id="hub-detailed"${hubState.detailed ? ' checked' : ''}> Detailed rows</label>`)
+        `<label class="vm-row check"><input type="checkbox" id="hub-detailed"${hubState.detailed ? ' checked' : ''}> Detailed rows</label>`
       : '') +
-    (isNarrow() ? '' : `<label class="vm-row check"><input type="checkbox" id="hub-table"${hubState.table ? ' checked' : ''}> Table layout (new)</label>`) +
     '</div></details>'
   );
 }
 
-/** Search and View on one line, the four date counts under them, and the filters in use as removable chips. */
+/** Search and View (and the Filters button, which shows when the panel is folded) on one line. */
+function findLine(tabs: [Tab, string][]): string {
+  const f = hubState.filters;
+  const n = filterCount(f);
+  return (
+    `<div class="hub-find"><button class="btn pill hub-filterbtn" data-hub-pane aria-label="Filters${n ? `, ${n} on` : ''}">Filters${n ? ` · ${n} on` : ''}</button>` +
+    `<input id="hub-q" class="inp hub-q" type="search" autocomplete="off" spellcheck="false" placeholder="${hubState.project === ALL_PROJECTS ? 'Search all tasks…' : 'Search this project…'}" aria-label="Filter tasks in this project" value="${esc(f.text)}">` +
+    `${viewMenu(tabs)}</div>`
+  );
+}
+
+/**
+ * Under the tabs: the date counts (tiles on a phone, small pills on a wide screen once the filters panel is folded, since the panel has the
+ * same counts) and the filters in use as removable chips. On a phone the search line comes first; on a wide screen it sits beside the tabs.
+ */
 function toolbar(all: HubTask[], tabs: [Tab, string][]): string {
   const f = hubState.filters;
   const counts = viewCounts(all, today(), state.index ? listFollowUps(state.index).length : 0);
   const cur = currentView(f);
-  const n = filterCount(f);
   const dash: [QuickView, string][] = [
     ['late', 'Overdue'],
     ['today', 'Today'],
@@ -462,9 +404,7 @@ function toolbar(all: HubTask[], tabs: [Tab, string][]): string {
     ['none', 'No date'],
   ];
   return (
-    `<div class="hub-find"><button class="btn pill hub-filterbtn" data-hub-pane aria-label="Filters${n ? `, ${n} on` : ''}">Filters${n ? ` · ${n} on` : ''}</button>` +
-    `<input id="hub-q" class="inp hub-q" type="search" autocomplete="off" spellcheck="false" placeholder="${hubState.project === ALL_PROJECTS ? 'Search all tasks…' : 'Search this project…'}" aria-label="Filter tasks in this project" value="${esc(f.text)}">` +
-    `${viewMenu(tabs)}</div>` +
+    (isNarrow() ? findLine(tabs) : '') +
     (hubState.tab === 'tasks' || hubState.tab === 'board'
       ? `<div class="hub-dash" role="group" aria-label="Dates">${dash
           .map(
@@ -586,33 +526,30 @@ function groupsHtml(visible: HubTask[]): string {
   if (hubState.filters.followups) return followupsHtml();
   const groups = groupTasks(visible, hubState.groupBy, today(), justDone);
   if (!groups.length) return '<div class="empty">No tasks match. Clear a filter, or add one with <b>+ Task</b>.</div>';
-  return (
-    (tableOn() ? tableHead() : '') +
-    groups
-      .map((g) => {
-        const key = `${hubState.groupBy}:${g.key}`;
-        const collapsed = (g.key === 'done' || g.key === 'notstarted') !== hubState.toggled.has(key);
-        const limit = hubState.limits.get(key) ?? PAGE;
-        const pct = g.total ? Math.round((g.done / g.total) * 100) : 0;
-        let h = `<section class="hub-group"><button class="grp${g.late ? ' late' : ''}" data-hub-collapse="${esc(key)}" aria-expanded="${!collapsed}"><span>${collapsed ? '▸' : '▾'} ${esc(g.title)} <span class="n">${g.items.length}</span></span><span class="gprog" title="${g.done} of ${g.total} done"><i style="width:${pct}%"></i></span></button>`;
-        if (!collapsed) {
-          h += `<ul class="tasks${tableOn() ? ' ttable' : ''}">${g.items
-            .slice(0, limit)
-            .map((t) =>
-              tableOn()
-                ? tableRow(t)
-                : hubState.detailed
-                  ? row(t.item, { on: hubState.selected.has(t.item.id) })
-                  : simpleRow(t.item, metaOf(t), ageOf(t), { on: hubState.selected.has(t.item.id) }),
-            )
-            .join('')}</ul>`;
-          if (g.items.length > limit)
-            h += `<button class="btn small" data-hub-more="${esc(key)}">Show ${Math.min(PAGE, g.items.length - limit)} more of ${g.items.length - limit}</button>`;
-        }
-        return `${h}</section>`;
-      })
-      .join('')
-  );
+  return groups
+    .map((g) => {
+      const key = `${hubState.groupBy}:${g.key}`;
+      const collapsed = (g.key === 'done' || g.key === 'notstarted') !== hubState.toggled.has(key);
+      const limit = hubState.limits.get(key) ?? PAGE;
+      const pct = g.total ? Math.round((g.done / g.total) * 100) : 0;
+      let h = `<section class="hub-group"><button class="grp${g.late ? ' late' : ''}" data-hub-collapse="${esc(key)}" aria-expanded="${!collapsed}"><span>${collapsed ? '▸' : '▾'} ${esc(g.title)} <span class="n">${g.items.length}</span></span><span class="gprog" title="${g.done} of ${g.total} done"><i style="width:${pct}%"></i></span></button>`;
+      if (!collapsed) {
+        h += `<ul class="tasks${tableOn() ? ' ttable' : ''}">${g.items
+          .slice(0, limit)
+          .map((t) =>
+            tableOn()
+              ? tableRow(t)
+              : hubState.detailed
+                ? row(t.item, { on: hubState.selected.has(t.item.id) })
+                : simpleRow(t.item, metaOf(t), ageOf(t), { on: hubState.selected.has(t.item.id) }),
+          )
+          .join('')}</ul>`;
+        if (g.items.length > limit)
+          h += `<button class="btn small" data-hub-more="${esc(key)}">Show ${Math.min(PAGE, g.items.length - limit)} more of ${g.items.length - limit}</button>`;
+      }
+      return `${h}</section>`;
+    })
+    .join('');
 }
 
 function bulkHtml(): string {
@@ -714,12 +651,13 @@ export function html(path: string): string {
     ['activity', 'Activity'],
   ];
   const listTab = hubState.tab === 'tasks' || hubState.tab === 'board';
-  const tbl = tableOn() && listTab;
-  const showPane = listTab && !tbl && !(hubState.paneHidden && !isNarrow());
-  const bar = tbl ? filterBar(all, path) : '';
+  const tbl = tableOn() && hubState.tab === 'tasks';
+  const showPane = listTab && !(hubState.paneHidden && !isNarrow());
+  // The table's head and its first row (quick add, on All tasks) sit above #hub-body, so redrawing the groups never wipes a line being typed.
+  const head = tbl && !hubState.filters.followups ? `${tableHead()}${everything ? addRow() : ''}` : '';
   let body = '';
-  if (hubState.tab === 'tasks') body = `${toolbar(all, tabs)}${bar}<div id="hub-body">${groupsHtml(visible)}</div>`;
-  else if (hubState.tab === 'board') body = `${toolbar(all, tabs)}${bar}<div id="hub-body">${boardHtml(all, hubState.filters)}</div>`;
+  if (hubState.tab === 'tasks') body = `${toolbar(all, tabs)}${head}<div id="hub-body">${groupsHtml(visible)}</div>`;
+  else if (hubState.tab === 'board') body = `${toolbar(all, tabs)}<div id="hub-body">${boardHtml(all, hubState.filters)}</div>`;
   else if (hubState.tab === 'notes')
     body = d.notes.length
       ? `<ul class="plain pnotes">${d.notes
@@ -738,7 +676,7 @@ export function html(path: string): string {
   }
   const log = logHtml();
   return (
-    `<div class="hubwrap${hubState.selectMode || hubState.selected.size ? ' sel-on' : ''}${showPane || tbl ? '' : ' nopane'}${tbl ? ` tbl${everything ? '' : ' norail'}` : ''}${wideEditor() ? ' has-editor' : ''}">${showPane ? filtersPane(all, path, visible.length) : ''}${tbl && everything ? rail() : ''}${hubState.flyout && showPane ? '<div class="fly-back" data-hub-pane></div>' : ''}<div class="hub-main">` +
+    `<div class="hubwrap${hubState.selectMode || hubState.selected.size ? ' sel-on' : ''}${showPane ? '' : ' nopane'}${tbl ? ` tbl${everything ? ' allp' : ''}` : ''}${isNarrow() ? '' : ' wide'}${wideEditor() ? ' has-editor' : ''}">${showPane ? filtersPane(all, path, visible.length) : ''}${hubState.flyout && showPane ? '<div class="fly-back" data-hub-pane></div>' : ''}<div class="hub-main">` +
     `<div class="ed-head${everything ? ' all' : ''}"><div style="min-width:0"><h2 class="title">${esc(d.title)}</h2><div class="meta">${everything ? 'Every project' : d.active ? 'Active' : `Archived${d.completed ? ` · closed ${esc(fmtDate(d.completed))}` : ''}`}${d.created ? ` · started ${esc(fmtDate(d.created))}` : ''}${d.lastChange ? ` · last change ${esc(localDateOf(d.lastChange) === today() ? 'today' : fmtDate(localDateOf(d.lastChange)))}` : ''}</div>${next ? `<div class="small hub-nextaction"><b>Next:</b> <button class="link" data-open="${esc(next.path)}" data-line="${next.line}">${esc(next.title)}</button>${next.due ? ` <span class="muted">· ${esc(fmtDate(next.due))}</span>` : ''}</div>` : ''}</div>` +
     (everything
       ? '</div>'
@@ -746,11 +684,12 @@ export function html(path: string): string {
         `<span class="hub-wide-actions"><button class="btn" data-act="proj-note" data-path="${esc(path)}">+ Note</button><button class="btn" data-act="proj-meeting" data-name="${esc(name)}">+ Meeting</button>${statusButton(d)}<button class="btn" data-open="${esc(path)}">Open note</button></span>` +
         `<details class="hub-more"><summary class="btn" aria-label="More: new note, new meeting, open the project note">⋯</summary><div class="hub-more-box"><button class="btn" data-act="proj-note" data-path="${esc(path)}">+ Note</button><button class="btn" data-act="proj-meeting" data-name="${esc(name)}">+ Meeting</button>${statusButton(d)}<button class="btn" data-open="${esc(path)}">Open note</button></div></details></div></div>`) +
     (everything ? '' : projectBanner(d, openCount, all.length)) +
-    (everything ? `${quickBar('hub-quick').form}${quickBar('', true).below}` : '') +
+    (everything && !tbl ? `${quickBar('hub-quick').form}${quickBar('', true).below}` : '') +
     (d.summary && !everything ? `<p class="psummary">${esc(d.summary)}</p>` : '') +
     '<div class="tabsrow">' +
     `<div class="tabs" role="tablist">${tabs.map(([id, l]) => `<button role="tab" class="tab${hubState.tab === id ? ' on' : ''}" data-hub-tab="${id}" aria-selected="${hubState.tab === id}">${esc(l)}</button>`).join('')}</div>` +
-    '<button class="tab-link" data-nav="calendar" title="Tasks and dated notes by day">Calendar →</button></div>' +
+    (listTab && !isNarrow() ? findLine(tabs) : '<button class="tab-link" data-nav="calendar" title="Tasks and dated notes by day">Calendar →</button>') +
+    '</div>' +
     `<div class="hub-content">${hubState.tab === 'tasks' || hubState.tab === 'board' ? `<div id="hub-bulk">${bulkHtml()}</div>` : ''}${body}</div>${log ? `<div class="plog" aria-live="polite">${log}</div>` : ''}</div>${statusColumn(all)}</div>`
   );
 }
@@ -974,11 +913,6 @@ export async function click(target: HTMLElement): Promise<boolean> {
     hubState.viewOpen = false;
     document.querySelector('.hub-viewmenu')?.removeAttribute('open');
   }
-  // The same for the filter menus on the bar: a click anywhere else folds them (a choice inside one keeps it open, to pick more).
-  if (!target.closest('.fpop')) {
-    for (const k of [...hubState.secs]) if (k.startsWith('bar-')) hubState.secs.delete(k);
-    for (const o of document.querySelectorAll('.fpop[open]')) o.removeAttribute('open');
-  }
   const cardOpen = target.closest<HTMLElement>('[data-card-open]');
   if (cardOpen?.dataset.cardOpen && !target.closest('button')) {
     await openNote(cardOpen.dataset.cardOpen, { line: Number(cardOpen.dataset.line) });
@@ -1003,16 +937,6 @@ export async function click(target: HTMLElement): Promise<boolean> {
     const d = secSum.parentElement as HTMLDetailsElement;
     if (d.open) hubState.secs.delete(d.dataset.sec ?? '');
     else hubState.secs.add(d.dataset.sec ?? ''); // the click is about to toggle it
-    return false;
-  }
-  const popSum = target.closest<HTMLElement>('.fpop > summary');
-  if (popSum) {
-    // One filter menu is open at a time; the others fold when this one opens.
-    const d = popSum.parentElement as HTMLDetailsElement;
-    const was = d.open;
-    for (const k of [...hubState.secs]) if (k.startsWith('bar-')) hubState.secs.delete(k);
-    for (const o of document.querySelectorAll<HTMLDetailsElement>('.fpop[open]')) if (o !== d) o.removeAttribute('open');
-    if (!was) hubState.secs.add(d.dataset.sec ?? ''); // the click is about to open it
     return false;
   }
   const viewSum = target.closest<HTMLElement>('.hub-viewmenu > summary');
@@ -1237,17 +1161,6 @@ export function change(e: Event): boolean {
   if (t.id === 'hub-showdone') {
     state.log = undefined;
     hubState.filters.hideDone = !(t as HTMLInputElement).checked;
-    render();
-    return true;
-  }
-  if (t.id === 'hub-table') {
-    hubState.table = (t as HTMLInputElement).checked;
-    hubState.viewOpen = false;
-    try {
-      localStorage.setItem('plainfile:tasks-table', hubState.table ? '1' : '0');
-    } catch {
-      /* a remembered choice is a convenience */
-    }
     render();
     return true;
   }

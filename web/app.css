@@ -92,6 +92,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--fg); o
 .task.done .t { text-decoration: line-through; color: var(--mute); }
 .task .body { min-width: 0; flex: 1; }
 .task .t { overflow-wrap: anywhere; }
+.trow .t { overflow-wrap: normal; display: inline; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 3px; align-items: center; }
 .chip { font-size: 12px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--fg); }
 .chip.mono { font-family: var(--mono); }
@@ -1054,34 +1055,20 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 .side-tabs .tab { padding: 6px 10px; font-size: 13px; }
 .side-tabs .tab .n { font-variant-numeric: tabular-nums; opacity: 0.7; font-weight: 400; }
 
-/* ---------- Tasks: the table layout (View ▸ Table layout) ---------- */
-.fbar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 8px; position: relative; }
-.fbar .sw { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; margin-left: 4px; }
-.fbar .sw .n { color: var(--mute); font-variant-numeric: tabular-nums; }
-.fbar-end { margin-left: auto; display: flex; gap: 6px; }
-.fpop { position: relative; }
-.fpop > summary { list-style: none; cursor: pointer; }
-.fpop > summary::-webkit-details-marker { display: none; }
-.fpop > summary.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-.fpop-box { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 210px; max-width: 300px; max-height: 320px; overflow: auto; background: var(--bg); border: 2px solid var(--fg); border-radius: 8px; padding: 6px; }
-.hubwrap.tbl .hub-filterbtn { display: none; }
-.hub-rail { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; min-width: 0; padding-right: 10px; border-right: 1px solid var(--line); }
-.hub-rail h3 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mute); }
-.hub-rail .opt { font-size: 13px; }
-.hub-rail .opt span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hub-rail .btn { margin-top: 8px; }
+/* With the filters panel folded on a wide screen the list takes the room (the grid kept a 210px first column for a panel that was not there). */
 @media (min-width: 1061px) {
-  .hubwrap.tbl { grid-template-columns: 170px minmax(0, 1fr) minmax(230px, 270px); }
-  .hubwrap.tbl.norail { grid-template-columns: minmax(0, 1fr) minmax(230px, 270px); }
-  .hubwrap.tbl.has-editor { grid-template-columns: 170px minmax(0, 1fr) minmax(440px, 50%); }
-  .hubwrap.tbl.norail.has-editor { grid-template-columns: minmax(0, 1fr) minmax(440px, 52%); }
+  .hubwrap.nopane { grid-template-columns: minmax(0, 1fr) minmax(230px, 270px); }
 }
-@media (max-width: 1060px) {
-  .hubwrap.tbl { grid-template-columns: 160px minmax(0, 1fr); }
-  .hubwrap.tbl.norail { grid-template-columns: minmax(0, 1fr); }
-}
-.thead, .trow { display: grid; grid-template-columns: 44px minmax(0, 1fr) 130px 120px 150px; gap: 10px; align-items: center; }
-.hubwrap.tbl.norail .thead, .hubwrap.tbl.norail .trow { grid-template-columns: 44px minmax(0, 1fr) 120px 150px; }
+/* ---------- Tasks: the table (wide screens), tabs with search on one line, quick add as the first row ---------- */
+.hubwrap.wide .tabsrow { align-items: center; gap: 10px; margin-bottom: 8px; }
+.hubwrap.wide .tabsrow .hub-find { margin: 0; flex: 0 1 380px; }
+.hubwrap.wide .hub-dash { display: none; }
+.hubwrap.wide.nopane .hub-dash { display: flex; gap: 6px; margin: 0 0 8px; }
+.hubwrap.wide.nopane .hub-dash .cell { flex-direction: row; gap: 5px; width: auto; padding: 2px 10px; border-radius: 14px; align-items: baseline; }
+.hubwrap.wide.nopane .hub-dash .cell b { font-size: 12px; }
+.hubwrap.wide.nopane .hub-dash .cell i { font-size: 12px; }
+.thead, .trow { display: grid; grid-template-columns: 44px minmax(0, 1fr) 120px 150px; gap: 10px; align-items: center; }
+.hubwrap.allp .thead, .hubwrap.allp .trow { grid-template-columns: 44px minmax(0, 1fr) 130px 120px 150px; }
 .thead { padding: 4px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mute); border-bottom: 1px solid var(--line); margin-bottom: 2px; }
 .trow { padding: 5px 8px; }
 .trow .tcb { display: flex; gap: 6px; align-items: center; }
@@ -1089,9 +1076,19 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 .trow .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trow .tx { color: var(--mute); font-size: 12.5px; }
 .trow .tc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--mute); }
-.trow .tc.due { color: var(--fg); font-variant-numeric: tabular-nums; }
+.trow .tc.due { color: var(--fg); font-variant-numeric: tabular-nums; overflow: visible; white-space: nowrap; }
 .trow .age { margin: 0 0 0 4px; white-space: nowrap; }
-.trow .tc.due { overflow: visible; white-space: nowrap; }
-/* With a task open beside the list there is no room for every column: the pane shows its project and who, so the table keeps Task and Due. */
+/* The quick add line as the table's first row: a dashed box where the checkbox goes, then the box itself. */
+.quick.addrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 4px 8px; margin: 0 0 4px; border-bottom: 1px dashed var(--line); }
+.quick.addrow::before { content: ""; width: 15px; height: 15px; margin-left: 6px; border: 1.5px dashed var(--fg); border-radius: 4px; opacity: 0.55; }
+.quick.addrow .inp { border-color: transparent; background: transparent; }
+.quick.addrow .inp:hover, .quick.addrow .inp:focus { border-color: var(--line); background: var(--bg); }
+/* A task open beside the list: the pane shows its project and who, so the table keeps Task and Due, and the editor gets more room. */
 .hubwrap.tbl.has-editor .thead, .hubwrap.tbl.has-editor .trow { grid-template-columns: 44px minmax(0, 1fr) auto; }
 .hubwrap.tbl.has-editor .trow .tc:not(.due), .hubwrap.tbl.has-editor .thead span:not(:nth-child(-n + 2)):not(:last-child) { display: none; }
+@media (min-width: 1061px) {
+  .hubwrap.tbl.has-editor { grid-template-columns: 210px minmax(0, 1fr) minmax(440px, 50%); }
+  .hubwrap.tbl.has-editor.nopane { grid-template-columns: minmax(0, 1fr) minmax(440px, 52%); }
+}
+.hubwrap.tbl .qprev { margin: 0 0 6px 54px; }
+.hubwrap.tbl .qprev:empty { display: none; }

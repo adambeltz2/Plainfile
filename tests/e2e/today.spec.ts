@@ -219,7 +219,7 @@ test.describe('reschedule from Today', () => {
     await page.goto('/');
     const text = `- [ ] Pay rent due:${TODAY}\n- [ ] Other due:${TODAY}\n`;
     const dir = await openVault(page, { 'a.md': text });
-    await page.locator('li.task', { hasText: 'Pay rent' }).locator('.tmeta').click(); // the date line selects it, and shows Reschedule
+    await page.locator('li.task', { hasText: 'Pay rent' }).locator('.tt').click(); // the row selects it, and shows Reschedule
     await openTaskDetails(page);
     const panel = page.getByRole('group', { name: 'Reschedule this task' });
     await panel.getByRole('button', { name: 'Tomorrow' }).click();
@@ -232,7 +232,7 @@ test.describe('reschedule from Today', () => {
   test('the date box sets any date', async ({ page }) => {
     await page.goto('/');
     const dir = await openVault(page, { 'a.md': `- [ ] Pay rent due:${TODAY}\n` });
-    await page.locator('li.task', { hasText: 'Pay rent' }).locator('.tmeta').click();
+    await page.locator('li.task', { hasText: 'Pay rent' }).locator('.tt').click();
     await openTaskDetails(page);
     await page.locator('[data-resched-pick]').fill(localDate(3));
     await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`- [ ] Pay rent due:${localDate(3)}\n`);
@@ -261,7 +261,7 @@ test.describe('priority', () => {
   test('1, 2, 3 and 0 set and clear the priority of the selected task, changing one piece of the line', async ({ page }) => {
     const dir = await openVault(page, { 'work.md': NOTE });
     await nav(page, 'Today').click();
-    await page.locator('li.task', { hasText: 'Plain thing' }).locator('.tmeta').click(); // select it by its date
+    await page.locator('li.task', { hasText: 'Plain thing' }).locator('.tt').click(); // select it
     await page.keyboard.press('2');
     await expect.poll(() => readFile(page, dir, 'work.md')).toBe(NOTE.replace('- [ ] Plain thing', '- [ ] (B) Plain thing'));
     await expect(page.locator('.diff .add')).toContainText('(B) Plain thing');
@@ -338,7 +338,7 @@ test('on Tasks, a click selects the task: its lines and Reschedule are under Det
     'other.md': '# Other\n',
   });
   await nav(page, 'Tasks').click();
-  await page.locator('li.task', { hasText: 'Draft the memo' }).locator('.tmeta').click();
+  await page.locator('li.task', { hasText: 'Draft the memo' }).locator('.tt').click();
   await openTaskDetails(page);
   await expect(page.locator('.hub-taskpanel')).toContainText('work.md');
   await expect(page.locator('.hub-taskpanel')).toContainText('Reschedule');

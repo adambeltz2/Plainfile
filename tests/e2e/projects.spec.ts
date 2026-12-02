@@ -662,10 +662,10 @@ test('the Tasks tab shows the open count, the date counts open what they count, 
   });
   await expect(page.locator('.nav [data-nav="tasks"] .badge')).toHaveText('2');
   await nav(page, 'Tasks').click();
-  await page.getByRole('button', { name: /^Overdue 1/ }).click();
+  await showView(page, 'Late');
   await expect(page.locator('.hub-content li.task')).toHaveCount(1);
   await expect(page.locator('.hub-content')).toContainText('Late one');
-  await page.getByRole('button', { name: /^Overdue 1/ }).click(); // pressing it again takes the date filter off
+  await showView(page, 'Late'); // pressing it again takes the date filter off
   await showView(page, 'All');
   await expect(page.locator('.hub-content li.task')).toHaveCount(2);
   await expect(page.locator('.hub-content')).not.toContainText('Finished one'); // done is hidden until Show done is on
@@ -869,7 +869,7 @@ test('the Board has the same filters as the list: Inbox shows only tasks that ar
   });
   await nav(page, 'Tasks').click();
   await page.getByRole('tab', { name: 'Board' }).click();
-  await expect(page.locator('.hub-dash')).toBeVisible();
+  await expect(page.locator('.fpane')).toBeVisible();
   await showView(page, 'All');
   await expect(page.locator('.hub-col .hub-card')).toHaveCount(2);
   await showView(page, 'Inbox');

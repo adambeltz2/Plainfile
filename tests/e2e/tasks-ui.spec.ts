@@ -143,7 +143,7 @@ test.describe('the Tasks screen: filters panel, View menu, short rows', () => {
     await expect(page.locator('.hub-viewbox')).toBeVisible();
     await page
       .locator('li.task', { hasText: 'Late one' })
-      .locator('.tmeta')
+      .locator('.tt')
       .click({ position: { x: 20, y: 5 } }); // the left of the row, clear of the menu
     await expect(page.locator('.hub-viewbox')).toBeHidden();
     await expect(page.getByRole('complementary', { name: 'Task editor' })).toBeVisible(); // and the click still did its job
@@ -175,10 +175,7 @@ test('the readout of the last change goes when you change view, filter or screen
   await showView(page, 'All');
   await page.getByRole('button', { name: 'Mark done: Thing' }).click();
   await expect(page.locator('.plog .diff')).toBeVisible(); // what changed on disk
-  await page
-    .getByRole('group', { name: 'Dates' })
-    .getByRole('button', { name: /^Upcoming/ })
-    .click();
+  await showView(page, 'Upcoming');
   await expect(page.locator('.plog')).toHaveCount(0);
   await showView(page, 'All');
   await page.locator('#hub-showdone').check();
@@ -194,11 +191,11 @@ test.describe('the selected task', () => {
     const dir = await openVault(page, FILES);
     await nav(page, 'Tasks').click();
     await showView(page, 'All');
-    await page.locator('li.task', { hasText: 'Inline job' }).locator('.tmeta').click();
+    await page.locator('li.task', { hasText: 'Inline job' }).locator('.tt').click();
     await openTaskDetails(page);
     await expect(page.locator('.hub-taskpanel')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Move to Trash' })).toHaveCount(0);
-    await page.locator('li.task', { hasText: 'Late one' }).locator('.tmeta').click();
+    await page.locator('li.task', { hasText: 'Late one' }).locator('.tt').click();
     await openTaskDetails(page);
     const before = await readFile(page, dir, 'tasks/Late one.md');
     await page.getByRole('button', { name: 'Move to Trash' }).click();
@@ -256,12 +253,10 @@ test('the browser tab names the note, project or screen you are on', async ({ pa
   await expect(page).toHaveTitle('Website relaunch · tendfile');
 });
 
-test('Tasks has a link to the Calendar, in the tab row and in the View menu', async ({ page }) => {
+test('Tasks has a link to the Calendar in the View menu, and the top has no separate Calendar link on a wide screen', async ({ page }) => {
   await openVault(page, FILES);
   await nav(page, 'Tasks').click();
-  await page.getByRole('button', { name: 'Calendar →' }).first().click();
-  await expect(page.locator('.cal-bar')).toBeVisible();
-  await nav(page, 'Tasks').click();
+  await expect(page.locator('.tab-link')).toHaveCount(0);
   await openViewMenu(page);
   await page.locator('.hub-viewbox').getByRole('button', { name: 'Calendar →' }).click();
   await expect(page.locator('.cal-bar')).toBeVisible();
