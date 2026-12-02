@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.45.0] - 2026-12-02
+
+### Changed
+- **The Notes list shows one line per note.** The full title is in the tooltip (and wraps on a phone), so more notes fit on screen. The four arrange buttons became one sort menu (Folders, A to Z, Changed, Type) above the list, next to the note count; the choice is still remembered in this browser.
+
 ## [2.44.0] - 2026-12-02
 
 ### Changed
