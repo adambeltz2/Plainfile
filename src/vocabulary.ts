@@ -148,6 +148,7 @@ export function kindForPrompt(id: string): SuggestKind | undefined {
   if (/^(people|person|attendees|owner|assignee|who|with)$/.test(k)) return 'people';
   if (/^(company|companies|organi[sz]ation|org)$/.test(k)) return 'companies';
   if (/^(tags?|labels?)$/.test(k)) return 'tags';
+  if (k === 'series') return 'series';
   if (k === 'type') return 'types';
   if (k === 'status') return 'statuses';
   return undefined;

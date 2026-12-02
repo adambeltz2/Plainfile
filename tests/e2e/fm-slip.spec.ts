@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { nav, noteItem, openVault, readFileOrEmpty } from './helpers';
+import { listFiles, nav, noteItem, openVault, readFile, readFileOrEmpty } from './helpers';
+
+const listMeetings = async (page: import('@playwright/test').Page, dir: string): Promise<string[]> =>
+  (await listFiles(page, dir)).filter((f) => f.startsWith('meetings/'));
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -42,4 +45,27 @@ test('series: offers the recurring meetings already named, even with spaces in t
   await expect(tip.locator('[aria-selected=true]')).toContainText('Leadership sync');
   await page.keyboard.press('Enter');
   await expect(page.locator('.cm-content')).toContainText('series: Leadership sync');
+});
+
+test('the New meeting form has a Series field that offers the recurring meetings you have, and writes it', async ({ page }) => {
+  const dir = await openVault(page, {
+    'a.md': '---\ntitle: First\ntype: meeting\nseries: Leadership sync\n---\nx\n',
+    'b.md': '---\ntitle: Second\ntype: meeting\nseries: HJ weekly\n---\nx\n',
+  });
+  await page.getByRole('button', { name: '+ New' }).click();
+  await page.locator('.menu-item[data-tpl="Meeting"]').click();
+  await page.locator('#tpl-title').fill('Sync');
+  await expect(page.locator('#tpl-series')).toBeVisible();
+  await expect(page.locator('label[for="tpl-series"]')).toContainText('Series');
+  await page.locator('#tpl-series').fill('Lead');
+  const tip = page.locator('.suggest');
+  await expect(tip).toContainText('Leadership sync');
+  await expect(tip).not.toContainText('HJ weekly');
+  await tip.getByText('Leadership sync').click();
+  await expect(page.locator('#tpl-series')).toHaveValue('Leadership sync');
+  await expect(page.locator('.modal pre, .modal .preview').first()).toContainText('series: Leadership sync');
+  await page.getByRole('button', { name: 'Create file' }).click();
+  await expect.poll(async () => (await listMeetings(page, dir)).find((f) => /Sync\.md$/.test(f)) ?? '').not.toBe('');
+  const file = (await listMeetings(page, dir)).find((f) => /Sync\.md$/.test(f)) as string;
+  expect(await readFile(page, dir, file)).toContain('series: Leadership sync');
 });

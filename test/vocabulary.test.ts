@@ -104,6 +104,7 @@ describe('suggestions', () => {
   it('guesses what a template prompt wants from its name', () => {
     expect(kindForPrompt('project')).toBe('projects');
     expect(kindForPrompt('attendees')).toBe('people');
+    expect(kindForPrompt('series')).toBe('series');
     expect(kindForPrompt('Tags')).toBe('tags');
     expect(kindForPrompt('goal')).toBeUndefined();
   });
