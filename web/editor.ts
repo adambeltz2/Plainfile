@@ -3,7 +3,7 @@ import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, re
 import { parseDueWord } from '../src/quickline';
 import { acceptCompletion, autocompletion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete';
 import { markdown } from '@codemirror/lang-markdown';
-import { Compartment, EditorSelection, EditorState, Facet, Transaction, type Range } from '@codemirror/state';
+import { Compartment, EditorSelection, EditorState, Facet, StateEffect, StateField, Transaction, type Range } from '@codemirror/state';
 import { renumberList } from '../src/listnumber';
 import { openTablePicker } from './table-picker';
 import { tableOptions, tableView } from './table-widget';
@@ -122,6 +122,108 @@ function frontmatterEnd(view: EditorView): number {
   }
   return 0;
 }
+
+/** The frontmatter of a document: the line number where it ends (0 if none). */
+function frontmatterEndOf(doc: EditorState['doc']): number {
+  if (doc.lines < 2 || doc.line(1).text.replace(/\r$/, '') !== '---') return 0;
+  for (let n = 2; n <= doc.lines; n++) {
+    const t = doc.line(n).text.replace(/\r$/, '');
+    if (t === '---' || t === '...') return n;
+  }
+  return 0;
+}
+
+/** One line saying what the frontmatter holds, for when it is folded: the type, the dates, the project, how many people. */
+function frontmatterSummary(doc: EditorState['doc'], end: number): string {
+  const vals = new Map<string, string>();
+  for (let n = 2; n < end; n++) {
+    const m = /^([A-Za-z_][\w-]*)\s*:\s*(.*?)\s*$/.exec(doc.line(n).text.replace(/\r$/, ''));
+    if (m) vals.set((m[1] as string).toLowerCase(), (m[2] as string).replace(/^["']|["']$/g, ''));
+  }
+  const bits: string[] = [];
+  for (const k of ['type', 'status', 'date', 'due', 'project']) {
+    const v = vals.get(k);
+    if (v) bits.push(v);
+  }
+  const people = (vals.get('people') ?? '')
+    .replace(/^\[|\]$/g, '')
+    .split(',')
+    .filter((x) => x.trim()).length;
+  if (people) bits.push(`${people} ${people === 1 ? 'person' : 'people'}`);
+  const tags = (vals.get('tags') ?? '')
+    .replace(/^\[|\]$/g, '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  if (tags.length)
+    bits.push(
+      tags
+        .slice(0, 3)
+        .map((t) => `#${t}`)
+        .join(' '),
+    );
+  return bits.length ? bits.join(' · ') : `${end - 2} propert${end - 2 === 1 ? 'y' : 'ies'}`;
+}
+
+/** The folded frontmatter: one quiet line. Pressing it puts the cursor in the frontmatter, which opens it. */
+class FoldedFrontmatter extends WidgetType {
+  constructor(readonly summary: string) {
+    super();
+  }
+  eq(o: FoldedFrontmatter): boolean {
+    return o.summary === this.summary;
+  }
+  toDOM(view: EditorView): HTMLElement {
+    const el = document.createElement('div');
+    el.className = 'cm-fmfold';
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.setAttribute('aria-label', 'Show the frontmatter');
+    el.title = 'Show the frontmatter (the properties at the top of the file)';
+    const label = document.createElement('span');
+    label.textContent = `Properties · ${this.summary}`;
+    const arrow = document.createElement('span');
+    arrow.textContent = '▸';
+    el.append(label, arrow);
+    const open = (e: Event): void => {
+      e.preventDefault();
+      view.dispatch({ selection: { anchor: 0 } });
+      view.focus();
+    };
+    el.addEventListener('mousedown', open);
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') open(e);
+    });
+    return el;
+  }
+  ignoreEvent(): boolean {
+    return true;
+  }
+}
+
+const fmFocus = StateEffect.define<boolean>();
+
+function foldedFrontmatter(state: EditorState, focused: boolean): DecorationSet {
+  const end = frontmatterEndOf(state.doc);
+  if (end === 0) return Decoration.none;
+  const to = state.doc.line(end).to;
+  // The cursor is in it, in an editor you are typing in: show it.
+  if (focused && state.selection.ranges.some((r) => r.from <= to)) return Decoration.none;
+  return Decoration.set([Decoration.replace({ block: true, widget: new FoldedFrontmatter(frontmatterSummary(state.doc, end)) }).range(0, to)]);
+}
+
+/** The frontmatter shows as one line until you put the cursor in it (and X-ray shows everything). Block decorations need a state field. */
+const frontmatterFold = StateField.define<{ focused: boolean; deco: DecorationSet }>({
+  create: (state) => ({ focused: false, deco: foldedFrontmatter(state, false) }),
+  update(v, tr) {
+    let focused = v.focused;
+    for (const e of tr.effects) if (e.is(fmFocus)) focused = e.value;
+    if (!tr.docChanged && !tr.selection && focused === v.focused) return v;
+    return { focused, deco: foldedFrontmatter(tr.state, focused) };
+  },
+  provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
+});
+const frontmatterFoldOn = [frontmatterFold, EditorView.focusChangeEffect.of((_s, focusing) => fmFocus.of(focusing))];
 
 function inline(text: string, base: number, start: number, items: Range<Decoration>[], atomic: Range<Decoration>[]): void {
   const taken: boolean[] = new Array(text.length).fill(false);
@@ -729,7 +831,7 @@ export function createEditor(o: {
           ]
         : []),
       tableOptions.of({ openLink: o.openLink }),
-      mode.of([livePreview, tableView]),
+      mode.of([livePreview, tableView, frontmatterFoldOn]),
       EditorView.domEventHandlers({
         mousedown(e, view) {
           const el = e.target as HTMLElement;
@@ -772,7 +874,7 @@ export function createEditor(o: {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: t } });
     },
     setXray(on) {
-      view.dispatch({ effects: mode.reconfigure(on ? EditorView.contentAttributes.of({ class: 'cm-xray' }) : [livePreview, tableView]) });
+      view.dispatch({ effects: mode.reconfigure(on ? EditorView.contentAttributes.of({ class: 'cm-xray' }) : [livePreview, tableView, frontmatterFoldOn]) });
     },
     focus: () => view.focus(),
     hasFocus: () => view.hasFocus,

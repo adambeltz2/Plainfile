@@ -50,6 +50,9 @@ test.describe('quick add and New menu', () => {
     const text = await readFile(page, dir, `meetings/${localDate(0)} Kickoff.md`);
     expect(text).toContain('title: Kickoff\ntype: meeting');
     expect(text).not.toContain('{{');
+    // The frontmatter is folded into one line until you open it.
+    await expect(page.locator('.cm-fmfold')).toContainText('meeting');
+    await page.locator('.cm-fmfold').click();
     await expect(page.locator('.cm-fm').first()).toBeVisible();
   });
 

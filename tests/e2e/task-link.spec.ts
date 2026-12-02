@@ -34,6 +34,8 @@ test.describe('a task line that becomes its own note', () => {
     expect(await readFile(page, dir, 'Media plan.md')).toBe(NOTE.replace(`- [ ] Set up workflows @dana #media due:${DUE}`, '- [ ] [[Set up workflows]]'));
 
     // The new note opens in the pane, says where it came from, and the list shows the task once.
+    await expect(pane.locator('.cm-fmfold')).toContainText('Properties'); // the new note's frontmatter is folded into one line
+    await pane.locator('.cm-fmfold').click();
     await expect(pane.locator('.cm-content')).toContainText('title: Set up workflows');
     await expect(pane.locator('.te-from')).toContainText('Media plan › Overview of Tasks');
     await expect(row(page, 'Set up workflows')).toHaveCount(1);
