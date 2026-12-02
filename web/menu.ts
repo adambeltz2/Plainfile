@@ -33,6 +33,7 @@ export type NoteAction =
   | 'setbase'
   | 'frontmatter'
   | 'maketask'
+  | 'textwidth'
   | 'delete';
 
 export const KEYS: Partial<Record<NoteAction, string>> = {
@@ -64,6 +65,21 @@ interface Item {
   label: string;
 }
 
+const WIDTH_KEY = 'plainfile:textwidth';
+
+/** Whether text runs the full width of the editor (off by default: lines stop at about 100 characters, which reads faster). Tables are always full width. */
+export function textWidthFull(): boolean {
+  try {
+    return localStorage.getItem(WIDTH_KEY) === 'full';
+  } catch {
+    return false;
+  }
+}
+
+export function applyTextWidth(): void {
+  document.documentElement.toggleAttribute('data-textwide', textWidthFull());
+}
+
 export function itemsFor(path: string, inNote: boolean, line?: number): (Item | '-')[] {
   const items: (Item | '-')[] = [];
   const here: Item = { action: 'maketask', label: 'Make this its own task note' };
@@ -75,6 +91,7 @@ export function itemsFor(path: string, inNote: boolean, line?: number): (Item | 
       { action: 'xray', label: 'Show raw markdown (X-ray)' },
       { action: 'explore', label: 'Explore related' },
       { action: 'history', label: 'History' },
+      { action: 'textwidth', label: textWidthFull() ? 'Use a reading width for text' : 'Let text fill the width' },
       '-',
     );
   else items.push({ action: 'open', label: 'Open' }, '-');
@@ -156,7 +173,7 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
     else if (state.log && 'message' in state.log) setNoteStatus(state.log.message);
     return render();
   }
-  const noOpen = new Set<NoteAction>(['copylink', 'copypath', 'setbase', 'open', 'copyrich', 'print']);
+  const noOpen = new Set<NoteAction>(['textwidth', 'copylink', 'copypath', 'setbase', 'open', 'copyrich', 'print']);
   if (!noOpen.has(action) && notes.path !== path) await openNote(path);
   switch (action) {
     case 'open':
@@ -185,6 +202,14 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
       }
       return;
     }
+    case 'textwidth':
+      try {
+        localStorage.setItem(WIDTH_KEY, textWidthFull() ? 'reading' : 'full');
+      } catch {
+        /* a private window just forgets the choice */
+      }
+      applyTextWidth();
+      return render();
     case 'pin':
       applyProperty('pinned', isPinned(path) ? null : 'true');
       return render();

@@ -184,6 +184,16 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .cm-line { padding: 0 10px; }
 .cm-cursor, .cm-dropCursor { border-left-color: var(--fg) !important; }
 .cm-selectionBackground, .cm-focused .cm-selectionBackground, ::selection { background: var(--line) !important; }
+/* Text stops at about 100 characters a line so it reads faster; tables, pictures and the folded frontmatter line keep the whole width unless text is set to fill it. */
+.editor-main .cm-line, .editor-main .cm-fmfold { max-width: 100ch; margin-inline: auto; }
+:root[data-textwide] .editor-main .cm-line, :root[data-textwide] .editor-main .cm-fmfold { max-width: none; }
+.ed-cluster { display: inline-flex; gap: 2px; align-items: center; }
+.btn.ic { padding: 3px 9px; font-size: 15px; line-height: 1.2; border-color: transparent; background: none; color: var(--mute); }
+.btn.ic:hover:not(:disabled), .btn.ic:focus-visible { border-color: var(--line); color: var(--fg); }
+.btn.ic[aria-pressed='true'] { background: var(--soft); color: var(--fg); border-color: var(--line); }
+.btn.ic:disabled { opacity: 0.35; }
+.cm-fmfold { display: flex; justify-content: space-between; gap: 12px; align-items: center; border: 1px dashed var(--line); border-radius: 6px; padding: 3px 10px; margin: 2px 0 8px; color: var(--mute); font-size: 12.5px; cursor: pointer; }
+.cm-fmfold:hover, .cm-fmfold:focus-visible { border-color: var(--fg); color: var(--fg); outline: none; }
 .cm-fm { font-family: var(--mono); font-size: 12.5px; color: var(--mute); background: var(--soft); }
 .cm-code { font-family: var(--mono); font-size: 12.5px; background: var(--soft); }
 .cm-h { font-weight: 700; letter-spacing: -0.01em; }

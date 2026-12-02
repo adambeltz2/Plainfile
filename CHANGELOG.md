@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.44.0] - 2026-12-02
+
+### Changed
+- **The Notes editor has more room for the note.** The frontmatter folds into one line saying what it holds (type, dates, project, how many people, tags) and opens when you press it or put the cursor in it; X-ray still shows the whole file. The header's tools (Undo, Redo, Notes list, Details, Focus) are one group of small icon buttons. On a wide screen text stops at about 100 characters a line, with tables and pictures still full width, and ⋯ More has "Let text fill the width" if you prefer the old way.
+
 ## [2.43.0] - 2026-12-01
 
 ### Added

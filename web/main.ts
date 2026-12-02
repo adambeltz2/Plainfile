@@ -835,6 +835,8 @@ notes.notes.makeTask = (line) => {
   if (notes.notes.path) void menu.run('maketask', notes.notes.path, line);
 };
 
+menu.applyTextWidth();
+
 window.__plainfile = {
   // Opened by name, without a folder id: the browser tests' headless Chromium on CI crashes when an origin-private handle is stored in IndexedDB.
   openHandle: (h, name) => loadVault(new FsaStorage(h), name ?? h.name, false),
