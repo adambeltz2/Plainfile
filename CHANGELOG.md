@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.61.2] - 2026-12-03
+
+### Changed
+- **A topic's Context and the Topics check in Vault health are worked out once, not on every redraw.** The side panel asked for a topic's context twice each time it redrew (after every pause in typing), and Vault health read every meeting each time it drew. Each answer is now kept until a note changes or the day moves on. Nothing you see changes.
+
 ## [2.61.1] - 2026-12-03
 
 ### Changed

@@ -102,3 +102,21 @@ describe('topic checks for Vault health', () => {
     expect(text).toContain('## Decisions');
   });
 });
+
+describe('the topic checks are kept until something changes', () => {
+  it('reuse the answer while nothing changed, and see a new meeting at once', async () => {
+    const { store, index } = await setup({
+      'meetings/a.md': meeting('A', '2026-11-30', '#vendor-x one\n'),
+      'meetings/b.md': meeting('B', '2026-12-01', '#vendor-x two\n'),
+    });
+    const a = topicHealth(index, '2026-12-03');
+    expect(topicHealth(index, '2026-12-03')).toBe(a);
+    expect(a.strayTags.map((s) => s.tag)).toEqual(['vendor-x']);
+    await store.create('meetings/c.md', meeting('C', '2026-12-02', '#other-tag a\n'));
+    await store.create('meetings/d.md', meeting('D', '2026-12-02', '#other-tag b\n'));
+    await index.scan();
+    const b = topicHealth(index, '2026-12-03');
+    expect(b).not.toBe(a);
+    expect(b.strayTags.map((s) => s.tag).sort()).toEqual(['other-tag', 'vendor-x']);
+  });
+});

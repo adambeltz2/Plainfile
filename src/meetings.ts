@@ -326,7 +326,18 @@ function contextLines(lines: string[], lineNo: number, strip: (s: string) => str
  * Everything a topic page gathers, worked out from the files each time and never stored: its open tasks, the meetings that discussed
  * it with what was written under the link (or the tag), and the other notes that mention it.
  */
+const contextCache = new WeakMap<VaultIndex, { version: number; today: string; path: string; value: TopicContext | undefined }>();
+
 export function topicContext(index: VaultIndex, path: string, today: string): TopicContext | undefined {
+  // The side panel asks again after every keystroke's redraw, so the same answer is kept until a note, the day or the topic changes.
+  const hit = contextCache.get(index);
+  if (hit && hit.version === index.version && hit.today === today && hit.path === path) return hit.value;
+  const value = buildTopicContext(index, path, today);
+  contextCache.set(index, { version: index.version, today, path, value });
+  return value;
+}
+
+function buildTopicContext(index: VaultIndex, path: string, today: string): TopicContext | undefined {
   const t = index.notes.get(path);
   const detail = topicDetail(index, path, today);
   if (!t || !detail) return undefined;
@@ -665,7 +676,18 @@ export interface TopicHealth {
 }
 
 /** Advice, never a blocker: tags in meetings that no topic collects, and topics with open actions that have gone quiet. */
+const healthCache = new WeakMap<VaultIndex, { version: number; today: string; value: TopicHealth }>();
+
 export function topicHealth(index: VaultIndex, today: string): TopicHealth {
+  // Vault health redraws often and this reads every meeting, so the answer is kept until a note or the day changes.
+  const hit = healthCache.get(index);
+  if (hit && hit.version === index.version && hit.today === today) return hit.value;
+  const value = buildTopicHealth(index, today);
+  healthCache.set(index, { version: index.version, today, value });
+  return value;
+}
+
+function buildTopicHealth(index: VaultIndex, today: string): TopicHealth {
   const claimed = new Set<string>();
   const slugs = new Set<string>();
   for (const n of index.notes.values())
