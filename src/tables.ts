@@ -55,15 +55,6 @@ export function findTables(lines: string[]): TableBlock[] {
   return out;
 }
 
-/** A starter table for the `/table` command, and the text of its first header cell, so typing replaces it. */
-export function tableSkeleton(columns = 3, rows = 2): { text: string; select: { from: number; to: number } } {
-  const head = `| ${Array.from({ length: columns }, (_, c) => `Column ${c + 1}`).join(' | ')} |`;
-  const sep = `| ${Array.from({ length: columns }, () => '---').join(' | ')} |`;
-  const blank = `|${Array.from({ length: columns }, () => '  ').join('|')}|`;
-  const text = [head, sep, ...Array.from({ length: rows }, () => blank)].join('\n');
-  return { text, select: { from: 2, to: 2 + 'Column 1'.length } };
-}
-
 /* ---------- editing a table as a table ---------- */
 
 export type Align = 'left' | 'center' | 'right' | null;

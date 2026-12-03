@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findTables, tableSkeleton } from '../src/tables';
+import { findTables } from '../src/tables';
 import { setFrontmatterField } from '../src/frontmatter';
 
 const lines = (s: string): string[] => s.split('\n');
@@ -39,16 +39,6 @@ describe('finding tables', () => {
   it('does not take a line with a pipe, or a mismatched separator, for a table', () => {
     expect(findTables(lines('a | b\nplain text'))).toEqual([]);
     expect(findTables(lines('| a | b |\n| --- |'))).toEqual([]);
-  });
-});
-
-describe('the /table starter', () => {
-  it('is a table the reader recognises, with the first header cell selected', () => {
-    const sk = tableSkeleton();
-    expect(sk.text.slice(sk.select.from, sk.select.to)).toBe('Column 1');
-    const t = findTables(lines(sk.text));
-    expect(t[0]?.head).toEqual(['Column 1', 'Column 2', 'Column 3']);
-    expect(t[0]?.rows).toHaveLength(2);
   });
 });
 

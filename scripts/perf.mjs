@@ -20,9 +20,20 @@ await page.evaluate(async (n) => {
     for (const p of folder.split('/')) dir = await dir.getDirectoryHandle(p, { create: true });
     const links = [1, 2, 3].map((k) => `[[note-${(i * 7 + k * 13) % n}]]`).join(' and ');
     const broken = i % 25 === 0 ? ' See [[missing-note-' + i + ']].' : '';
-    const text = `---\ntitle: Note ${i}\ntags: [${words[i % 10]}, ${words[(i + 3) % 10]}]\n${i % 40 === 0 ? 'type: project\nactive: true\nsortOrder: ' + i + '\n' : ''}---\n# Note ${i}\nSome ${words[i % 10]} text about ${words[(i * 3) % 10]}. ${links}.${broken}\n- [ ] Task ${i} due:2026-12-${String((i % 28) + 1).padStart(2, '0')} @p${i % 9} #${words[i % 10]}\n`;
+    // Every 25th note is a dated meeting that links a topic and uses its tag, so the topic code has real work to do.
+    const meeting = i % 25 === 1;
+    const t = i % 20;
+    const text = meeting
+      ? `---\ntitle: Meeting ${i}\ntype: meeting\ndate: 2026-11-${String((i % 28) + 1).padStart(2, '0')}\n---\n## Agenda\n- [[topic-${t}]]\n  - Discussed item ${i} #topic-tag-${t}\n  - [ ] Follow up ${i} #topic-tag-${t} @p${i % 9} due:2026-12-0${(i % 8) + 1}\n`
+      : `---\ntitle: Note ${i}\ntags: [${words[i % 10]}, ${words[(i + 3) % 10]}]\n${i % 40 === 0 ? 'type: project\nactive: true\nsortOrder: ' + i + '\n' : ''}---\n# Note ${i}\nSome ${words[i % 10]} text about ${words[(i * 3) % 10]}. ${links}.${broken}\n- [ ] Task ${i} due:2026-12-${String((i % 28) + 1).padStart(2, '0')} @p${i % 9} #${words[i % 10]}\n`;
     const w = await (await dir.getFileHandle(`note-${i}.md`, { create: true })).createWritable();
     await w.write(text);
+    await w.close();
+  }
+  const tdir = await vault.getDirectoryHandle('topics', { create: true });
+  for (let k = 0; k < 20; k++) {
+    const w = await (await tdir.getFileHandle(`topic-${k}.md`, { create: true })).createWritable();
+    await w.write(`---\ntitle: Topic ${k}\ntype: topic\ntags: [topic-tag-${k}]\n---\n## Where we are\nText.\n\n## Decisions\n`);
     await w.close();
   }
   window.__perfVault = vault;
@@ -74,13 +85,52 @@ if (process.argv.includes('--screens')) {
   };
   console.log(`opening each screen, ${SLOW}x slower CPU, ${N} notes (click until painted):`);
   for (const id of ['home', 'tasks', 'projects', 'notes', 'calendar', 'search']) {
-    await timed(id, () => page.evaluate((x) => document.querySelector(`.nav [data-nav="${x}"]`).click(), id));
+    await timed(id, () => page.evaluate((x) => document.querySelector(`.nav [data-nav="${x}"], header [data-nav="${x}"]`).click(), id));
   }
-  for (const id of ['journal', 'people', 'health']) {
-    await page.evaluate(() => document.querySelector('.nav-more').click());
-    await timed(id, () => page.evaluate((x) => document.querySelector(`.nav-menu [data-nav="${x}"]`).click(), id));
+  // The rest are under the ⋯ menu.
+  // Each is opened twice: the first time also loads the screen's code, the second shows the work on the notes alone.
+  // PROFILE=Topics prints where the time goes on the second opening of that screen.
+  let pass = 0;
+  for (const name of ['People', 'Topics', 'Vault health', 'People', 'Topics', 'Vault health']) {
+    pass++;
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    const prof = process.env.PROFILE === name && pass > 3;
+    if (prof) await cdp.send('Profiler.start');
+    await timed(name.toLowerCase(), () => page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click());
+    if (prof)
+      console.log(
+        '      DOM nodes:',
+        await page.evaluate(() => document.querySelectorAll('*').length),
+        'html bytes:',
+        await page.evaluate(() => document.body.innerHTML.length),
+      );
+    if (prof) {
+      const { profile: p2 } = await cdp.send('Profiler.stop');
+      const self2 = new Map();
+      const byId = new Map(p2.nodes.map((n) => [n.id, n]));
+      p2.samples.forEach((id, i) => {
+        const n = byId.get(id);
+        const key = `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.split('/').pop()}:${n.callFrame.lineNumber}`;
+        self2.set(key, (self2.get(key) ?? 0) + (p2.timeDeltas[i] ?? 0));
+      });
+      for (const [k, v] of [...self2].sort((a, b) => b[1] - a[1]).slice(0, 12)) console.log(`      ${(v / 1000).toFixed(0).padStart(6)}  ${k}`);
+    }
   }
-  await page.evaluate(() => document.querySelector('.nav [data-nav="search"]').click());
+  // A topic note's Context tab collects its tasks and meetings from every meeting in the folder.
+  await page.evaluate(() => document.querySelector('.nav [data-nav="notes"]').click());
+  await painted();
+  await page
+    .locator('#note-filter')
+    .fill('Topic 3')
+    .catch(() => undefined);
+  await timed('open a topic note (Context tab)', async () => {
+    await page
+      .locator('.note-item', { hasText: /^Topic 3$/ })
+      .first()
+      .click();
+    await page.locator('#note-side .tmention, #note-side :text("No meeting has discussed")').first().waitFor();
+  });
+  await page.evaluate(() => document.querySelector('header [data-nav="search"]').click());
   await painted();
   await timed('search "launch"', () => page.locator('#search-q').fill('launch'));
   await page.evaluate(() => document.querySelector('.nav [data-nav="tasks"]').click());

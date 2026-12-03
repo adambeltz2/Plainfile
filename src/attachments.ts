@@ -26,8 +26,6 @@ const MIME: Record<string, string> = {
   bmp: 'image/bmp',
 };
 
-export const isImageType = (mime: string): boolean => mime.startsWith('image/');
-
 /** The MIME type for a file name, so an image can be shown from its bytes. */
 export function mimeFor(path: string): string {
   return MIME[/\.([A-Za-z0-9]+)$/.exec(path)?.[1]?.toLowerCase() ?? ''] ?? 'application/octet-stream';

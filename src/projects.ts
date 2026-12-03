@@ -320,7 +320,6 @@ export function noteProjects(n: Note): string[] {
 }
 
 /** Whether a project has been closed out: `active: false`. Such a project is archived, not deleted. */
-export const isArchived = (n: Note): boolean => !isActive(n);
 
 /**
  * Close out a project (`active: false` and `completed: <date>`) or reopen it (`active: true`, no `completed`).

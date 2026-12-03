@@ -52,10 +52,6 @@ export async function loadHandle(): Promise<FileSystemDirectoryHandle | undefine
   return (await run<FileSystemDirectoryHandle | undefined>('readonly', (s) => s.get(KEY))) ?? undefined;
 }
 
-export async function forgetHandle(): Promise<void> {
-  await run('readwrite', (s) => s.delete(KEY));
-}
-
 type PermissionHandle = FileSystemDirectoryHandle & {
   queryPermission(d: { mode: 'readwrite' }): Promise<PermissionState>;
   requestPermission(d: { mode: 'readwrite' }): Promise<PermissionState>;
