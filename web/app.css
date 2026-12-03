@@ -880,7 +880,6 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
   .fpane .ff { padding-top: 8px; border-top: 1px solid var(--line); }
   .hide-wide { display: none; }
   .hubwrap .hub-filterbtn, .hubwrap:not(.nopane) .hub-filterbtn { display: inline-block; }
-  .hub-quick [data-quick-note] { display: none; } /* Quick note is under + New */
   .hubwrap .tabsrow { display: none; } /* the View menu has the views, and Calendar */
   .hub-dash { max-width: none; }
   .hub-status.has-task { position: fixed; left: 0; right: 0; bottom: 0; z-index: 48; max-height: 72vh; overflow: auto; background: var(--bg); border-top: 2px solid var(--fg); border-radius: 16px 16px 0 0; padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px)); order: 0; }
@@ -1054,7 +1053,7 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
 .trow .tc.due { color: var(--fg); font-variant-numeric: tabular-nums; overflow: visible; white-space: nowrap; }
 .trow .age { margin: 0 0 0 4px; white-space: nowrap; }
 /* The quick add line as the table's first row: a dashed box where the checkbox goes, then the box itself. */
-.quick.addrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 4px 8px; margin: 0 0 4px; border-bottom: 1px dashed var(--line); }
+.quick.addrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 4px 8px; margin: 0 0 4px; border-bottom: 1px dashed var(--line); }
 .quick.addrow::before { content: ""; width: 15px; height: 15px; margin-left: 6px; border: 1.5px dashed var(--fg); border-radius: 4px; opacity: 0.55; }
 .quick.addrow .inp { border-color: transparent; background: transparent; }
 .quick.addrow .inp:hover, .quick.addrow .inp:focus { border-color: var(--line); background: var(--bg); }

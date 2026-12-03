@@ -889,7 +889,7 @@ test('on a phone the Tasks screen puts the list first: one row of search and Vie
   });
   await nav(page, 'Tasks').click();
   await showView(page, 'All');
-  await expect(page.locator('.hub-quick').getByRole('button', { name: 'Quick note' })).toBeHidden();
+  await expect(page.locator('.hub-quick').getByRole('button', { name: 'Quick note' })).toHaveCount(0);
   await expect(page.locator('.tabs')).toBeHidden(); // the View menu has the views
   const ys = await page.locator('.hub-dash .cell').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
   expect(ys).toHaveLength(4);

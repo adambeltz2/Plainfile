@@ -244,7 +244,7 @@ test.describe('quick note', () => {
     await expect(page.locator('.ed-head .title')).toHaveValue(new RegExp('^' + stamp.slice(0, 10)));
   });
 
-  test('is also in the New menu, the Go to palette and on Alt+N, and two in a minute do not collide', async ({ page }) => {
+  test('is in the New menu and on Alt+N (not in Go to…), and two in a minute do not collide', async ({ page }) => {
     await openVault(page, VAULT);
     await page.getByRole('button', { name: '+ New' }).click();
     await page
@@ -257,7 +257,9 @@ test.describe('quick note', () => {
     await expect(page.locator('.ed-head .path')).not.toHaveText(first ?? '');
     await page.keyboard.press('Control+p');
     await page.keyboard.type('quick');
-    await page.locator('.pal-item', { hasText: 'Quick note' }).click();
+    await expect(page.locator('.pal-item', { hasText: 'Quick note' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Alt+n');
     await expect(page.locator('.ed-head .path')).toHaveText(/ 3\.md$|\d{4} \d\.md$|\d{4}\.md$/);
     await nav(page, 'Notes').click();
     await expect(page.locator('#note-list .note-item')).toHaveCount(6); // three quick notes beside the three in the vault

@@ -48,7 +48,7 @@ test.describe('Home', () => {
     await expect(page.locator('.finder')).toBeVisible();
   });
 
-  test('the one-line bar at the top adds a task file and Quick note starts a note', async ({ page }) => {
+  test('the one-line bar at the top adds a task file, and has no Quick note button', async ({ page }) => {
     const dir = await openVault(page, { 'a.md': '# A\n' }, true, 'home');
     await expect(page.locator('.home-top')).toContainText(/\w+day \d+ \w+/);
     await page.locator('#quick-text').fill('Call Dana @dana due:tomorrow');
@@ -56,8 +56,8 @@ test.describe('Home', () => {
     await page.locator('#quick-text').press('Enter');
     await expect.poll(async () => (await listFiles(page, dir)).filter((f) => f.startsWith('tasks/')).length).toBe(1);
     await expect(page.locator('#quick-text')).toHaveValue('');
-    await page.locator('.home-quick').getByRole('button', { name: 'Quick note' }).click();
-    await expect(page.locator('.cm-content')).toBeVisible();
+    await expect(page.locator('.home-quick').getByRole('button', { name: 'Quick note' })).toHaveCount(0);
+    await expect(page.locator('.home').getByRole('button', { name: 'Quick note' })).toHaveCount(0);
   });
 
   test('a task added from the one-line bar with #followup shows in Follow-ups and is still a task', async ({ page }) => {
@@ -98,7 +98,7 @@ test.describe('Home', () => {
     await expect(page.locator('.home-proj')).toContainText('Website');
   });
 
-  test('capture adds a task note right from Home, ticking works there, and Quick note opens a note', async ({ page }) => {
+  test('capture adds a task note right from Home, and ticking works there', async ({ page }) => {
     const dir = await openVault(page, VAULT, true, 'home');
     await page.locator('#quick-text').fill('Send the brief due:today');
     await page.locator('#quick-text').press('Enter');
@@ -107,9 +107,6 @@ test.describe('Home', () => {
     await expect(card(page, 'Today')).toContainText('Send the brief');
     await page.getByRole('button', { name: /Mark done: Due today/ }).click();
     await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Due today.md')).toContain('status: done');
-    await page.locator('.home').getByRole('button', { name: 'Quick note' }).click();
-    await expect(page.locator('.cm-content')).toBeVisible();
-    expect((await listFiles(page, dir)).some((f) => /^inbox\/\d{4}-\d{2}-\d{2} \d{4}\.md$/.test(f))).toBe(true);
   });
 
   test('the buttons lead to the Today view and to the Inbox', async ({ page }) => {

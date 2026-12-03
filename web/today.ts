@@ -15,12 +15,12 @@ export const quickHooks: { added?: (due: string | undefined) => void } = {};
 export const quick = { text: '', error: '' };
 
 /**
- * The one-line quick add used on Home and on the Tasks tab: the form (with a Quick note button), a live preview of
+ * The one-line quick add used on Home and on the Tasks tab: the form, a live preview of
  * how the line will be filed, and the last error. Home puts the form beside the date, so the parts come separately.
  */
 export function quickBar(cls = '', compact = false): { form: string; below: string } {
   return {
-    form: `<form class="quick ${cls}" data-quick><label class="sr" for="quick-text">Add a task</label><input id="quick-text" class="inp" type="text" autocomplete="off" data-suggest="line" placeholder="Quick add: Call Dana +Website @dana #launch due:friday" value="${esc(quick.text)}"><button class="btn primary" type="submit">Add</button><button class="btn" type="button" data-quick-note>Quick note</button></form>`,
+    form: `<form class="quick ${cls}" data-quick><label class="sr" for="quick-text">Add a task</label><input id="quick-text" class="inp" type="text" autocomplete="off" data-suggest="line" placeholder="Quick add: Call Dana +Website @dana #launch due:friday" value="${esc(quick.text)}"><button class="btn primary" type="submit">Add</button></form>`,
     below: `<div id="quick-preview" class="qprev small muted" aria-live="polite">${compact && !quick.text.trim() ? '' : quickPreview(quick.text)}</div>${quick.error ? `<div class="notice err small">${esc(quick.error)}</div>` : ''}`,
   };
 }

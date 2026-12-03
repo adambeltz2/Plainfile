@@ -2,7 +2,7 @@ import { isPinned, KEYS, run, type NoteAction } from './menu';
 import { notes } from './notes';
 import { render, state } from './store';
 import { MOD } from './keys';
-import { altName, esc } from './util';
+import { esc } from './util';
 import { fmtDate } from '../src/dates';
 import { looksLikeTask, parseQuickLine } from '../src/quickline';
 import { search } from '../src/query';
@@ -20,7 +20,6 @@ export type PaletteItem =
   | { kind: 'screen'; label: string; hint: string; screen: string }
   | { kind: 'new-task'; label: string; hint: string }
   | { kind: 'add-task'; label: string; hint: string; line: string }
-  | { kind: 'quick-note'; label: string; hint: string }
   | { kind: 'make-task-note'; label: string; hint: string; id: string }
   | { kind: 'hit'; label: string; hint: string; path: string; line?: number }
   | { kind: 'search-all'; label: string; hint: string; q: string }
@@ -152,8 +151,6 @@ export function items(): PaletteItem[] {
   if (at && q && 'make this task line its own task note'.includes(q))
     out.push({ kind: 'make-task-note', id: at.id, label: 'Make this task line its own task note', hint: `line ${at.line}` });
   for (const n of matchNotes(q, q ? 8 : 6)) out.push({ kind: 'note', label: n.title, hint: n.path, path: n.path });
-  if (!q || 'quick note'.includes(q) || (q.length > 1 && 'quick note'.startsWith(q)))
-    out.push({ kind: 'quick-note', label: 'Quick note', hint: `${altName()}+N` });
   if (!q || 'new task'.includes(q) || 'task'.includes(q)) out.push({ kind: 'new-task', label: 'New task…', hint: 'Quick add' });
   for (const [id, name] of SCREENS)
     if (!q || `go to ${name}`.toLowerCase().includes(q)) out.push({ kind: 'screen', screen: id, label: `Go to ${name}`, hint: '' });
