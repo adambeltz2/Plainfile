@@ -1078,3 +1078,11 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
   .frame.notes .note-list { max-height: max(240px, calc(100vh - 300px)); }
   #note-side .props dt { align-self: start; padding-top: 6px; }
 }
+
+/* The Notes tab on a phone shows the list first, with the note you were last in on top as Continue. */
+.continue-note { display: none; }
+@media (max-width: 760px) {
+  .continue-note { display: flex; flex-direction: column; align-items: flex-start; gap: 0; width: 100%; text-align: left; margin: 0 0 10px; padding: 10px 14px; }
+  .continue-note .small { opacity: 0.8; }
+  .continue-note b { overflow-wrap: anywhere; }
+}

@@ -140,9 +140,15 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   if (screen === 'topics') screens.topics?.openList();
   state.screen = screen;
   state.modal = undefined;
-  if (screen === 'notes' && !notes.notes.path) {
-    const last = notes.lastOpened();
-    if (last) return notes.openNote(last);
+  if (screen === 'notes') {
+    // On a phone the Notes tab shows the list first, with the last note on top as Continue. A wide screen reopens that note itself.
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      if (notes.notes.path) await notes.closeNote();
+      sideOpen.add('notes'); // the list is open, not behind the All notes button
+    } else if (!notes.notes.path) {
+      const last = notes.lastOpened();
+      if (last) return notes.openNote(last);
+    }
   }
   requestRender();
   if (screen === 'search') document.getElementById('search-q')?.focus();

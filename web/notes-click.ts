@@ -16,6 +16,7 @@ import {
   copyText,
   createLinked,
   doDelete,
+  closeNote,
   flush,
   listHtml,
   openNote,
@@ -166,12 +167,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
       await restoreVersion(act.dataset.ver ?? '');
       return true;
     case 'note-close':
-      await flush();
-      window.clearTimeout(notes.timer);
-      notes.handle?.destroy();
-      notes.handle = undefined;
-      notes.path = undefined;
-      notes.confirmDelete = undefined;
+      await closeNote();
       render();
       return true;
     case 'delete-note':
