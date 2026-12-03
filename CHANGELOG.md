@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.53.0] - 2026-12-03
+
+### Changed
+- **The header shows the small mark without the name.** The word "tendfile" is gone from the header on every screen size; the mark still goes Home, and its label for screen readers is unchanged.
+
 ## [2.52.0] - 2026-12-02
 
 ### Changed

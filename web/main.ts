@@ -256,7 +256,7 @@ function shell(): string {
   const openTasks = state.index ? state.index.tasks().filter((t) => !t.done).length : 0;
   const waiting = inboxScreen.inboxCount();
   const focusing = state.screen === 'notes' && notes.notes.focus && !!notes.notes.path;
-  let h = `<div class="wrap${focusing ? ' focus' : ''}"><header class="bar"><h1><button class="logo" data-nav="home" aria-label="tendfile, go to Home" title="Home">${LOGO_MARK}<span class="logo-text">tendfile</span></button></h1>`;
+  let h = `<div class="wrap${focusing ? ' focus' : ''}"><header class="bar"><h1><button class="logo" data-nav="home" aria-label="tendfile, go to Home" title="Home">${LOGO_MARK}</button></h1>`;
   h += `<span class="tag-pill${state.demo ? '' : ' inv'}" title="${esc(state.name)}">${esc(state.name)}</span>`;
   h += '<nav class="nav" aria-label="Screens">';
   for (const n of NAV) {
