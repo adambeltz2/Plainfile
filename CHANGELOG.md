@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.58.0] - 2026-12-03
+
+### Changed
+- **A quick note starts from three places, not five.** The Quick note button on Home (and on the All tasks quick add, which had the same button) and the Quick note item in Go to… are gone. Alt+N (Option+N on a Mac), **+ New ▸ Quick note** and the Quick note button on the Notes page are unchanged. Home keeps the one-line task box.
+
 ## [2.57.0] - 2026-12-03
 
 ### Removed

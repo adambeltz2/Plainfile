@@ -786,8 +786,6 @@ palette.setRunner(async (item) => {
     case 'search-all':
       searchState.q = item.q;
       return go('search');
-    case 'quick-note':
-      return newmenu.quickNote();
     case 'add-task': {
       const err = await quickAddLine(item.line);
       if (err) state.error = err;
