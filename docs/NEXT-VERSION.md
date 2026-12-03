@@ -97,7 +97,7 @@ readout; it is the trust feature.
 - **Recurring tasks and priorities** are the two features people expect and the app lacks. Both need a decision on
   syntax first (`🔁 every monday` is what Obsidian Tasks uses; `!high` or `priority: 2`), then the same minimal-edit
   treatment as due dates.
-- **Offline read mode for cloud folders** and a second cloud provider (OneDrive) are the largest reach gains.
+- **Offline read mode for cloud folders** and a second cloud provider are the largest reach gains.
 - **Real-device testing** is the biggest unknown: Android file-access quirks, iPhone with Dropbox, long-press menus,
   the keyboard over the bottom bar. A small panel of testers beats more features.
 

@@ -45,10 +45,10 @@ export interface TokenReply {
   error_description?: string;
 }
 
-/** Where a provider's tokens come from. Dropbox by default; OneDrive passes its own. */
+/** Where a provider's tokens come from. */
 export interface TokenEndpoint {
   url: string;
-  /** Sent with every token request besides the standard fields (OneDrive wants the scope). */
+  /** Sent with every token request besides the standard fields. */
   extra?: Record<string, string>;
   /** Shown in error messages. */
   label?: string;

@@ -32,11 +32,11 @@ describe('the Content Security Policy', () => {
     expect(allowed[0]).toBe("'self'");
     // Every web address the sign-in and storage code talks to is allowed, so a new service cannot be forgotten here.
     const hosts = new Set<string>();
-    for (const f of ['src/dropbox-auth.ts', 'src/dropbox-storage.ts', 'src/onedrive-auth.ts', 'src/onedrive-storage.ts'])
+    for (const f of ['src/dropbox-auth.ts', 'src/dropbox-storage.ts'])
       for (const m of readFileSync(f, 'utf8').matchAll(/['"`](https:\/\/[a-z0-9.-]+)/gi)) hosts.add(m[1] as string);
     // The Dropbox sign-in page is only ever navigated to (a link the browser follows), never fetched, so connect-src does not apply to it.
     const navigatedOnly = new Set(['https://www.dropbox.com']);
-    expect(hosts.size).toBeGreaterThan(3);
+    expect(hosts.size).toBeGreaterThanOrEqual(3);
     for (const h of hosts) if (!navigatedOnly.has(h)) expect(allowed, h).toContain(h);
     expect(allowed).not.toContain('https://www.dropbox.com');
     expect(allowed.every((a) => a === "'self'" || a.startsWith('https://'))).toBe(true);

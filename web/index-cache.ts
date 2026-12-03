@@ -76,11 +76,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
  * Whether a saved index belongs to nobody any more: an id of a local folder that was forgotten, or a name from before
- * folders got ids (a plain folder name). Cloud folders ("Dropbox: ...", "OneDrive: ...") are kept; they are named by service and path.
+ * folders got ids (a plain folder name). Cloud folders ("Dropbox: ...") are kept; they are named by service and path.
  */
 export function isOrphanCache(namespace: string, keep: ReadonlySet<string>): boolean {
   if (UUID.test(namespace)) return !keep.has(namespace);
-  return !/^(Dropbox|OneDrive)\b/.test(namespace) && !keep.has(namespace);
+  return !/^Dropbox\b/.test(namespace) && !keep.has(namespace);
 }
 
 /** Deletes the saved indexes that `isOrphanCache` names. Best effort, and cheap: it walks keys only. */

@@ -15,8 +15,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - Settings stored in `.plainfile/config.md`, a first-run folder setup, Home customisation, Empty trash, stamping a project choice on every task (decided against moving files by project; see Filing).
 
 **Needs your hands**
-- Register the Microsoft app (`docs/ONEDRIVE.md`) and send the Application (client) ID; then try a live OneDrive sign-in and the checks at the end of that page. The adapter has only met a fake OneDrive.
-- Check the tendfile name: domains (tendfile.app, .io, .com) and a USPTO search (classes 9 and 42). Then the custom address (`tendfile.adambeltz.com`), which also changes the Dropbox and OneDrive redirect addresses and the Dropbox app display name ("Plainfile").
+- Check the tendfile name: domains (tendfile.app, .io, .com) and a USPTO search (classes 9 and 42). Then the custom address (`tendfile.adambeltz.com`), which also changes the Dropbox redirect address and the Dropbox app display name ("Plainfile").
 - Run the app on a copy of your real folder and diff the files after tick, edit, rename, move, trash and undo. Edit a note in another editor while it is open, then save from tendfile: expect a conflict. Try table editing, a past-date journal and closing a sub-project on real data.
 - Dropbox end to end on a phone, including an edit made elsewhere. Reload and re-install after the address change.
 - Keyboard-only and screen-reader pass over the table editor; phone check on real devices (safe-area insets, keyboard with the bottom bar, long-press menus). `web/app.css`.
@@ -90,7 +89,6 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - PWA file handling so `.md` files open with the installed app; toasts for results; translations and regional date formats; encrypt chosen notes; an opt-in assistant (off by default, nothing sent until turned on). `web/manifest.json`, `web/store.ts`, `src/dates.ts`, new `src/crypto.ts`, `web/assist.ts`.
 
 ### Cloud, platform and migration
-- OneDrive: ask Graph for changes since the last scan (`delta`) instead of walking every folder each rescan; sign in again quietly before the day is up. `src/onedrive-storage.ts`, `web/cloud-onedrive.ts`.
 - Read offline from the saved copy when a service cannot be reached (read-only, with a banner). A provider picker on the first screen once a third provider exists. `web/store.ts`, `web/cloud.ts`.
 - An optional `move` on `VaultStorage` so providers can rename without copying; `removeEmptyFolders` for Dropbox (it leaves the emptied folder behind). `src/storage.ts`, `src/dropbox-storage.ts`.
 - Local server fallback (mode B) for Safari, Firefox and phones (`serve <folder>` with a token and an `HttpStorage` adapter); GitHub repository adapter; WebDAV adapter; optional git sync in server mode; `FileSystemObserver` so changes appear without a rescan. New `src/server.ts`, `src/http-storage.ts`, `src/github-storage.ts`, `src/webdav-storage.ts`, `src/fsa-storage.ts`.
@@ -109,7 +107,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - `[DEBT]` Pasted images are never deleted with their note; Vault health lists unused attachments for cleanup. `src/health.ts`.
 
 **Security**
-- `[DEBT]` Dropbox and OneDrive sign-in tokens still sit in `localStorage` (the Content Security Policy now stops other scripts from running on the page, which is what protects them). Decide whether they should live in memory only and ask for a sign-in after a reload. Check OneDrive's download and upload hosts against a real account: the policy allows `*.sharepoint.com`, `*.1drv.com` and `*.microsoftpersonalcontent.com`. `web/cloud.ts`, `web/cloud-onedrive.ts`, `web/index.html`.
+- `[DEBT]` Dropbox sign-in tokens still sit in `localStorage` (the Content Security Policy now stops other scripts from running on the page, which is what protects them). Decide whether they should live in memory only and ask for a sign-in after a reload. Check OneDrive's download and upload hosts against a real account: the policy allows `*.sharepoint.com`, `*.1drv.com` and `*.microsoftpersonalcontent.com`. `web/cloud.ts`, `web/cloud-onedrive.ts`, `web/index.html`.
 
 **Performance** (measured at 5,000 notes with the CPU slowed 4x: `node scripts/perf.mjs 5000 4 --screens`)
 - `[DEBT]` Insight is the slowest screen (about 0.7 to 1.0 s; the code in it is small, most is drawing). People is slow only with hundreds of person notes; page the list if it matters. `web/insight.ts`, `web/people.ts`.
@@ -133,7 +131,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - `[DEBT]` From the review: say in the docs that dates are local-day strings, so a note written in one time zone can read as a different "today" in another. `docs/DESIGN.md`.
 - `[FEATURE]` From the review (positioning): repository description and topics, a README that opens with what it is for rather than its history, a landing page above the app (sample vault one click, Open your folder beside it), a 40-second screen recording, and a first-run "now open your own folder" step after the sample tour. Copy is in the review. `README.md`, `web/`.
 
-- `[DEBT]` Dropbox and OneDrive saved indexes are still named by service and folder path (for example "Dropbox: /Work"), so two accounts using the same path share one and are never pruned. Key them by account id. `web/index-cache.ts`, `web/cloud.ts`, `web/cloud-onedrive.ts`.
+- `[DEBT]` The Dropbox saved index is still named by service and folder path (for example "Dropbox: /Work"), so two accounts using the same path share one and are never pruned. Key them by account id. `web/index-cache.ts`, `web/cloud.ts`, `web/cloud-onedrive.ts`.
 - `[FEATURE]` From the todo.txt and Tasks.org comparison: read bare todo.txt lines (`x 2026-11-29 2026-11-20 text`, `(A) text` with no checkbox) in `.txt` or `todo.txt` files; check `rec:+1w` (strict, from the due date) against `rec:1w` (from the completion date); a project-level default tag or priority for new tasks (a folder rule); a Reschedule action for a start date; show start dates on Calendar and Timeline. `src/parse.ts`, `src/recur.ts`, `src/config.ts`.
 - `[DEBT]` `@` means a person here but a context (`@home`) in todo.txt, so an imported todo.txt file fills People with places. Decide whether to treat known context words differently. `src/parse.ts`, `src/people.ts`.
 - `[FEATURE]` To discuss: an inline task (a `- [ ]` line in a note) carries little context compared with a task note: no project of its own, people or tags beyond the line, nothing about the heading, meeting or note it sits in. Ideas to weigh: inherit the note's `project:`, `people:` and tags (read, not written); show the note title and the heading above the line in lists and in the task pane; show the surrounding lines; the split task pane opens the whole note at the line. `src/parse.ts`, `src/index.ts`, `web/tasks.ts`.

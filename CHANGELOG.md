@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.55.0] - 2026-12-03
+
+### Removed
+- **OneDrive.** It was built and tested only against a stand-in for Microsoft, and you use Dropbox. The OneDrive card on the first screen, its sign-in, its storage code and tests, and the setup guide are gone, and the Content Security Policy no longer allows Microsoft's addresses. Your files in OneDrive are untouched, and a synced local folder still opens as before. If a reload used to reopen OneDrive, it now opens the first screen.
+
 ## [2.54.0] - 2026-12-03
 
 ### Removed
