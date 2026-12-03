@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.60.0] - 2026-12-03
+
+### Added
+- **A topic page collects its own context.** A topic note has a **Context** tab (the first tab, shown when you first open the note) that gathers, each time you look, its open tasks, the meetings that discussed it, newest first, with what you wrote under the link, and the other notes that mention it. Nothing collected is saved in any file.
+- **Topics collect by tag as well as by link.** A topic claims a tag in its own `tags:` line (the Context tab has a **Claim #name** button that adds that one line). Then any task or line tagged with it, in a meeting, a journal day or any note, joins the topic. The Topics screen counts those too. A topic that claims no tag works as before, by link only.
+
 ## [2.59.0] - 2026-12-03
 
 ### Changed

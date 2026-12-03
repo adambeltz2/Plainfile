@@ -1086,3 +1086,8 @@ kbd { border: 1px solid var(--fg); border-radius: 4px; padding: 0 5px; font: 12p
   .continue-note .small { opacity: 0.8; }
   .continue-note b { overflow-wrap: anywhere; }
 }
+
+/* A topic's Context tab: the meetings that discussed it, each with what was written under the link. */
+.tmention { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.tmention:last-child { border-bottom: 0; }
+.tlines { margin-top: 2px; color: var(--mute); }

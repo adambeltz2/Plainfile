@@ -135,6 +135,32 @@ function lineAndParents(lines: string[], lineNo: number): number[] {
   return out;
 }
 
+/** Tags too general to mean "this topic": a topic may carry them without claiming everything that has them. */
+const GENERIC_TAGS = new Set(['topic', 'topics', 'meeting', 'meetings', 'note', 'notes']);
+
+/** The tags a topic claims, from its own `tags:` line. Anything tagged with one of them, in any note, belongs to the topic. */
+export function topicTags(n: Note): string[] {
+  const out = new Set<string>();
+  for (const t of listOf(n.frontmatter.tags)) {
+    const g = t.replace(/^#/, '').trim().toLowerCase();
+    if (g && !GENERIC_TAGS.has(g)) out.add(g);
+  }
+  return [...out];
+}
+
+const TAG_TOKEN = /(?:^|[\s(])#([\p{L}\p{N}_/-]+)/gu;
+
+/** The lines (1-based) of a note that carry one of these tags. */
+function taggedLines(text: string, claimed: ReadonlyMap<string, string[]>): Map<number, Set<string>> {
+  const out = new Map<number, Set<string>>();
+  text.split('\n').forEach((l, i) => {
+    for (const m of l.matchAll(TAG_TOKEN)) {
+      for (const p of claimed.get((m[1] ?? '').toLowerCase()) ?? []) out.set(i + 1, (out.get(i + 1) ?? new Set()).add(p));
+    }
+  });
+  return out;
+}
+
 const statsCache = new WeakMap<VaultIndex, { version: number; today: string; map: Map<string, TopicStats> }>();
 
 /** Per topic: when it was last discussed, the meetings, and the open tasks about it. Worked out once per change to the index. */
@@ -150,25 +176,32 @@ function topicStats(index: VaultIndex, today: string): Map<string, TopicStats> {
       return s;
     };
     for (const t of topics) stat(t.path);
+    // A topic that claims a tag collects everything tagged with it, as well as everything that links to it.
+    const claimed = new Map<string, string[]>();
+    for (const t of topics) for (const g of topicTags(t)) claimed.set(g, [...(claimed.get(g) ?? []), t.path]);
     const inline = new Map<string, TaskItem[]>();
     const fileTasks = new Map<string, TaskItem>();
     for (const t of index.tasks()) {
       if (t.done) continue;
       if (t.kind === 'file') fileTasks.set(t.path, t);
       else inline.set(t.path, [...(inline.get(t.path) ?? []), t]);
+      for (const g of t.tags ?? []) for (const p of claimed.get(g.toLowerCase()) ?? []) stat(p).open.add(t.id);
     }
     const linkLines = new Map<string, LinkLine[]>();
     for (const l of index.linkLines()) if (!l.done) linkLines.set(l.path, [...(linkLines.get(l.path) ?? []), l]);
     for (const t of topics) for (const x of inline.get(t.path) ?? []) stat(t.path).open.add(x.id); // a task written in the topic note itself
 
     for (const m of index.notes.values()) {
-      if (!isMeetingNote(m) || !m.links.length) continue;
+      if (!isMeetingNote(m)) continue;
       const byLine = new Map<number, Set<string>>();
       for (const l of m.links) {
         const dest = index.resolveLink(m, l).path;
         if (!dest || !map.has(dest) || dest === m.path) continue;
         byLine.set(l.line, (byLine.get(l.line) ?? new Set()).add(dest));
       }
+      if (claimed.size && m.tags.some((g) => claimed.has(g)))
+        for (const [line, tops] of taggedLines(m.text, claimed))
+          for (const p of tops) if (p !== m.path) byLine.set(line, (byLine.get(line) ?? new Set()).add(p));
       if (!byLine.size) continue;
       const date = meetingDate(m);
       const held = !date || date <= today; // a meeting still ahead has not discussed anything yet
@@ -249,6 +282,105 @@ export function topicDetail(index: VaultIndex, path: string, today: string): Top
   actions.sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.title.localeCompare(b.title));
   const meetings = [...(s?.meetings ?? [])].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.path.localeCompare(b.path));
   return { topic, meetings, actions };
+}
+
+export interface ContextLine {
+  /** What was written, without its list marker, and with this topic's own link or tag taken out. */
+  text: string;
+  /** 0 for the line that mentions the topic, 1 and up for the lines indented under it. */
+  depth: number;
+}
+
+export interface TopicMention {
+  meeting: MeetingRef;
+  lines: ContextLine[];
+}
+
+export interface TopicContext {
+  topic: Topic;
+  /** The tags this topic claims (from its own tags: line). */
+  tags: string[];
+  /** Open tasks about it, soonest due first. */
+  actions: TaskItem[];
+  /** The meetings that discussed it, newest first, with what was written under it. */
+  meetings: TopicMention[];
+  /** Other notes that link to it or carry its tag (not the meetings above). */
+  also: { path: string; title: string }[];
+}
+
+const MARKER = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/;
+
+/** The mention line itself (if it says more than the link or tag) and the lines indented under it. */
+function contextLines(lines: string[], lineNo: number, strip: (s: string) => string): ContextLine[] {
+  const base = indentOf(lines[lineNo - 1] ?? '');
+  const out: ContextLine[] = [];
+  const self = strip((lines[lineNo - 1] ?? '').replace(MARKER, '')).trim();
+  if (self) out.push({ text: self, depth: 0 });
+  let n = 0;
+  for (let k = lineNo; k < lines.length && n < 12; k++) {
+    const l = lines[k] ?? '';
+    if (!l.trim()) continue;
+    const ind = indentOf(l);
+    if (ind <= base) break;
+    const text = strip(l.replace(MARKER, '')).trim();
+    if (text) {
+      out.push({ text, depth: Math.max(0, Math.min(3, Math.ceil((ind - base) / 2) - (self ? 0 : 1))) });
+      n++;
+    }
+  }
+  return out;
+}
+
+/**
+ * Everything a topic page gathers, worked out from the files each time and never stored: its open tasks, the meetings that discussed
+ * it with what was written under the link (or the tag), and the other notes that mention it.
+ */
+export function topicContext(index: VaultIndex, path: string, today: string): TopicContext | undefined {
+  const t = index.notes.get(path);
+  const detail = topicDetail(index, path, today);
+  if (!t || !detail) return undefined;
+  const tags = topicTags(t);
+  const claimed = new Map<string, string[]>(tags.map((g) => [g, [path]]));
+  const meetings: TopicMention[] = [];
+  for (const ref of detail.meetings) {
+    const m = index.notes.get(ref.path);
+    if (!m) continue;
+    const lines = m.text.split('\n');
+    const at = new Map<number, true>();
+    for (const l of m.links) if (index.resolveLink(m, l).path === path) at.set(l.line, true);
+    if (tags.length) for (const line of taggedLines(m.text, claimed).keys()) at.set(line, true);
+    const SELF = '\u0000';
+    const strip = (raw: string): string => {
+      const s = raw
+        .replace(/\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (all, target: string) => {
+          const dest = index.resolveLink(m, { kind: 'wiki', target: target.trim(), line: 0 }).path;
+          return dest === path ? SELF : all;
+        })
+        .replace(TAG_TOKEN, (all, g: string) => (tags.includes(g.toLowerCase()) ? all.slice(0, all.length - g.length - 1) : all));
+      // A line that is only this topic's link adds nothing; inside a sentence the link reads as the topic's name.
+      if (s.trim() === SELF) return '';
+      return s.replace(SELF, t.title).replace(/\s{2,}/g, ' ');
+    };
+    const seen = new Set<string>();
+    const out: ContextLine[] = [];
+    for (const line of [...at.keys()].sort((a, b) => a - b))
+      for (const c of contextLines(lines, line, strip)) {
+        const key = `${c.depth}:${c.text}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(c);
+      }
+    meetings.push({ meeting: ref, lines: out });
+  }
+  const shown = new Set([path, ...meetings.map((x) => x.meeting.path)]);
+  const also: { path: string; title: string }[] = [];
+  const add = (p: string): void => {
+    const n = index.notes.get(p);
+    if (n && !shown.has(p) && !also.some((x) => x.path === p) && also.length < 20) also.push({ path: p, title: n.title });
+  };
+  for (const b of index.backlinks(path)) add(b.from);
+  if (tags.length) for (const n of index.notes.values()) if (n.tags.some((g) => tags.includes(g))) add(n.path);
+  return { topic: detail.topic, tags, actions: detail.actions, meetings, also };
 }
 
 export interface MeetingTopic {

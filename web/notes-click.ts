@@ -1,7 +1,7 @@
 import { addMissingColonSpaces } from '../src/fmfix';
 import { listTrash, purgeTrashItem } from '../src/delete';
 import { fullPath } from '../src/filepath';
-import { addDefaultFrontmatter, removeFrontmatterListItem, setProjects } from '../src/frontmatter';
+import { addDefaultFrontmatter, addFrontmatterListItem, removeFrontmatterListItem, setProjects } from '../src/frontmatter';
 import { readVersion } from '../src/history';
 import { parseNote } from '../src/parse';
 import { noteProjects } from '../src/projects';
@@ -63,6 +63,13 @@ export async function click(target: HTMLElement): Promise<boolean> {
       const h = notes.handle;
       if (!h || !notes.path) return true;
       h.applyText(addMissingColonSpaces(h.getText()));
+      refreshSide();
+      return true;
+    }
+    case 'topic-claim': {
+      const h = notes.handle;
+      if (!h || !notes.path || !act.dataset.tag) return true;
+      h.applyText(addFrontmatterListItem(h.getText(), 'tags', act.dataset.tag));
       refreshSide();
       return true;
     }
@@ -147,7 +154,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
       return true;
     case 'side-tab': {
       const t = act.dataset.tab;
-      if (t === 'props' || t === 'links' || t === 'history') notes.sideTab = t;
+      if (t === 'props' || t === 'links' || t === 'history' || t === 'context') notes.sideTab = t;
       refreshSide();
       return true;
     }

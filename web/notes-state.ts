@@ -76,7 +76,9 @@ export const notes = {
   /** Notes whose frontmatter you opened in the Tasks pane, which starts folded. */
   fmOpen: new Set<string>(),
   /** Which tab of the right-hand panel is showing. */
-  sideTab: 'props' as 'props' | 'links' | 'history',
+  sideTab: 'props' as 'props' | 'links' | 'history' | 'context',
+  /** The topic note whose Context tab has been shown first once, so choosing another tab after that is respected. */
+  contextShownFor: undefined as string | undefined,
   /** The note whose full list of people is showing in Properties (a long list shows the first few and "+N"). */
   peopleAll: undefined as string | undefined,
   /** The Contents list in the side panel: open unless folded away. */
