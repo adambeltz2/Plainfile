@@ -46,7 +46,7 @@ describe('a task that has not started yet', () => {
     expect(notStarted({}, TODAY)).toBe(false);
   });
 
-  it('is left out of Overdue, Today, the week and the weekly review, and shown in its own group', async () => {
+  it('is left out of Overdue, Today and the week, and shown in its own group', async () => {
     const index = new VaultIndex(new MemoryStorage(FILES));
     await index.scan();
     const all = allTasks(index);

@@ -34,7 +34,6 @@ const SCREENS: [string, string][] = [
   ['calendar', 'Calendar'],
   ['people', 'People'],
   ['topics', 'Topics'],
-  ['review', 'Weekly review'],
   ['projects', 'Projects'],
   ['notes', 'Notes'],
   ['explore', 'Explore'],

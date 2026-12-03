@@ -3,7 +3,7 @@ import { localDateOf, localToday } from './dates';
 import type { Note } from './parse';
 import { byPriority } from './priority';
 
-/** A task with a start date that has not come yet: it is not due for attention, so Overdue, Today and the weekly review leave it out. */
+/** A task with a start date that has not come yet: it is not due for attention, so Overdue and Today leave it out. */
 export function notStarted(t: { start?: string }, today: string): boolean {
   return !!t.start && t.start > today;
 }

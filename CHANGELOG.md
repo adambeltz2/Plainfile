@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.54.0] - 2026-12-03
+
+### Removed
+- **The Weekly review screen.** It is gone from the ⋯ menu, the phone More sheet and the Go to… list. Inbox and the Late and Waiting views in Tasks show the same things. Your notes and files are unchanged, and nothing was stored about reviews. Home loses the one-time "review done" message that only the review used.
+
 ## [2.53.0] - 2026-12-03
 
 ### Changed

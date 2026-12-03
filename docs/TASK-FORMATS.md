@@ -46,7 +46,7 @@ tendfile reads these when it opens your files, and writes the standard form:
 
 In the quick-add box you can also type `due:today`, `due:tomorrow`, `due:fri`, `start:mon` and `+Project`.
 
-A task with a **start date** that has not come yet is not overdue and is not for today, whatever its due date says: Tasks, Home and the weekly review leave it out of Overdue and Today, its row says "starts Dec 1", and it waits in a collapsed **Starts later** group when tasks are grouped by date. It is still in All tasks, and it appears in the normal views once its start day arrives.
+A task with a **start date** that has not come yet is not overdue and is not for today, whatever its due date says: Tasks and Home leave it out of Overdue and Today, its row says "starts Dec 1", and it waits in a collapsed **Starts later** group when tasks are grouped by date. It is still in All tasks, and it appears in the normal views once its start day arrives.
 
 ## What it never does
 

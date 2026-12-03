@@ -55,7 +55,7 @@ test.describe('the header on a wide screen', () => {
     await more.click();
     const menu = page.locator('.hdr-menu');
     await expect(menu).toBeVisible();
-    for (const t of ['People', 'Explore connections', 'Weekly review', 'Vault health', 'Cheat sheet', 'Check for changes', 'Change folder or service']) {
+    for (const t of ['People', 'Explore connections', 'Vault health', 'Cheat sheet', 'Check for changes', 'Change folder or service']) {
       await expect(menu.getByRole('menuitem', { name: new RegExp(`^${t}`) })).toBeVisible();
     }
     await expect(menu.getByRole('group', { name: 'Color theme' })).toBeVisible();
@@ -135,7 +135,8 @@ test('on a phone the Calendar icon sits in the header and the More sheet no long
   await expect(page.locator('header.bar').getByRole('button', { name: 'Calendar' })).toBeVisible();
   await page.locator('.tabbar').getByRole('button', { name: /^More/ }).click();
   await expect(page.locator('.more-sheet').getByRole('button', { name: 'Calendar' })).toHaveCount(0);
-  await expect(page.locator('.more-sheet').getByRole('button', { name: 'Weekly review' })).toBeVisible();
+  await expect(page.locator('.more-sheet').getByRole('button', { name: 'Topics' })).toBeVisible();
+  await expect(page.locator('.more-sheet').getByRole('button', { name: 'Weekly review' })).toHaveCount(0);
   await page.locator('.more-sheet').getByRole('button', { name: 'Close' }).click();
   await page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click();
   await expect(page.locator('.cal-bar')).toBeVisible();

@@ -119,7 +119,6 @@ const NAV_MORE: { id: ScreenId; label: string }[] = [
   { id: 'people', label: 'People' },
   { id: 'topics', label: 'Topics' },
   { id: 'explore', label: 'Explore connections' },
-  { id: 'review', label: 'Weekly review' },
   { id: 'health', label: 'Vault health' },
 ];
 /** The header's ⋯ menu (more screens, the cheat sheet, folder actions, the color theme) is open. */
@@ -135,7 +134,6 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   if (screen === 'tasks') return projectScreen.openTasks(view ?? 'all');
   // The Projects tab shows the list of projects, not whichever project (or the all-tasks view) was open last.
   if (screen === 'projects') projectScreen.projectState.path = '';
-  if (screen === 'review' && state.screen !== 'review') screens.review?.startReview();
   if (screen === 'inbox' && state.screen !== 'inbox') inboxScreen.startInbox();
   if (screen === 'calendar' && state.screen !== 'calendar') screens.calendar?.openAtToday();
   state.error = '';
@@ -236,7 +234,7 @@ function tabbar(hc: number): string {
     `<button class="tab-b" data-nav="${id}" aria-current="${isCurrent(id)}">${label}${id === 'inbox' && inboxScreen.inboxCount() ? ` <span class="badge" aria-label="${inboxScreen.inboxCount()} to decide about">${inboxScreen.inboxCount()}</span>` : ''}${id === 'tasks' && open ? ` <span class="badge" aria-label="${open} open task${open === 1 ? '' : 's'}">${open}</span>` : ''}</button>`;
   const sheet = moreOpen
     ? '<div class="more-back" data-act="more-close"><div class="more-sheet" role="dialog" aria-label="More">' +
-      ['people:People', 'topics:Topics', 'explore:Explore connections', 'review:Weekly review', 'health:Vault health', 'guide:Cheat sheet']
+      ['people:People', 'topics:Topics', 'explore:Explore connections', 'health:Vault health', 'guide:Cheat sheet']
         .map((x) => {
           const [id, label] = x.split(':') as [ScreenId, string];
           const n = id === 'health' ? hc : id === 'tasks' ? open : 0;
@@ -322,9 +320,6 @@ function shell(): string {
       break;
     case 'home':
       h += homeScreen.html();
-      break;
-    case 'review':
-      h += screens.review?.html() ?? '';
       break;
     case 'inbox':
       h += inboxScreen.html();
@@ -592,9 +587,6 @@ app.addEventListener('click', (e) => {
       case 'home':
         await homeScreen.click(target);
         break;
-      case 'review':
-        await screens.review?.click(target);
-        break;
       case 'inbox':
         await inboxScreen.click(target);
         break;
@@ -642,7 +634,6 @@ app.addEventListener('input', (e) => {
   if (state.modal && newmenu.input(e)) return;
   if (state.screen === 'projects' && projectScreen.input(e)) return;
   if (state.screen === 'people' && screens.people?.input(e)) return;
-  if (state.screen === 'review' && screens.review?.input(e)) return;
   if (state.screen === 'inbox' && inboxScreen.input(e)) return;
   if (state.screen === 'calendar' && screens.calendar?.input(e)) return;
   if (todayScreen.input(e)) return;
@@ -655,7 +646,6 @@ app.addEventListener('input', (e) => {
 app.addEventListener('change', (e) => {
   if (state.screen === 'projects' && projectScreen.change(e)) return;
   if ((state.screen === 'today' || state.screen === 'projects') && todayScreen.change(e)) return;
-  if (state.screen === 'review' && screens.review?.change(e)) return;
   if (state.screen === 'inbox' && inboxScreen.change(e)) return;
   if (state.screen === 'calendar' && screens.calendar?.change(e)) return;
   if (rename.change(e)) return;
