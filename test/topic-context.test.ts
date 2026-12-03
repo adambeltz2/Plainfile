@@ -114,3 +114,24 @@ describe('the context a topic page gathers', () => {
     expect(topicContext(index, 'notes/Release checklist.md', TODAY)).toBeUndefined();
   });
 });
+
+describe('the gathered context is kept until something changes', () => {
+  it('gives the same answer again while nothing changed, and a new one after a note is edited or the day moves on', async () => {
+    const store = new MemoryStorage(FILES);
+    const index = new VaultIndex(store);
+    await index.scan();
+    const a = topicContext(index, TOPIC, TODAY)!;
+    expect(topicContext(index, TOPIC, TODAY)).toBe(a);
+    // A different day can change which meetings have happened, so it is worked out again.
+    expect(topicContext(index, TOPIC, '2026-12-25')).not.toBe(a);
+    const again = topicContext(index, TOPIC, TODAY)!;
+    // An edit to a meeting is seen at once.
+    const path = 'meetings/2026-12-02 BI Team.md';
+    const stat = await store.stat(path);
+    await store.write(path, (await store.read(path)) + 'Another point #zaelab-uat\n', stat.mtime);
+    await index.refreshFile(path);
+    const b = topicContext(index, TOPIC, TODAY)!;
+    expect(b).not.toBe(again);
+    expect(b.meetings[0]!.lines.map((l) => l.text)).toContain('Another point');
+  });
+});

@@ -1,6 +1,6 @@
 import { addDays } from '../src/query';
 import { isProjectNote, listProjects, noteProjects, projectContents } from '../src/projects';
-import { isMeetingNote, isTopicNote, meetingDate, meetingTopics, previousMeeting, seriesOf, topicContext } from '../src/meetings';
+import { isMeetingNote, isTopicNote, meetingDate, meetingTopics, previousMeeting, seriesOf, topicContext, type TopicContext } from '../src/meetings';
 import { normalizePriority } from '../src/priority';
 import { outline } from '../src/outline';
 import { listOf } from '../src/fields';
@@ -243,8 +243,7 @@ const tagSlug = (title: string): string =>
     .replace(/^-+|-+$/g, '');
 
 /** A topic note's Context tab: its open tasks, the meetings that discussed it, and other notes that mention it. Collected each time, never saved. */
-function contextHtml(idx: NonNullable<typeof state.index>, path: string): string {
-  const c = topicContext(idx, path, today());
+function contextHtml(c: TopicContext | undefined): string {
   if (!c) return '';
   const slug = tagSlug(c.topic.title);
   let h =
@@ -306,7 +305,7 @@ function sideBody(): string {
   if (!isTopic && notes.sideTab === 'context') notes.sideTab = 'props';
   const ctx = isTopic ? topicContext(idx, notes.path, today()) : undefined;
   let h = tabsHtml(back.length + topics, isTopic ? (ctx?.meetings.length ?? 0) : undefined);
-  if (notes.sideTab === 'context' && isTopic) h += contextHtml(idx, notes.path);
+  if (notes.sideTab === 'context' && isTopic) h += contextHtml(ctx);
   else if (notes.sideTab === 'links') h += linksHtml(idx, back);
   else if (notes.sideTab === 'history') h += historyHtml();
   else {
