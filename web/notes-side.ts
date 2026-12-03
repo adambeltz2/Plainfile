@@ -1,6 +1,6 @@
 import { addDays } from '../src/query';
 import { isProjectNote, listProjects, noteProjects, projectContents } from '../src/projects';
-import { isMeetingNote, meetingDate, meetingTopics, previousMeeting, seriesOf } from '../src/meetings';
+import { isMeetingNote, isTopicNote, meetingDate, meetingTopics, previousMeeting, seriesOf, topicContext } from '../src/meetings';
 import { normalizePriority } from '../src/priority';
 import { outline } from '../src/outline';
 import { listOf } from '../src/fields';
@@ -195,10 +195,10 @@ function meetingTopicsHtml(path: string): string {
 }
 
 /** The three tabs of the panel, with how many links and saved versions each holds. */
-function tabsHtml(links: number): string {
-  const tab = (id: 'props' | 'links' | 'history', label: string, n?: number): string =>
+function tabsHtml(links: number, context?: number): string {
+  const tab = (id: 'props' | 'links' | 'history' | 'context', label: string, n?: number): string =>
     `<button class="tab${notes.sideTab === id ? ' on' : ''}" role="tab" id="side-tab-${id}" aria-selected="${notes.sideTab === id}" data-act="side-tab" data-tab="${id}">${label}${n === undefined ? '' : ` <span class="n">${n}</span>`}</button>`;
-  return `<div class="tabs side-tabs" role="tablist" aria-label="Note details">${tab('props', 'Properties')}${tab('links', 'Links', links)}${tab('history', 'History', notes.versions.length)}</div>`;
+  return `<div class="tabs side-tabs" role="tablist" aria-label="Note details">${context === undefined ? '' : tab('context', 'Context', context)}${tab('props', 'Properties')}${tab('links', 'Links', links)}${tab('history', 'History', notes.versions.length)}</div>`;
 }
 
 function linksHtml(idx: NonNullable<typeof state.index>, back: { from: string; line: number }[]): string {
@@ -235,14 +235,74 @@ function projectHtml(idx: NonNullable<typeof state.index>): string {
   return h;
 }
 
+/** The slug a topic would claim as its tag: its title in lower case with hyphens. */
+const tagSlug = (title: string): string =>
+  title
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+
+/** A topic note's Context tab: its open tasks, the meetings that discussed it, and other notes that mention it. Collected each time, never saved. */
+function contextHtml(idx: NonNullable<typeof state.index>, path: string): string {
+  const c = topicContext(idx, path, today());
+  if (!c) return '';
+  const slug = tagSlug(c.topic.title);
+  let h =
+    '<p class="muted small" style="margin:0 0 10px">Collected from your notes each time you look. Nothing here is saved in this file.</p>' +
+    (c.tags.length
+      ? `<p class="small" style="margin:0 0 10px">Collects what links here, and anything tagged ${c.tags.map((g) => `<span class="chip mono">#${esc(g)}</span>`).join(' ')}.</p>`
+      : slug
+        ? `<p class="small" style="margin:0 0 10px">Collects what links here. To collect tagged tasks and lines too, <button class="btn small" data-act="topic-claim" data-tag="${esc(slug)}">Claim #${esc(slug)}</button></p>`
+        : '');
+  h += `<h2>Open actions <span class="n">${c.actions.length}</span></h2>`;
+  h += c.actions.length
+    ? `<ul class="plain small">${c.actions
+        .map(
+          (t) =>
+            `<li><button class="link" data-open="${esc(t.path)}" data-line="${t.line}">${esc(t.title)}</button>${t.due ? ` <span class="muted">${esc(fmtDate(t.due))}</span>` : ''}${t.who.length ? ` <span class="muted">${esc(t.who.join(' '))}</span>` : ''}</li>`,
+        )
+        .join('')}</ul>`
+    : '<p class="muted small" style="margin:0">None. A task under a link to this topic, or tagged with its tag, shows here.</p>';
+  h += `<h2 style="margin-top:16px">Discussed in <span class="n">${c.meetings.length}</span></h2>`;
+  h += c.meetings.length
+    ? c.meetings
+        .map(
+          (m) =>
+            `<div class="tmention"><div><b>${m.meeting.date ? esc(fmtDate(m.meeting.date)) : ''}</b> <button class="link" data-open="${esc(m.meeting.path)}">${esc(m.meeting.title)}</button></div>` +
+            (m.lines.length
+              ? `<ul class="plain small tlines">${m.lines.map((l) => `<li style="padding-left:${l.depth * 12}px">${esc(l.text)}</li>`).join('')}</ul>`
+              : '') +
+            '</div>',
+        )
+        .join('')
+    : '<p class="muted small" style="margin:0">No meeting has discussed it yet. Put <code>[[' +
+      esc(c.topic.title) +
+      ']]</code> on an agenda line, with notes indented under it.</p>';
+  if (c.also.length)
+    h +=
+      `<h2 style="margin-top:16px">Also mentioned in <span class="n">${c.also.length}</span></h2><ul class="plain small">` +
+      c.also.map((a) => `<li><button class="link" data-open="${esc(a.path)}">${esc(a.title)}</button></li>`).join('') +
+      '</ul>';
+  return h;
+}
+
 function sideBody(): string {
   const idx = state.index;
   if (!notes.path || !idx) return '<h2>Note</h2><p class="muted small" style="margin:0">Open a note to see its properties, links and what changed.</p>';
   const back = idx.backlinks(notes.path);
   const me = idx.notes.get(notes.path);
   const topics = me && isMeetingNote(me) ? meetingTopics(idx, me.path, today()).length : 0;
-  let h = tabsHtml(back.length + topics);
-  if (notes.sideTab === 'links') h += linksHtml(idx, back);
+  const isTopic = !!me && isTopicNote(me);
+  // A topic note opens on its Context the first time you look at it; a note that is not a topic has no such tab.
+  if (isTopic && notes.contextShownFor !== notes.path) {
+    notes.contextShownFor = notes.path;
+    notes.sideTab = 'context';
+  }
+  if (!isTopic && notes.sideTab === 'context') notes.sideTab = 'props';
+  const ctx = isTopic ? topicContext(idx, notes.path, today()) : undefined;
+  let h = tabsHtml(back.length + topics, isTopic ? (ctx?.meetings.length ?? 0) : undefined);
+  if (notes.sideTab === 'context' && isTopic) h += contextHtml(idx, notes.path);
+  else if (notes.sideTab === 'links') h += linksHtml(idx, back);
   else if (notes.sideTab === 'history') h += historyHtml();
   else {
     h += `<h2>Properties <button class="btn small" data-act="yaml" aria-pressed="${notes.yaml}">${notes.yaml ? 'Show form' : 'Show YAML'}</button></h2>${propsHtml()}`;
