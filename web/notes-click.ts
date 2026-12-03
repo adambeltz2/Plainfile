@@ -1,3 +1,5 @@
+import { bestLinkTarget } from '../src/fixes';
+import { pinnedLine, pinToTopic } from '../src/topicpin';
 import { addMissingColonSpaces } from '../src/fmfix';
 import { listTrash, purgeTrashItem } from '../src/delete';
 import { fullPath } from '../src/filepath';
@@ -6,7 +8,7 @@ import { readVersion } from '../src/history';
 import { parseNote } from '../src/parse';
 import { noteProjects } from '../src/projects';
 import { errorMessage, render, state, today } from './store';
-import { notes } from './notes-state';
+import { notes, setStatus } from './notes-state';
 import { refreshTrash } from './notes-trash';
 import { updateHistoryButtons } from './notes-history';
 import {
@@ -63,6 +65,23 @@ export async function click(target: HTMLElement): Promise<boolean> {
       const h = notes.handle;
       if (!h || !notes.path) return true;
       h.applyText(addMissingColonSpaces(h.getText()));
+      refreshSide();
+      return true;
+    }
+    case 'topic-pin': {
+      const h = notes.handle;
+      const idx = state.index;
+      const text = act.dataset.text ?? '';
+      const meeting = act.dataset.meeting ?? '';
+      if (!h || !notes.path || !idx || !text || !meeting) return true;
+      const before = h.getText();
+      const next = pinToTopic(before, pinnedLine(text, bestLinkTarget(idx, notes.path, meeting)));
+      if (next === before) {
+        setStatus('Already pinned to Decisions.');
+        return true;
+      }
+      h.applyText(next);
+      setStatus('Pinned to Decisions. Undo takes it back.');
       refreshSide();
       return true;
     }

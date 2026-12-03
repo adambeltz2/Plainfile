@@ -290,7 +290,7 @@ export function html(): string {
   h += section(
     'meetings',
     'Meetings and topics',
-    "<p><b>One note per meeting, so you can see that it happened. Topics are their own notes, where you consolidate what you know.</b> A meeting links to the topics it discussed, so a topic's back-links are its meetings. Nothing is copied between them. Open a topic and its <b>Context</b> tab collects, each time you look, its open tasks, the meetings that discussed it with what you wrote under the link, and other notes that mention it. To collect by tag too, the topic claims one in its own <code>tags:</code> line (the Context tab has a button), and then anything tagged with it, in any note, joins the topic.</p>" +
+    "<p><b>One note per meeting, so you can see that it happened. Topics are their own notes, where you consolidate what you know.</b> A meeting links to the topics it discussed, so a topic's back-links are its meetings. Nothing is copied between them. Open a topic and its <b>Context</b> tab collects, each time you look, its open tasks, the meetings that discussed it with what you wrote under the link, and other notes that mention it. To collect by tag too, the topic claims one in its own <code>tags:</code> line (the Context tab has a button), and then anything tagged with it, in any note, joins the topic. <b>Pin</b> beside a line adds it under the topic's Decisions with a link back. Vault health's Topics check finds tags that no topic collects.</p>" +
       block('meeting', 'A meeting note (type: meeting, or in a meetings/ folder)', EX.meeting) +
       block('topic', 'A topic note (type: topic, or in a topics/ folder)', EX.topic) +
       '<ul>' +
