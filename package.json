@@ -1,6 +1,6 @@
 {
   "name": "tendfile",
-  "version": "2.56.0",
+  "version": "2.57.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/adambeltz2/tendfile.git"
@@ -12,8 +12,6 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "tendfile": "tsx src/cli.ts",
-    "plainfile": "tsx src/cli.ts",
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs",
     "screenshots": "node scripts/screenshots.mjs",

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.57.0] - 2026-12-03
+
+### Removed
+- **The terminal command** (`npm run tendfile -- check`, `today`, `search` and the rest). It had no screen, and Vault health in the app runs the same checks with one-click fixes. The app and your files are unchanged.
+
 ## [2.56.0] - 2026-12-03
 
 ### Removed
