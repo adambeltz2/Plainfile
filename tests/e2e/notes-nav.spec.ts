@@ -702,8 +702,7 @@ test('on a phone, with All notes open the list fills the screen and the page doe
   const files: Record<string, string> = {};
   for (let i = 0; i < 40; i++) files[`n${String(i).padStart(2, '0')}.md`] = `# Note ${i}\n`;
   await openVault(page, files, true, 'home');
-  await nav(page, 'Notes').click();
-  await page.getByRole('button', { name: 'All notes' }).first().click();
+  await nav(page, 'Notes').click(); // the list is open first on a phone
   await expect(page.locator('.notes-extras')).toBeHidden();
   const list = await page.locator('#note-list').boundingBox();
   expect(list!.height).toBeGreaterThan(800); // 40 rows: taller than the old small box, so the page scrolls instead

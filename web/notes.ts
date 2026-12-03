@@ -173,6 +173,24 @@ function rememberLast(path: string): void {
   }
 }
 
+/** Close the open note (saving it first) so the Notes screen shows its list and landing again. */
+export async function closeNote(): Promise<void> {
+  await flush();
+  window.clearTimeout(notes.timer);
+  notes.handle?.destroy();
+  notes.handle = undefined;
+  notes.path = undefined;
+  notes.confirmDelete = undefined;
+}
+
+/** On a phone, the top of the Notes list: the note you were last in, one tap away. It is hidden on a wide screen, which reopens that note itself. */
+function continueHtml(): string {
+  const last = lastOpened();
+  if (!last || last === notes.path) return '';
+  const n = state.index?.notes.get(last);
+  return `<button class="btn primary continue-note" data-note="${esc(last)}"><span class="small">Continue</span><b>${esc(n?.title ?? last)}</b></button>`;
+}
+
 export function lastOpened(): string | undefined {
   try {
     const p = localStorage.getItem(lastKey());
@@ -611,7 +629,7 @@ export function html(): string {
     (notes.panes.details
       ? ''
       : '<button class="edge-tab edge-right only-wide" data-act="pane-details" aria-label="Expand right pane" title="Show properties, links and history">«</button>') +
-    `<aside class="side">${paneHide('list')}<div class="side-head"><input id="note-filter" class="inp" type="text" placeholder="Filter notes" aria-label="Filter notes" value="${esc(notes.filter)}"></div>` +
+    `<aside class="side">${paneHide('list')}${continueHtml()}<div class="side-head"><input id="note-filter" class="inp" type="text" placeholder="Filter notes" aria-label="Filter notes" value="${esc(notes.filter)}"></div>` +
     `<div id="note-list" class="note-list">${listHtml()}</div><div id="note-trash">${trashHtml()}</div></aside>` +
     `<section class="main editor-main">${main}</section>` +
     `<aside class="source" id="note-side">${sideHtml()}</aside></div>`

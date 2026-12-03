@@ -319,11 +319,11 @@ test('every screen fits a phone without sideways scrolling', async ({ page }) =>
   await check('the New menu');
 });
 
-test('on a phone the note list gives way to the open note, with an All notes button back', async ({ page }) => {
+test('on a phone the note list is open first, gives way to the open note, and has an All notes button back', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.getByRole('button', { name: 'Try the sample vault' }).click();
   await nav(page, 'Notes').click();
-  await expect(page.locator('#note-list')).toBeHidden(); // folded under "All notes"
+  await expect(page.locator('#note-list')).toBeVisible(); // the list first, not folded under "All notes"
   await (await noteItem(page, 'Kickoff call with Dana')).click();
   await expect(page.locator('.cm-content')).toBeVisible();
   await expect(page.locator('#note-list')).toBeHidden();
@@ -413,8 +413,7 @@ test.describe('phone navigation', () => {
     await page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click();
     await expect(page.locator('.cal-bar')).toBeVisible();
     // Opening a note keeps the bar (it only steps aside while the keyboard is up).
-    await bar.getByRole('button', { name: 'Notes' }).click();
-    await page.locator('.side-toggle').click();
+    await bar.getByRole('button', { name: 'Notes' }).click(); // the list is open first
     await page.locator('.note-item', { hasText: 'Kickoff call with Dana' }).click();
     await expect(page.locator('.cm-content')).toBeVisible();
     await expect(page.locator('.tabbar')).toBeVisible();
@@ -529,8 +528,7 @@ test.describe('phone layout (2.21.2)', () => {
     await nav(page, 'Calendar').click();
     const title = await page.locator('.cal-bar h2.title').boundingBox();
     expect(title!.height, 'the calendar title is on one line').toBeLessThan(40);
-    await page.locator('.tabbar').getByRole('button', { name: 'Notes' }).click();
-    await page.locator('.side-toggle').click();
+    await page.locator('.tabbar').getByRole('button', { name: 'Notes' }).click(); // the list is open first
     const sort = await page.locator('#note-sort').boundingBox();
     expect(sort!.height, 'the sort menu is one line').toBeLessThan(40);
     for (const b of await page.locator('button.chip, .btn.small').all())
@@ -542,8 +540,7 @@ test('on a phone the Notes sort menu fits beside the count', async ({ page }) =>
   await page.goto('/');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Try the sample vault' }).click();
-  await page.locator('.tabbar').getByRole('button', { name: 'Notes' }).click();
-  await page.locator('.side-toggle').click();
+  await page.locator('.tabbar').getByRole('button', { name: 'Notes' }).click(); // the list is open first
   const sw = await page.locator('#note-sort').boundingBox();
   expect(sw!.width).toBeGreaterThan(120);
   expect((await page.locator('.note-sortbar').boundingBox())!.width).toBeGreaterThan(300);

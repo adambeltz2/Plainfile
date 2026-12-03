@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.59.0] - 2026-12-03
+
+### Changed
+- **On a phone, the Notes tab shows the list first.** The last note you were in is on top as **Continue**, one tap to resume, with the filter and the list under it. Tapping Notes while a note is open goes back to the list (your edit is saved first). A wide screen still reopens the last note.
+
 ## [2.58.0] - 2026-12-03
 
 ### Changed
