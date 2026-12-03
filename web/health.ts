@@ -1,11 +1,12 @@
 import { applyFieldFix, fieldIssues, type FieldIssue } from '../src/fields';
 import { applyLinkFixes, bestLinkTarget, planLinkFixes, retargetMarkdownLink, retargetWikiLink } from '../src/fixes';
 import { newNoteForLink } from '../src/linknote';
+import { createTopicForTag, topicHealth } from '../src/meetings';
 import { ExistsError } from '../src/storage';
 import { errorMessage, getHealth, rescan, render, state, today, writeFailure, type Log } from './store';
 import { esc } from './util';
 
-type Cat = 'links' | 'dups' | 'orphans' | 'embeds' | 'attachments' | 'fields';
+type Cat = 'links' | 'dups' | 'orphans' | 'embeds' | 'attachments' | 'fields' | 'topics';
 
 /** `cat` is the check you chose; until you choose one, the first check that has something in it is shown. */
 export const healthState = { cat: undefined as Cat | undefined, log: undefined as Log | undefined, previewAll: false };
@@ -36,6 +37,7 @@ function sections(): Section[] {
   const idx = state.index;
   if (!r || !idx) return [];
   const tidy = tidyIssues();
+  const th = topicHealth(idx, today());
   const item = (main: string, sub: string, acts: string): string =>
     `<li class="res"><div class="row"><div style="min-width:0"><div class="rt mono small">${main}</div><div class="sn small">${sub}</div></div><div class="acts">${acts}</div></div></li>`;
 
@@ -135,6 +137,25 @@ function sections(): Section[] {
             ),
           )
           .join('') + (tidy.length > 60 ? `<li class="muted small">and ${tidy.length - 60} more</li>` : ''),
+    },
+    {
+      id: 'topics',
+      name: 'Topics',
+      help: 'Tags used in several meetings that no topic collects, and topics with open actions that no meeting has discussed for a month. Advice only: a topic claims a tag in its own tags: line.',
+      count: th.strayTags.length + th.quietTopics.length,
+      items:
+        th.strayTags
+          .map((s) =>
+            item(
+              `#${esc(s.tag)}`,
+              `Used on ${s.lines} line${s.lines === 1 ? '' : 's'} in ${s.meetings} meetings, and no topic collects it.`,
+              `<button class="btn small primary" data-topic-create="${esc(s.tag)}">Create topic</button>`,
+            ),
+          )
+          .join('') +
+        th.quietTopics
+          .map((q) => item(esc(q.title), `${q.open} open action${q.open === 1 ? '' : 's'}, last discussed ${q.days} days ago.`, openBtn(q.path)))
+          .join(''),
     },
   ];
 }
@@ -265,6 +286,22 @@ export async function click(target: HTMLElement): Promise<boolean> {
       log = { message: friendly ?? `Could not create the note. ${errorMessage(e)}` };
     }
     await rescan(); // the list is worked out again from the files
+    healthState.log = log;
+    render();
+    return true;
+  }
+  const mkTopic = target.closest<HTMLElement>('[data-topic-create]');
+  if (mkTopic) {
+    const { storage, index } = state;
+    if (!storage || !index) return true;
+    let log: Log;
+    try {
+      const path = await createTopicForTag(storage, index, mkTopic.dataset.topicCreate ?? '', today());
+      log = { path, line: 2, before: '', after: `type: topic, tags: [${mkTopic.dataset.topicCreate ?? ''}]`, written: true };
+    } catch (e) {
+      log = { message: writeFailure(e) ?? `Could not create the topic. ${errorMessage(e)}` };
+    }
+    await rescan();
     healthState.log = log;
     render();
     return true;

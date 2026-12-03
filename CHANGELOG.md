@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.61.0] - 2026-12-03
+
+### Added
+- **Pin on a topic's Context.** Beside each collected line, **Pin** adds that line under the topic's Decisions heading (the heading is added at the end if the note has none) as one ordinary list line with a link back to the meeting, for example `- Review one ticket at a time ([[2026-11-30 UAT prep]])`. The change shows as a before and after, pinning the same line again does nothing, and Undo takes it back.
+- **A Topics check in Vault health.** It lists tags used in two or more meetings that no topic collects, with **Create topic** (a topic that claims the tag), and topics with open actions that no meeting has discussed for a month. It is advice only and does not count as something broken.
+
 ## [2.60.0] - 2026-12-03
 
 ### Added

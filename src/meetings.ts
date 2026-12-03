@@ -1,6 +1,6 @@
 import { bestLinkTarget } from './fixes';
 import { listOf, normalizeDate } from './fields';
-import { setFrontmatterField } from './frontmatter';
+import { addFrontmatterListItem, setFrontmatterField } from './frontmatter';
 import type { LinkLine, TaskItem, VaultIndex } from './index';
 import { noteKind } from './note-kind';
 import type { Note } from './parse';
@@ -640,6 +640,99 @@ async function createFromTemplateContent(storage: VaultStorage, index: VaultInde
       await storage.create(p, same.content);
       await index.refreshFile(p);
       return { ...r, ...same, path: p };
+    } catch (e) {
+      if (!(e instanceof ExistsError)) throw e;
+    }
+  }
+  throw new Error(`Could not find a free file name for ${r.path}`);
+}
+
+/* ---------- checks on topics (Vault health) ---------- */
+
+/** A tag used in several meetings that no topic claims, so what it marks gathers nowhere. */
+export interface StrayTag {
+  tag: string;
+  /** How many lines carry it, and in how many meetings. */
+  lines: number;
+  meetings: number;
+}
+
+/** A topic with open work that no meeting has discussed for a long time. */
+export interface QuietTopic {
+  path: string;
+  title: string;
+  days: number;
+  open: number;
+}
+
+/** A topic counts as quiet after this many days, when it still has open actions. */
+export const HEALTH_QUIET_DAYS = 30;
+
+export interface TopicHealth {
+  strayTags: StrayTag[];
+  quietTopics: QuietTopic[];
+}
+
+/** Advice, never a blocker: tags in meetings that no topic collects, and topics with open actions that have gone quiet. */
+export function topicHealth(index: VaultIndex, today: string): TopicHealth {
+  const claimed = new Set<string>();
+  const slugs = new Set<string>();
+  for (const n of index.notes.values())
+    if (isTopicNote(n)) {
+      for (const g of topicTags(n)) claimed.add(g);
+      slugs.add(
+        n.title
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}]+/gu, '-')
+          .replace(/^-+|-+$/g, ''),
+      );
+    }
+  const counts = new Map<string, { lines: number; meetings: Set<string> }>();
+  for (const m of index.notes.values()) {
+    if (!isMeetingNote(m)) continue;
+    m.text.split('\n').forEach((l) => {
+      for (const t of l.matchAll(TAG_TOKEN)) {
+        const g = (t[1] ?? '').toLowerCase();
+        if (!g || GENERIC_TAGS.has(g) || g === 'followup' || claimed.has(g) || slugs.has(g)) continue;
+        const c = counts.get(g) ?? { lines: 0, meetings: new Set<string>() };
+        c.lines++;
+        c.meetings.add(m.path);
+        counts.set(g, c);
+      }
+    });
+  }
+  const strayTags = [...counts]
+    .filter(([, c]) => c.meetings.size >= 2)
+    .map(([tag, c]) => ({ tag, lines: c.lines, meetings: c.meetings.size }))
+    .sort((a, b) => b.lines - a.lines || a.tag.localeCompare(b.tag));
+  const quietTopics = listTopics(index, today)
+    .filter((t) => t.open > 0 && t.quietDays !== undefined && t.quietDays > HEALTH_QUIET_DAYS)
+    .map((t) => ({ path: t.path, title: t.title, days: t.quietDays as number, open: t.open }))
+    .sort((a, b) => b.days - a.days);
+  return { strayTags, quietTopics };
+}
+
+/** The title a new topic gets from a tag: "zaelab-uat" becomes "Zaelab Uat". */
+export const titleForTag = (tag: string): string =>
+  tag
+    .split(/[-_/]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+
+/** Make a topic note that claims a tag, from the Topic template. Never overwrites a note: a taken name gets " 2". Returns where it went. */
+export async function createTopicForTag(storage: VaultStorage, index: VaultIndex, tag: string, today: string): Promise<string> {
+  const t = BUILT_IN.find((x) => x.name === 'Topic');
+  if (!t) throw new Error('The Topic template is missing.');
+  const r = renderTemplate(t, { ...templateExtras(index), title: titleForTag(tag) }, today);
+  const content = addFrontmatterListItem(r.content, 'tags', tag.toLowerCase());
+  const base = r.path.replace(/\.md$/i, '');
+  for (let n = 1; n < 1000; n++) {
+    const path = n === 1 ? r.path : `${base} ${n}.md`;
+    try {
+      await storage.create(path, content);
+      await index.refreshFile(path);
+      return path;
     } catch (e) {
       if (!(e instanceof ExistsError)) throw e;
     }

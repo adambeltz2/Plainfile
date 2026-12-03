@@ -270,7 +270,12 @@ function contextHtml(idx: NonNullable<typeof state.index>, path: string): string
           (m) =>
             `<div class="tmention"><div><b>${m.meeting.date ? esc(fmtDate(m.meeting.date)) : ''}</b> <button class="link" data-open="${esc(m.meeting.path)}">${esc(m.meeting.title)}</button></div>` +
             (m.lines.length
-              ? `<ul class="plain small tlines">${m.lines.map((l) => `<li style="padding-left:${l.depth * 12}px">${esc(l.text)}</li>`).join('')}</ul>`
+              ? `<ul class="plain small tlines">${m.lines
+                  .map(
+                    (l) =>
+                      `<li class="tline" style="padding-left:${l.depth * 12}px"><span>${esc(l.text)}</span><button class="plain-btn pin-btn" data-act="topic-pin" data-meeting="${esc(m.meeting.path)}" data-text="${esc(l.text)}" title="Add this line to Decisions in this topic, with a link back" aria-label="Pin to Decisions: ${esc(l.text)}">Pin</button></li>`,
+                  )
+                  .join('')}</ul>`
               : '') +
             '</div>',
         )

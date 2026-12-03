@@ -89,3 +89,43 @@ test('a task in the Context list opens its note, and the Topics screen counts wh
   const row = page.locator('.topics-t tbody tr', { hasText: 'Zaelab UAT' });
   await expect(row).toContainText('2'); // two meetings and two open actions
 });
+
+test('Pin adds one plain line under Decisions with a link back, shows it, never twice, and Undo takes it back', async ({ page }) => {
+  const dir = await openTopic(page, 'tags: [zaelab-uat]\n');
+  const original = topicText('tags: [zaelab-uat]\n');
+  const side = page.locator('#note-side');
+  await side
+    .locator('.tline', { hasText: 'Agreed to review one ticket at a time' })
+    .getByRole('button', { name: /^Pin to Decisions/ })
+    .click();
+  const pinned = `${original}\n## Decisions\n- Agreed to review one ticket at a time ([[2026-11-30 UAT prep]])\n`;
+  await expect.poll(() => readFileOrEmpty(page, dir, TOPIC_PATH)).toBe(pinned);
+  await expect(page.locator('.cm-content')).toContainText('Agreed to review one ticket at a time');
+  await expect(page.locator('#note-side .diff')).toContainText('Decisions'); // what changed on disk is shown
+  // Pressing it again changes nothing.
+  await side
+    .locator('.tline', { hasText: 'Agreed to review one ticket at a time' })
+    .getByRole('button', { name: /^Pin to Decisions/ })
+    .click();
+  await expect(page.locator('#note-status')).toContainText('Already pinned');
+  expect(await readFile(page, dir, TOPIC_PATH)).toBe(pinned);
+  // Undo, from the editor, brings the file back exactly.
+  await page.locator('#note-undo').click();
+  await expect.poll(() => readFileOrEmpty(page, dir, TOPIC_PATH)).toBe(original);
+});
+
+test('Vault health lists a tag used across meetings that no topic collects, and Create topic makes one that claims it', async ({ page }) => {
+  const dir = await openVault(page, {
+    'meetings/a.md': meeting('A', '2026-11-30', '- [ ] Check the quote #vendor-x @sam\n'),
+    'meetings/b.md': meeting('B', '2026-12-01', 'Vendor call went well #vendor-x\n'),
+  });
+  await nav(page, /^Vault health/).click();
+  await page.getByRole('button', { name: /^Topics/ }).click();
+  const row = page.locator('li.res', { hasText: '#vendor-x' });
+  await expect(row).toContainText('2 lines in 2 meetings');
+  await row.getByRole('button', { name: 'Create topic' }).click();
+  await expect.poll(() => readFileOrEmpty(page, dir, 'topics/Vendor X.md')).toContain('tags: [vendor-x]');
+  const made = await readFile(page, dir, 'topics/Vendor X.md');
+  expect(made).toContain('type: topic');
+  await expect(page.locator('li.res', { hasText: '#vendor-x' })).toHaveCount(0); // it is collected now, so it is not a stray
+});
