@@ -17,7 +17,6 @@ import {
   createLinked,
   doDelete,
   flush,
-  keepName,
   listHtml,
   openNote,
   refreshBanner,
@@ -242,10 +241,6 @@ export async function click(target: HTMLElement): Promise<boolean> {
       return true;
     case 'link-cancel':
       notes.missingLink = undefined;
-      refreshBanner();
-      return true;
-    case 'keep-name':
-      if (notes.path) keepName(notes.path);
       refreshBanner();
       return true;
     case 'note-reload': {
