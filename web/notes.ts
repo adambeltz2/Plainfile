@@ -15,7 +15,6 @@ import { listProjects, noteProjects } from '../src/projects';
 import { findProject } from '../src/quickline';
 import { linkTargets, suggestionsFor, type LinkTarget } from '../src/vocabulary';
 import { ConflictError } from '../src/storage';
-import { nameForTitle } from '../src/rename';
 import { groupNotes, NOTE_SORTS, type NoteSort } from '../src/notelist';
 import { readingStats } from '../src/render';
 import { MOD } from './keys';
@@ -545,28 +544,7 @@ function bannerHtml(): string {
       '<button class="btn" data-act="note-overwrite">Overwrite the file</button></div>'
     );
   }
-  const n = notes.path ? state.index?.notes.get(notes.path) : undefined;
-  const suggested = n && notes.path && !keptNames().has(notes.path) ? nameForTitle(n) : undefined;
-  if (suggested)
-    return `<div class="notice small" role="status">The file name <span class="mono">${esc(n!.name)}.md</span> differs from the title. <button class="btn small" data-act="rename-to-title">Rename the file to “${esc(suggested)}”</button> <button class="btn small" data-act="keep-name">Keep it</button></div>`;
   return '';
-}
-
-/** Notes whose file name differs from their title on purpose ("Keep it"). Remembered in this browser, per folder. */
-const keepKey = (): string => `plainfile.keepnames:${state.name}`;
-function keptNames(): Set<string> {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(keepKey()) ?? '[]') as string[]);
-  } catch {
-    return new Set();
-  }
-}
-export function keepName(path: string): void {
-  try {
-    localStorage.setItem(keepKey(), JSON.stringify([...keptNames().add(path)]));
-  } catch {
-    /* it is just not remembered */
-  }
 }
 
 export function refreshBanner(): void {

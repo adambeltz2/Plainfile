@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.56.0] - 2026-12-03
+
+### Removed
+- **The "file name differs from the title" notice.** A note whose written title and file name say different things is no longer flagged, and there is no Keep it button to remember. Rename is unchanged (⋯ More or F2) and still rewrites links to the note with a preview.
+
 ## [2.55.0] - 2026-12-03
 
 ### Removed

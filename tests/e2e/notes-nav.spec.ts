@@ -658,30 +658,15 @@ test('the header box is "Go to": a sentence offers Add task first, and Enter mak
   await expect(page.locator('.pal-item').last()).toContainText('Add task: ken');
 });
 
-test('a file name that differs from the title is flagged with a one-click Rename, and Keep it hides the notice', async ({ page }) => {
-  await page.goto('/');
-  await openVault(page, { '1.md': '---\ntitle: 1234567\n---\nnotes\n', 'pricing-research.md': '---\ntitle: Pricing research\n---\nx\n' });
-  await nav(page, 'Notes').click();
-  await (await noteItem(page, 'Pricing research')).click();
-  await expect(page.locator('.cm-content')).toBeVisible();
-  await expect(page.locator('#note-banner')).not.toContainText('differs from the title'); // same name in spirit
-  await (await noteItem(page, '1234567')).click();
-  await expect(page.locator('#note-banner')).toContainText('differs from the title');
-  await page.getByRole('button', { name: 'Keep it' }).click();
-  await expect(page.locator('#note-banner')).not.toContainText('differs from the title');
-  await (await noteItem(page, 'Pricing research')).click();
-  await (await noteItem(page, '1234567')).click();
-  await expect(page.locator('#note-banner')).not.toContainText('differs from the title'); // kept
-  expect(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('plainfile.keepnames:')))).toBe(true); // and remembered in this browser
-});
-
-test('Rename the file to the title opens Rename with that name ready', async ({ page }) => {
+test('a note whose file name differs from its title is not flagged', async ({ page }) => {
   await page.goto('/');
   await openVault(page, { '1.md': '---\ntitle: 1234567\n---\nnotes\n' });
   await nav(page, 'Notes').click();
   await (await noteItem(page, '1234567')).click();
-  await page.getByRole('button', { name: /Rename the file to/ }).click();
-  await expect(page.locator('#rn-name')).toHaveValue('1234567');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await expect(page.locator('#note-banner')).toHaveText('');
+  await expect(page.getByRole('button', { name: /Rename the file to/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Keep it' })).toHaveCount(0);
 });
 
 test('the Notes list can be one flat list: A to Z, by when it changed, or by type, and it pages by 100', async ({ page }) => {
