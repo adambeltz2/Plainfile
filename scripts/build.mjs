@@ -31,6 +31,8 @@ await build({
   bundle: true,
   format: 'esm',
   target: 'es2022',
+  // The Markdown support pulls in the HTML, CSS and JavaScript parsers to colour HTML tags, which tendfile never does: a plain-text stand-in saves about 140 KB.
+  alias: { '@codemirror/lang-html': join(root, 'web/stubs/lang-html.ts') },
   minify: !process.env.NO_MINIFY, // set NO_MINIFY=1 to keep function names for profiling
   sourcemap: !!process.env.SOURCEMAP, // set SOURCEMAP=1 for profiling; they are not published
   define: {

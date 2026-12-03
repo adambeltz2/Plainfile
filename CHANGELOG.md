@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.61.3] - 2026-12-03
+
+### Changed
+- **The editor loads about 160 KB less.** The Markdown support the editor uses also bundles parsers for HTML, CSS and JavaScript, only to colour HTML tags inside a note, which tendfile never does. They are replaced by a plain-text stand-in when the app is built, so the editor's code is 395 KB instead of 556 KB and the whole app 1.2 MB instead of 1.4 MB. Typing, lists, links, tables and everything else work as before. The one difference is that typing `<` no longer offers HTML tag names.
+
 ## [2.61.2] - 2026-12-03
 
 ### Changed
