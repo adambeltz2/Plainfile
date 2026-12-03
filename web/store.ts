@@ -234,9 +234,9 @@ export async function loadVault(storage: VaultStorage, name: string, demo: boole
   render();
 }
 
-/** Which service was open last (`dropbox` or `onedrive`), so a reload reopens it. Empty after leaving or opening a folder. */
+/** Which service was open last (`dropbox`), so a reload reopens it. Empty after leaving or opening a folder. */
 const LAST_KEY = 'plainfile:last-service';
-export function setLastService(v: 'dropbox' | 'onedrive' | ''): void {
+export function setLastService(v: 'dropbox' | ''): void {
   try {
     if (v) localStorage.setItem(LAST_KEY, v);
     else localStorage.removeItem(LAST_KEY);

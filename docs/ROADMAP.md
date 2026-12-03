@@ -4,7 +4,7 @@ Back to the [README](../README.md). Work is small, independently testable pull r
 
 ## Done
 
-- The core: parsing, guarded minimal writes, history and trash, the storage contract across a local folder, Dropbox and OneDrive.
+- The core: parsing, guarded minimal writes, history and trash, the storage contract across a local folder and Dropbox.
 - Tasks (inline and as files), projects, notes, journal, calendar, people, search, vault health.
 - A simpler header: four places, a Calendar icon and one ⋯ menu.
 - Home and navigation: a Search icon, and Home without its row of shortcut chips.

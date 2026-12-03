@@ -17,7 +17,6 @@ describe('isOrphanCache', () => {
   it('keeps cloud folders, which are named by service and path', () => {
     expect(isOrphanCache('Dropbox: /Work', new Set([ID]))).toBe(false);
     expect(isOrphanCache('Dropbox', new Set([ID]))).toBe(false);
-    expect(isOrphanCache('OneDrive: /Notes', new Set([ID]))).toBe(false);
   });
 
   it('does not mistake a local folder whose name starts with those words for a cloud folder', () => {

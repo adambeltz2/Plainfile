@@ -2,7 +2,7 @@
 
 Back to the [README](../README.md).
 
-OneDrive is built (see [ONEDRIVE.md](ONEDRIVE.md)). Google Drive is not, because Google's rules for a page like tendfile (a static page, no server, no secret in the code, only version-pinned scripts) leave one narrow route, and it has costs that need your decision. Here is what Google's own documentation says.
+Dropbox is built. OneDrive was built and then removed because it was never used. Google Drive is not built, because Google's rules for a page like tendfile (a static page, no server, no secret in the code, only version-pinned scripts) leave one narrow route, and it has costs that need your decision. Here is what Google's own documentation says.
 
 ## What Google allows for a page with no server
 
@@ -22,7 +22,7 @@ OneDrive is built (see [ONEDRIVE.md](ONEDRIVE.md)). Google Drive is not, because
 
 ## Options
 
-1. **Skip Google Drive.** Dropbox and OneDrive already cover iPhone, Safari and Firefox. This is what I would do unless you personally need Drive.
+1. **Skip Google Drive.** Dropbox already covers iPhone, Safari and Firefox. This is what I would do unless you personally need Drive.
 2. **Personal-use Google Drive.** Built on Google's sign-in script, with the `drive` scope in Testing mode, for you and a few test users (up to 100). It would carry the hourly sign-in and the small write gap, and `CLAUDE.md` would need an exception for Google's script. I would label it clearly in the app.
 3. **A small token service** (a serverless function holding the client secret). That breaks "no backend, no accounts", so I would not.
 
