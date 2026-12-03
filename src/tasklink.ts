@@ -75,12 +75,6 @@ export function taskOrigin(index: VaultIndex, taskPath: string): TaskOrigin | un
   return from ? { path: from.path, title: from.title } : undefined;
 }
 
-/** The checkbox lines beside a task note: its siblings in the same note, for reading the task in its place. */
-export function siblingLinks(index: VaultIndex, taskPath: string): LinkLine[] {
-  const first = index.linkedLines(taskPath)[0];
-  return first ? index.linkLines().filter((l) => l.path === first.path && l.taskPath !== taskPath) : [];
-}
-
 export interface MadeTaskNote {
   /** The new task note. */
   note: ChangeResult;

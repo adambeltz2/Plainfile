@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.61.1] - 2026-12-03
+
+### Changed
+- **Tidy-up after the cuts.** Removed code nothing used any more: eight unused functions, the old "append a task to Inbox.md" path and the table starter that the table picker replaced, plus about fifty style rules left from the Journal screen and old menus. Nothing you see or any file changes. The performance script (`scripts/perf.mjs`) works again after the screens were removed, and now also times the People, Topics and Vault health screens and a topic's Context tab on a 5,000-note folder.
+
 ## [2.61.0] - 2026-12-03
 
 ### Added

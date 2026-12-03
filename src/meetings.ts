@@ -98,15 +98,6 @@ export function meetingChain(index: VaultIndex, path: string): { previous?: Meet
   return { previous: previous ? ref(previous) : undefined, next };
 }
 
-/** Every meeting in a series, oldest first. */
-export function seriesMeetings(index: VaultIndex, series: string): MeetingRef[] {
-  const key = series.toLowerCase();
-  return [...index.notes.values()]
-    .filter((n) => isMeetingNote(n) && seriesOf(n).toLowerCase() === key)
-    .map(ref)
-    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.path.localeCompare(b.path));
-}
-
 /* ---------- topics ---------- */
 
 interface TopicStats {

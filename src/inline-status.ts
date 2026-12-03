@@ -3,7 +3,6 @@
  * or not; `status:doing` and `status:waiting` say a task is under way or waiting on someone. Ticking the box means
  * done and removes the word.
  */
-export const INLINE_STATUSES = ['todo', 'doing', 'waiting', 'done'] as const;
 export const INLINE_STATUS_RE = /(^|\s)status:(todo|doing|waiting|done)\b/i;
 const BOX = /^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX](\])/;
 

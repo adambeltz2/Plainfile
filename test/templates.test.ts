@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { INBOX_FILE, addTask, addTaskNote, cleanTaskText, taskFileName } from '../src/capture';
+import { addTaskNote, cleanTaskText, taskFileName } from '../src/capture';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
-import { ConflictError } from '../src/storage';
 import {
   BUILT_IN,
   clock,
@@ -120,42 +119,8 @@ describe('template files', () => {
   });
 });
 
-describe('addTask', () => {
-  it('creates the Inbox on first use', async () => {
-    const { store, index } = await setup();
-    const r = await addTask(store, index, { text: 'Call Dana', due: '2026-11-24' });
-    expect(r).toMatchObject({ path: INBOX_FILE, line: 3, after: '- [ ] Call Dana due:2026-11-24' });
-    expect(await store.read(INBOX_FILE)).toBe('# Inbox\n\n- [ ] Call Dana due:2026-11-24\n');
-    expect(index.tasks()).toMatchObject([{ title: 'Call Dana', due: '2026-11-24' }]);
-  });
-
-  it('appends without touching what is there, keeping CRLF and fixing a missing final newline', async () => {
-    const before = '# Inbox\r\n\r\n- [ ] Old one';
-    const { store, index } = await setup({ [INBOX_FILE]: before });
-    const r = await addTask(store, index, { text: 'New one' });
-    expect(await store.read(INBOX_FILE)).toBe(`${before}\r\n- [ ] New one\r\n`);
-    expect(r.line).toBe(4);
-  });
-
-  it('does not add a second due date when the text already has one', async () => {
-    const { store, index } = await setup();
-    const r = await addTask(store, index, { text: 'Pay rent due:2026-12-01', due: '2026-11-24' });
-    expect(r.after).toBe('- [ ] Pay rent due:2026-12-01');
-  });
-
-  it('refuses to overwrite an Inbox edited elsewhere in the meantime', async () => {
-    const { store, index } = await setup({ [INBOX_FILE]: '# Inbox\n' });
-    const real = store.write.bind(store);
-    store.write = async (p, c, m) => {
-      store.external(p, '# Inbox\nsync edit\n');
-      return real(p, c, m);
-    };
-    await expect(addTask(store, index, { text: 'x' })).rejects.toBeInstanceOf(ConflictError);
-  });
-
-  it('rejects empty text and strips list and checkbox markup', async () => {
-    const { store, index } = await setup();
-    await expect(addTask(store, index, { text: '   ' })).rejects.toThrow('Type something');
+describe('cleanTaskText', () => {
+  it('makes one line of text, without list or checkbox markup', () => {
     expect(cleanTaskText('- [ ] Buy milk\nand eggs')).toBe('Buy milk and eggs');
   });
 });
@@ -210,32 +175,6 @@ describe('projects', () => {
     expect(note.content).toContain('created: 2026-11-21\nproject: kitchen-remodel');
     // A project at the top level files into tasks/ with no leading slash.
     expect(renderTemplate(byName('Project task'), { projectDir: '', projectName: 'x', title: 'T', due: '' }, TODAY).path).toBe('tasks/T.md');
-  });
-});
-
-describe('quick add details', () => {
-  it('writes the created date, and tags and people if given, without repeating ones already typed', async () => {
-    const { store, index } = await setup();
-    const r = await addTask(store, index, {
-      text: 'Call Dana @dana',
-      due: '2026-11-24',
-      created: TODAY,
-      tags: ['#launch', 'home'],
-      people: ['@dana', 'Sam Lee'],
-    });
-    expect(r.after).toBe('- [ ] Call Dana @dana @Sam-Lee #launch #home due:2026-11-24 created:2026-11-21');
-    expect(index.tasks()[0]).toMatchObject({
-      title: 'Call Dana',
-      due: '2026-11-24',
-      created: '2026-11-21',
-      who: ['@dana', '@sam-lee'],
-      tags: ['launch', 'home'],
-    });
-  });
-
-  it('leaves out anything not given', async () => {
-    const { store, index } = await setup();
-    expect((await addTask(store, index, { text: 'Plain', created: TODAY })).after).toBe('- [ ] Plain created:2026-11-21');
   });
 });
 

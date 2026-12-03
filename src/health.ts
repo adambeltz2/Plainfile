@@ -15,11 +15,6 @@ export interface HealthReport {
   unusedAttachments: string[];
 }
 
-/** How many links and embeds are broken or unclear. Orphans, duplicates and unused attachments are advice, not breakage. */
-export function brokenCount(r: HealthReport): number {
-  return r.unresolved.length + r.ambiguous.length + r.missingEmbeds.length;
-}
-
 const ATTACHMENT = /\.(png|jpe?g|gif|webp|svg|pdf|heic|mp3|m4a|mp4|mov)$/i;
 
 /**
@@ -55,12 +50,6 @@ export function suggestNotePath(index: VaultIndex, target: string): string | und
     if (d <= limit && (!best || d < best.d)) best = { path: n.path, d };
   }
   return best?.path;
-}
-
-/** The note name closest to a broken link target, if it is close enough to be a likely typo. */
-export function suggestNote(index: VaultIndex, target: string): string | undefined {
-  const p = suggestNotePath(index, target);
-  return p ? index.notes.get(p)?.name : undefined;
 }
 
 /**
