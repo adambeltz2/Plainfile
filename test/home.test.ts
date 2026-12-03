@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysSince, fileItem, finish, reschedule, slipped, triage, undated, waitingOn, weekAhead } from '../src/home';
+import { daysSince, fileItem, reschedule, slipped, triage, undated, waitingOn, weekAhead } from '../src/home';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 
@@ -61,7 +61,7 @@ describe('Home helpers', () => {
     expect(await store.read('inbox/plain.md')).toBe('---\nproject: site\n---\nno frontmatter at all');
   });
 
-  it('reschedule and finish edit one task, inline or in a note, and leave the rest', async () => {
+  it('reschedule edits one task, inline or in a note, and leaves the rest', async () => {
     const { store, index } = await setup();
     const inline = index.tasks().find((t) => t.title === 'Overdue inline')!;
     const file = index.tasks().find((t) => t.title === 'Call Dana')!;
@@ -69,9 +69,6 @@ describe('Home helpers', () => {
     await reschedule(store, index, file, null);
     expect(await store.read('projects/site/index.md')).toBe(FILES['projects/site/index.md']!.replace('due:2026-11-01', 'due:2026-11-23'));
     expect(await store.read('tasks/Call Dana.md')).toBe('---\ntitle: Call Dana\nstatus: todo\ncreated: 2026-11-10\n---\n');
-    const none = index.tasks().find((t) => t.title === 'No date inline')!;
-    await finish(store, index, none);
-    expect(await store.read('projects/site/index.md')).toContain('- [x] No date inline');
     expect(slipped(index, TODAY)).toEqual([]);
   });
 });

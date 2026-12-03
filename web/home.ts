@@ -6,7 +6,7 @@ import { waitingOn, weekAhead } from '../src/home';
 import { inboxItems } from '../src/inbox';
 import { listFollowUps, nextActions } from '../src/projects';
 import { todayView } from '../src/query';
-import { justDone, render, state, today } from './store';
+import { justDone, state, today } from './store';
 import { logHtml, openTaskRow, row, toggleTask } from './tasks';
 import { quickBar } from './today';
 import { esc } from './util';
@@ -18,9 +18,6 @@ import { pinnedNotes } from '../src/pins';
  * filing, what you are waiting on, the week ahead and how the projects are going. Everything is worked out
  * from the notes each time, so there is nothing to keep up to date.
  */
-/** A one-time message, such as the result of a finished review. */
-export const notice = { text: '' };
-
 export function html(): string {
   const idx = state.index;
   if (!idx) return '';
@@ -42,7 +39,6 @@ export function html(): string {
   const qb = quickBar('home-quick');
   let h = `<div class="home"><div class="home-top"><span class="meta home-date">${esc(fmtDateLong(t))}</span>${qb.form}</div>${qb.below}`;
   if (logHtml()) h += `<div class="home-log">${logHtml()}</div>`;
-  if (notice.text) h += `<div class="notice ok" role="status">${esc(notice.text)} <button class="btn small" data-home-dismiss>Dismiss</button></div>`;
   h += `<div class="home-stats"><div class="home-bars" role="img" aria-label="Open tasks due each day for the next seven days">${week.map((d) => `<div class="wday${d.date === t ? ' today' : ''}"><i style="height:${Math.round((d.open / peak) * 100)}%"></i><b>${d.open}</b><span>${esc(fmtDate(d.date).slice(0, 3))}</span></div>`).join('')}</div></div>`;
   const todayCard = card(
     'Today',
@@ -134,11 +130,6 @@ export function html(): string {
 }
 
 export async function click(target: HTMLElement): Promise<boolean> {
-  if (target.closest('[data-home-dismiss]')) {
-    notice.text = '';
-    render();
-    return true;
-  }
   const tg = target.closest<HTMLElement>('[data-toggle]')?.dataset.toggle;
   if (tg) {
     await toggleTask(tg);

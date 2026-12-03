@@ -5,7 +5,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 ## 1. Waiting on you
 
 **Decisions**
-- Which overlapping screens to cut: Explore graph vs Related, Weekly review, Report vs Export notes, the Tasks quick add, Calendar vs Timeline. Also unsure: Insight, People, Vault health.
+- Which overlapping screens to cut: Explore graph vs Related, Report vs Export notes, the Tasks quick add, Calendar vs Timeline. Also unsure: Insight, People, Vault health.
 - `index.md` project naming. In another tool every project shows as "index", and `[[index]]` is ambiguous. Options: also read the folder-note convention `projects/site/site.md` and make it the default for new projects with an `aliases: [<title>]`, or leave as is. Existing vaults use `index.md`. `src/projects.ts`, `src/templates.ts`, `src/delete.ts`, `web/hub.ts`, `web/main.ts`, `web/store.ts`, `src/vocabulary.ts`.
 - Phone **Notes** tab: it reopens the last note full screen and the list is behind "All notes". Either show the list first (last note on top as "Continue") or leave it. `web/main.ts` (`go`), `web/notes.ts` (`lastOpened`).
 - Desktop: filters panel docked or flyout; simple rows by default; what the Today count means; whether the Recent block on the Notes page goes on phones; whether a checkbox tagged `#followup` should count as a follow-up (it does today).
@@ -47,7 +47,6 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - Bulk: move tasks to another project, and set a phase. `src/bulk.ts`.
 - Board: group by owner or due week, and show checkbox tasks as cards. A table view over frontmatter fields with sortable columns and one-line edits. New `web/table.ts`.
 - Configurable Today rails and Home cards (hide or reorder), saved in `.plainfile/`. `web/today.ts`, `web/home.ts`.
-- Weekly review: save a review note (`reviews/<date>.md`) when it finishes; a "review due" nudge on Home. `web/review.ts`, `web/home.ts`.
 - Insight: tasks finished per week from saved review notes. `src/insight.ts`.
 - Calendar: import a read-only `.ics`; drag across weeks and resize multi-day items. `src/calendar.ts`, `web/calendar.ts`.
 - Filing rule (decided): a task belongs to projects by link (`project:` can list several), not by folder, so assigning a project never moves the file. Do not build "move into project folder". Open: tasks made with `+Project` are written into that project's `tasks/` folder; with several projects that is arbitrary, so consider always creating in `tasks/`. `src/capture.ts` (`addTaskNote`).
