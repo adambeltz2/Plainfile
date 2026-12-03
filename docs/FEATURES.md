@@ -116,7 +116,7 @@ Design mockups are in [`mockups.html`](mockups.html).
 | Today view and search operators | `src/query.ts` |
 | Safe checkbox and status write-back | `src/writeback.ts` |
 | Vault health checks | `src/health.ts` |
-| Folder storage and CLI | `src/node-storage.ts`, `src/cli.ts` |
+| Folder storage (tests and the local server) | `src/node-storage.ts` |
 | Browser folder access (File System Access API) | `src/fsa-storage.ts`, `web/handle-store.ts` |
 | Browser app: shell and screens (Tasks, Projects, Notes, Search, Health, New menu) | `web/main.ts`, `web/today.ts` (quick add and the selected-task panel), `web/project.ts`, `web/notes.ts`, `web/search.ts`, `web/health.ts`, `web/newmenu.ts` |
 | Live editor | `web/editor.ts` |

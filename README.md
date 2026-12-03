@@ -104,14 +104,7 @@ npm test                         # unit tests
 npm run test:e2e                 # browser tests, including a real folder
 npm run screenshots              # regenerate docs/screenshots (needs the server running)
 npm run demo                     # re-record docs/demo.gif (needs the server running and ffmpeg)
-npm run tendfile -- today --vault sample-vault --today 2026-11-21
-npm run tendfile -- check --vault sample-vault
-npm run tendfile -- check --json --strict --vault sample-vault   # for CI: JSON report, exit 1 if a link is broken
-npm run tendfile -- search "is:open tag:launch" --vault sample-vault
 ```
-
-Commands: `today`, `tasks`, `search`, `backlinks`, `check`, `scan`, `done`, `undo`.
-Task ids are `path:line`, as printed by `today` and `tasks`.
 
 ## License
 
