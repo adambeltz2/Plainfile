@@ -140,6 +140,37 @@ test.describe('command palette and keys', () => {
     await expect(page.locator('.pal')).toHaveCount(0);
   });
 
+  test('the Go to box separates notes, screens and actions under their own headings', async ({ page }) => {
+    await openVault(page, VAULT);
+    await page.keyboard.press('Control+p');
+    // Which heading each row is under, read from the list in order.
+    const sections = async (): Promise<Record<string, string[]>> =>
+      page.locator('#pal-list').evaluate((ul) => {
+        const out: Record<string, string[]> = {};
+        let cur = '';
+        for (const li of Array.from(ul.children)) {
+          if (li.classList.contains('pal-sec')) {
+            cur = li.textContent ?? '';
+            out[cur] = [];
+          } else out[cur]?.push(li.querySelector('b')?.textContent ?? '');
+        }
+        return out;
+      });
+    await expect(page.locator('.pal-sec')).toHaveText(['Notes', 'Actions', 'Screens']); // empty box: recent notes, New task, the screens
+    await expect(page.locator('.pal-item', { hasText: 'Go to Home' })).toContainText('Screen');
+    let sec = await sections();
+    expect(sec['Screens']).toContain('Go to Home');
+    expect(sec['Actions']).toEqual(['New task…']);
+    expect(sec['Notes']).toContain('Kickoff');
+    // A word that is both a screen and part of a note's title: each row sits under its own heading, and no heading repeats.
+    await page.locator('#pal-q').fill('inbox');
+    sec = await sections();
+    expect(sec['Screens']).toContain('Go to Inbox');
+    expect(sec['Notes'] ?? []).not.toContain('Go to Inbox');
+    const names = await page.locator('.pal-sec').allTextContents();
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   test('also finds text inside notes and tasks, under its own results, and can hand the search to Search', async ({ page }) => {
     await openVault(page, {
       ...VAULT,
@@ -149,7 +180,7 @@ test.describe('command palette and keys', () => {
     await page.keyboard.press('Control+p');
     await page.keyboard.type('zebra');
     // Nothing is called "zebra", so only the text matches show, under their own heading, then the way into Search.
-    await expect(page.locator('.pal-sec')).toHaveText('In your notes and tasks');
+    await expect(page.locator('.pal-sec', { hasText: 'In your notes and tasks' })).toHaveCount(1);
     const items = page.locator('.pal-item');
     await expect(items.filter({ hasText: 'Pricing' })).toContainText('The zebra tier costs more.');
     await expect(items.filter({ hasText: 'Task: Email about the zebra contract' })).toBeVisible();
@@ -173,9 +204,9 @@ test.describe('command palette and keys', () => {
     await openVault(page, { ...VAULT, 'ref/Pricing.md': '# Pricing\nkickoff is mentioned here.\n' });
     await page.keyboard.press('Control+p');
     await page.keyboard.type('ki');
-    await expect(page.locator('.pal-sec')).toHaveCount(0);
+    await expect(page.locator('.pal-sec', { hasText: 'In your notes and tasks' })).toHaveCount(0);
     await page.locator('#pal-q').fill('move kick');
-    await expect(page.locator('.pal-sec')).toHaveCount(0);
+    await expect(page.locator('.pal-sec', { hasText: 'In your notes and tasks' })).toHaveCount(0);
   });
 
   test('offers to create a note, run an action on the open note, or move a note you name', async ({ page }) => {

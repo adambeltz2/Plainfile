@@ -104,6 +104,24 @@ function cursorTask(path: string): { id: string; line: number } | undefined {
   return state.index?.getTask(id)?.kind === 'inline' ? { id, line } : undefined;
 }
 
+/** Which heading a row sits under: the notes you can open, the screens you can go to, or the things it can do. */
+export type PaletteGroup = 'note' | 'screen' | 'action' | 'text';
+export const GROUP_TITLE: Record<PaletteGroup, string> = { note: 'Notes', screen: 'Screens', action: 'Actions', text: 'In your notes and tasks' };
+
+export function groupOf(it: PaletteItem): PaletteGroup {
+  if (it.kind === 'note') return 'note';
+  if (it.kind === 'screen') return 'screen';
+  if (it.kind === 'hit' || it.kind === 'search-all') return 'text';
+  return 'action';
+}
+
+/** The rows gathered under their headings, keeping the order of the best row in each group (so the first row stays first). */
+function grouped(list: PaletteItem[]): PaletteItem[] {
+  const order: PaletteGroup[] = [];
+  for (const it of list) if (!order.includes(groupOf(it))) order.push(groupOf(it));
+  return [...list].sort((a, b) => order.indexOf(groupOf(a)) - order.indexOf(groupOf(b)));
+}
+
 export function items(): PaletteItem[] {
   const idx = state.index;
   if (!idx) return [];
@@ -153,7 +171,7 @@ export function items(): PaletteItem[] {
   for (const n of matchNotes(q, q ? 8 : 6)) out.push({ kind: 'note', label: n.title, hint: n.path, path: n.path });
   if (!q || 'new task'.includes(q) || 'task'.includes(q)) out.push({ kind: 'new-task', label: 'New task…', hint: 'Quick add' });
   for (const [id, name] of SCREENS)
-    if (!q || `go to ${name}`.toLowerCase().includes(q)) out.push({ kind: 'screen', screen: id, label: `Go to ${name}`, hint: '' });
+    if (!q || `go to ${name}`.toLowerCase().includes(q)) out.push({ kind: 'screen', screen: id, label: `Go to ${name}`, hint: 'Screen' });
   const made = raw && !idx.notes.has(raw) && ![...idx.notes.values()].some((n) => n.title.toLowerCase() === q);
   if (made) out.push({ kind: 'create', label: `New note “${raw}”`, hint: 'Create it', title: raw });
   // A sentence is most likely a task, so "Add task" leads; a short word is most likely a note, so it comes last.
@@ -163,7 +181,7 @@ export function items(): PaletteItem[] {
     if (looksLikeTask(raw) && !named) out.unshift(addTaskItem(raw));
     else out.push(addTaskItem(raw));
   }
-  return [...out.slice(0, 14), ...textMatches(raw, verbAction !== undefined, out)];
+  return [...grouped(out.slice(0, 14)), ...textMatches(raw, verbAction !== undefined, out)];
 }
 
 /** How many matches from inside your notes and tasks the box shows under its own results. */
@@ -211,7 +229,7 @@ export function html(): string {
     `<ul id="pal-list" class="plain pal-list" role="listbox">${list
       .map(
         (it, i) =>
-          `${it.kind === 'hit' && list[i - 1]?.kind !== 'hit' ? '<li class="pal-sec small muted" role="presentation">In your notes and tasks</li>' : ''}<li><button role="option" class="pal-item" data-pal="${i}" aria-selected="${i === pal.sel}"><b>${esc(it.label)}</b><span class="mono small">${esc(it.hint)}</span></button></li>`,
+          `${i === 0 || groupOf(list[i - 1] as PaletteItem) !== groupOf(it) ? `<li class="pal-sec small muted" role="presentation">${GROUP_TITLE[groupOf(it)]}</li>` : ''}<li><button role="option" class="pal-item" data-pal="${i}" aria-selected="${i === pal.sel}"><b>${esc(it.label)}</b><span class="mono small">${esc(it.hint)}</span></button></li>`,
       )
       .join('')}${list.length ? '' : '<li class="muted small" style="padding:8px">Nothing matches.</li>'}</ul>` +
     '<p class="muted small" style="margin:8px 0 0">↑ ↓ to choose, Enter to run, Esc to close.</p></div></div>'

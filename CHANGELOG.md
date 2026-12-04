@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.66.0] - 2026-12-04
+
+### Changed
+- **Go to… separates notes, screens and actions.** The box now puts its rows under headings: **Notes** (the notes you can open), **Screens** (Go to Home, Inbox, Calendar and so on, each marked "Screen") and **Actions** (New task, Add task, New note, and things to do with the open note). Before, a note and a screen were mixed in one list and looked alike. The first row stays the best match, and what you typed still finds text inside your notes under **In your notes and tasks**.
+
 ## [2.65.0] - 2026-12-04
 
 ### Changed
