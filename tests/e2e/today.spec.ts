@@ -72,12 +72,12 @@ test('theme: Light, Dark and Auto work on the landing screen and in the app, and
   await page.emulateMedia({ colorScheme: 'light' });
   await group.getByRole('button', { name: 'Dark' }).click();
   expect(await attr()).toBe('dark');
-  expect(await bg()).toBe('rgb(0, 0, 0)');
+  expect(await bg()).toBe('rgb(22, 22, 22)'); // neutral charcoal, not pure black
   await expect(group.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
 
   // It survives a reload and carries into the app.
   await page.reload();
-  expect(await bg()).toBe('rgb(0, 0, 0)');
+  expect(await bg()).toBe('rgb(22, 22, 22)'); // neutral charcoal, not pure black
   await page.getByRole('button', { name: 'Try the sample vault' }).click();
   await nav(page, 'Today').click();
   await page.getByRole('button', { name: 'Menu', exact: true }).click(); // in the app the theme is in the ⋯ menu, which stays open while you pick
@@ -89,7 +89,7 @@ test('theme: Light, Dark and Auto work on the landing screen and in the app, and
   await page.emulateMedia({ colorScheme: 'dark' });
   await group.getByRole('button', { name: 'Auto' }).click();
   expect(await attr()).toBeNull();
-  expect(await bg()).toBe('rgb(0, 0, 0)');
+  expect(await bg()).toBe('rgb(22, 22, 22)'); // neutral charcoal, not pure black
   await page.emulateMedia({ colorScheme: 'light' });
   expect(await bg()).toBe('rgb(255, 255, 255)');
   await page.reload();

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.62.0] - 2026-12-04
+
+### Changed
+- **Dark mode is a neutral charcoal, not pure black.** The page is a dark grey (`#161616`) with slightly lighter panels, and the text is a soft white, so panels and borders lift off the page and long reading is easier on the eyes. Light mode and the black, white and grey rule are unchanged.
+- **One set of design tokens.** Every colour, shadow and corner size now comes from a few named values at the top of the stylesheet (`--bg`, `--fg`, `--mute`, `--line`, `--soft`, `--sel`, `--shadow`, `--scrim`, `--r`). A test fails if a raw colour is added anywhere else, or a colour with a hue. Nothing else you see changes.
+
 ## [2.61.3] - 2026-12-03
 
 ### Changed

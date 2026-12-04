@@ -158,7 +158,7 @@ test.describe('live editor', () => {
 
   test('the text cursor is visible in dark mode and in light mode', async ({ page }) => {
     for (const [scheme, rgb] of [
-      ['dark', 'rgb(255, 255, 255)'],
+      ['dark', 'rgb(237, 237, 237)'],
       ['light', 'rgb(0, 0, 0)'],
     ] as const) {
       await page.emulateMedia({ colorScheme: scheme });
