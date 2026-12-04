@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.63.0] - 2026-12-04
+
+### Added
+- **`project:` in Search and in the Notes list filter.** `project:website` (or `project:"Tax 2026"`) finds everything that belongs to a project: the notes in its folder, plus notes filed elsewhere whose `project:` names it, such as a meeting in `meetings/`. Tasks that name the project with `+name` are found too. It is the same rule the project page uses, it matches the title, folder or file name with case and punctuation ignored, and it combines with the other operators (`project:website is:open`). Nothing is written to your files. Before this, `folder:` only saw the folder and missed those notes.
+
 ## [2.62.2] - 2026-12-04
 
 ### Changed

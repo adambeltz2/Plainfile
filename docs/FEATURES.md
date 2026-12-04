@@ -82,7 +82,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
 - **People on any note:** the Properties panel has a People row beside Projects: type a name (spaces are fine), pick from the people you already have, add or remove with one click. Only the `people:` line changes.
 - **Projects on any note:** add a note to one or more projects from its properties, and it shows on
   each project's dashboard with its tasks.
-- **Search:** words plus `tag:`, `folder:`, `type:`, `is:open`, `due:`, `@person`, `modified:` and
+- **Search:** words plus `tag:`, `folder:`, `project:` (the project's folder and notes elsewhere that name it, also in the Notes list filter), `type:`, `is:open`, `due:`, `@person`, `modified:` and
   `created:`, with "Modified today" chips and a recent-notes list.
 - **Explore connections** (the ⋯ menu, or the Explore switch at the top of Search): related notes (shared tags, links, project, similar text) and a graph.
 - **Templates:** markdown files in `.plainfile/templates/`, with questions, date variables and a

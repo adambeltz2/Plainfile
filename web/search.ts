@@ -17,7 +17,7 @@ const QUICK: [string, string][] = [
   ['This week', 'modified:week'],
   ['Created today', 'created:today'],
 ];
-const EXAMPLES = ['is:open', 'is:task due:<2026-11-24', 'type:meeting', 'folder:projects', '#launch'];
+const EXAMPLES = ['is:open', 'is:task due:<2026-11-24', 'type:meeting', 'folder:projects', 'project:"Website relaunch"', '#launch'];
 
 const CLOCK = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
 
@@ -58,7 +58,7 @@ function results(): { list: string; count: string; facets: string } {
   const more = hits.length - shown;
   const count = q ? `${hits.length} result${hits.length === 1 ? '' : 's'} in ${idx.notes.size} notes${more > 0 ? `, showing the first ${shown}` : ''}` : '';
   const list = !q
-    ? `<p class="muted">Type to search titles, text, paths and tags. Narrow with operators like <code>tag:launch</code>, <code>folder:projects</code>, <code>type:meeting</code>, <code>is:open</code>, <code>due:&lt;2026-11-30</code>, <code>modified:today</code> or <code>@dana</code>.</p><h2 class="grp">Recently modified</h2><ul class="plain">${hits.map((h) => hitHtml(h, words)).join('')}</ul>`
+    ? `<p class="muted">Type to search titles, text, paths and tags. Narrow with operators like <code>tag:launch</code>, <code>folder:projects</code>, <code>project:website</code>, <code>type:meeting</code>, <code>is:open</code>, <code>due:&lt;2026-11-30</code>, <code>modified:today</code> or <code>@dana</code>.</p><h2 class="grp">Recently modified</h2><ul class="plain">${hits.map((h) => hitHtml(h, words)).join('')}</ul>`
     : hits.length
       ? `<ul class="plain">${hits
           .slice(0, shown)

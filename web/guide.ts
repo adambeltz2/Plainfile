@@ -178,6 +178,10 @@ const SHORTCUTS: [string, string][] = [
 const OPERATORS: [string, string][] = [
   ['tag:launch   #launch', 'Notes and tasks with that tag'],
   ['folder:projects', 'Only inside a folder'],
+  [
+    'project:website   project:"Tax 2026"',
+    'Everything in a project: its folder, plus notes elsewhere whose project: names it. Also works in the Notes list filter',
+  ],
   ['type:meeting', 'Notes of a type. type:task finds tasks'],
   ['is:task  is:note  is:open  is:done', 'Narrow by kind or state'],
   ['due:<2026-12-01   due:>2026-11-20   due:2026-11-24', 'Tasks by due date'],
