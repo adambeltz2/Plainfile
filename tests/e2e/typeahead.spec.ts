@@ -232,7 +232,7 @@ test.describe('in fields', () => {
     await expect(page.locator('#tpl-preview')).toContainText('people: [dana, sam]');
     await page.getByRole('button', { name: 'Create file' }).click();
     await expect(page.locator('.cm-content')).toBeVisible();
-    expect(await readFile(page, dir, `meetings/${localDate(0)} Weekly sync.md`)).toContain('people: [dana, sam]');
+    expect(await readFile(page, dir, `meetings/Weekly sync.md`)).toContain('people: [dana, sam]');
   });
 
   test('a company already used is offered in the New person form and when typing company: in a note', async ({ page }) => {
