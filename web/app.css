@@ -630,11 +630,13 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 @media (max-width: 760px) { .qhint { display: none; } }
 
 /* ---------- home ---------- */
-.home { max-width: 1500px; }
+.home { max-width: min(2600px, 100%); }
 .home-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 14px; margin-top: 12px; align-items: start; }
-.home-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; align-items: start; min-width: 0; }
+.home-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; align-items: start; min-width: 0; }
 .home-today { min-width: 0; }
 @media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); } .home-today { order: -1; } }
+/* On a wide screen the cards take the room and Today stays a readable column, instead of everything stopping at 1500px. */
+@media (min-width: 1700px) { .home-grid { grid-template-columns: minmax(0, 1fr) minmax(380px, 600px); gap: 18px; } .home-side { gap: 18px; } }
 .home-card { min-width: 0; }
 .home-card h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
 .home-card .quick { margin: 0 0 8px; }

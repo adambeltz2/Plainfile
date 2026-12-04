@@ -157,3 +157,17 @@ test.describe('Changed today on Home', () => {
     await expectNoSidewaysScroll(page);
   });
 });
+
+test('Home uses a wide screen: the cards spread out and Today stays a readable column', async ({ page }) => {
+  await page.setViewportSize({ width: 2200, height: 1000 });
+  await openVault(page, { 'projects/site/index.md': '---\ntitle: Website\ntype: project\nactive: true\n---\n', 'a.md': '# A\n' }, true, 'home');
+  const home = await page.locator('.home').boundingBox();
+  expect(home!.width).toBeGreaterThan(2000); // it no longer stops at 1500px
+  const today = await card(page, 'Today').boundingBox();
+  expect(today!.width).toBeLessThanOrEqual(601);
+  expect(today!.x + today!.width).toBeGreaterThan(2200 - 40); // Today sits at the right edge
+  const pinned = await card(page, 'Pinned').boundingBox();
+  const waiting = await card(page, 'Waiting on').boundingBox();
+  expect(Math.abs(waiting!.y - pinned!.y)).toBeLessThan(4); // the smaller cards share one row
+  await expectNoSidewaysScroll(page);
+});
