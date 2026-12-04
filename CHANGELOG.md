@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.67.1] - 2026-12-04
+
+### Changed
+- **A new meeting is saved under the title you typed, with no date added in front.** Typing "2026.12.04 - Koffee with Ken" used to give `2026-12-04 2026.12.04 - Koffee with Ken.md`, because the Meeting template always put today's date before the title. The date was never needed to keep names apart (a name that is already taken still gets " 2"), and a meeting's day is in its `date:` line. **Next meeting** still puts the date in the file name, since a series repeats one title. Existing files are not renamed.
+
 ## [2.67.0] - 2026-12-04
 
 ### Added
