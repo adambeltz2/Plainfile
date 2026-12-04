@@ -29,7 +29,7 @@ async function setup(files: Record<string, string> = {}) {
 describe('renderTemplate', () => {
   it('fills prompts and date variables and works out the path', () => {
     const r = renderTemplate(byName('Meeting'), { title: 'Kickoff', attendees: 'dana, sam', project: 'site' }, TODAY);
-    expect(r.path).toBe('meetings/2026-11-21 Kickoff.md');
+    expect(r.path).toBe('meetings/Kickoff.md');
     expect(r.content).toContain('title: Kickoff\ntype: meeting\ndate: 2026-11-21\nproject: site\npeople: [dana, sam]\ntags: [meeting]');
     expect(r.content).toContain('- [ ] ');
   });
@@ -338,10 +338,21 @@ describe('names of people written by templates', () => {
     expect(peopleList(' ,@Jo-Lee  Dawson,, Ünï Name ')).toBe('jo-lee-dawson, ünï-name');
   });
   it('keeps a slash (or any character a file name cannot hold) out of the file name, so the folder will accept it', () => {
-    expect(renderTemplate(byName('Meeting'), { title: 'Ken / Adam 1x1', attendees: '', project: '' }, '2026-11-25').path).toBe(
-      'meetings/2026-11-25 Ken - Adam 1x1.md',
-    );
+    expect(renderTemplate(byName('Meeting'), { title: 'Ken / Adam 1x1', attendees: '', project: '' }, '2026-11-25').path).toBe('meetings/Ken - Adam 1x1.md');
     expect(renderTemplate(byName('Note'), { title: 'A\\B: C?*"<>|' }, '2026-11-25').path).not.toMatch(/[\\:?*"<>|]/);
     expect(renderTemplate(byName('Project'), { title: 'Ops / Support' }, '2026-11-25').path).toBe('projects/ops-support/index.md');
+  });
+});
+
+describe('Meeting file names', () => {
+  it('uses the title you typed as the file name and never adds a date of its own', () => {
+    expect(renderTemplate(byName('Meeting'), { title: '2026.12.04 - Koffee with Ken', attendees: '', project: '' }, '2026-12-04').path).toBe(
+      'meetings/2026.12.04 - Koffee with Ken.md',
+    );
+    expect(renderTemplate(byName('Meeting'), { title: 'Koffee with Ken', attendees: '', project: '' }, '2026-12-04').path).toBe('meetings/Koffee with Ken.md');
+  });
+  it('a taken name still gets a number, so nothing is overwritten', () => {
+    const r = renderTemplate(byName('Meeting'), { title: 'Sync', attendees: '', project: '' }, '2026-12-04');
+    expect(freePath(new Set(['meetings/Sync.md']), r.path).path).toBe('meetings/Sync 2.md');
   });
 });

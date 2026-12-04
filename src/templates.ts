@@ -144,7 +144,7 @@ export const BUILT_IN: Template[] = [
     name: 'Meeting',
     description: 'Agenda, decisions and action items.',
     folder: 'meetings',
-    filename: '{{date}} {{title}}',
+    filename: '{{title}}',
     prompts: [
       { id: 'title', label: 'Title', default: 'Weekly sync' },
       { id: 'attendees', label: 'People (attendees)', default: '' },

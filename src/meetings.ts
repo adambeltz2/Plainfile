@@ -570,7 +570,9 @@ export function composeNextMeeting(
     const kind = kindForPrompt(p.id);
     values[p.id] = p.id === 'title' ? plan.title : kind === 'people' ? plan.people : kind === 'projects' ? plan.project : p.default;
   }
-  const r = renderTemplate(template, { ...templateExtras(index), ...values }, opts.date || today);
+  // A series reuses one title, so the next meeting's file always carries its date, whatever the template's own file name says.
+  const dated = /\{\{date\}\}/.test(template.filename) ? template : { ...template, filename: `{{date}} ${template.filename}` };
+  const r = renderTemplate(dated, { ...templateExtras(index), ...values }, opts.date || today);
   const from = index.notes.get(plan.from) as Note;
   let content = setFrontmatterField(r.content, 'series', yamlValue(plan.series));
   content = setFrontmatterField(content, 'previous', JSON.stringify(`[[${bestLinkTarget(index, plan.from, from.path)}]]`));
