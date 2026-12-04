@@ -41,6 +41,17 @@ export function createdMatches(created: string | undefined, f: CreatedFilter, to
   return f === 'today' ? days <= 0 : f === 'week' ? days <= 7 : f === 'month' ? days <= 30 : days > 30;
 }
 
+/** Whether a task created on `created` falls in the range, both ends included. A task with no created date is never in a range; either end can be left empty. */
+export function createdInRange(created: string | undefined, from: string | undefined, to: string | undefined): boolean {
+  if (!created || !/^\d{4}-\d{2}-\d{2}$/.test(created)) return false;
+  return (!from || created >= from) && (!to || created <= to);
+}
+
+/** Whether the range is something to filter by: at least one end is a real date. */
+export function hasCreatedRange(f: Pick<Filters, 'createdFrom' | 'createdTo'>): boolean {
+  return !!f.createdFrom || !!f.createdTo;
+}
+
 export interface Filters {
   text: string;
   people: string[];
@@ -52,6 +63,9 @@ export interface Filters {
   due?: 'overdue' | 'today' | 'later' | 'none';
   /** When the task was created (its `created:` date), counting back from today: `week` is the last 7 days and includes today, `month` the last 30. */
   created?: CreatedFilter;
+  /** Or an exact range of created dates (YYYY-MM-DD), both ends included; either can be left empty. It replaces the choice above, not adds to it. */
+  createdFrom?: string;
+  createdTo?: string;
   /** Hide finished tasks. On by default. */
   hideDone: boolean;
   /** Only tasks that are not filed in any project (the Inbox view). */
@@ -151,6 +165,7 @@ export function applyFilters(tasks: HubTask[], f: Filters, keep?: ReadonlySet<st
     const searching = q.length > 0;
     if (!searching && f.noProject && t.projects?.length) return false;
     if (f.created && !createdMatches(t.item.created, f.created, today)) return false;
+    if (hasCreatedRange(f) && !createdInRange(t.item.created, f.createdFrom, f.createdTo)) return false;
     // A task just ticked stays in its place (struck through) instead of vanishing from the view it is in.
     const stillOpen = t.status !== 'done' || !!keep?.has(t.item.id);
     // A task that has not started yet is not overdue and is not for today, whatever its due date says.

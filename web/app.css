@@ -534,6 +534,9 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .prog { height: 8px; border: 1px solid var(--fg); border-radius: 5px; overflow: hidden; }
 .prog i { display: block; height: 100%; background: var(--fg); }
 .hub-next { margin: 0; padding-left: 18px; }
+.created-range { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 6px 0 0; font-size: 12.5px; }
+.created-range label { display: flex; align-items: center; gap: 4px; }
+.created-range .inp.date { width: 9.5em; padding: 2px 4px; font-size: 12.5px; }
 .ovbar { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--soft); margin: 0 0 10px; }
 .ovbar > summary { list-style: none; cursor: pointer; padding: 6px 12px; font-size: 13px; display: flex; gap: 6px; align-items: baseline; }
 .ovbar > summary::-webkit-details-marker { display: none; }

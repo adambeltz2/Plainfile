@@ -6,7 +6,9 @@ import { STATUSES, type Status } from '../src/fields';
 import {
   applyFilters,
   CREATED_FILTERS,
+  createdInRange,
   createdMatches,
+  hasCreatedRange,
   type CreatedFilter,
   currentView,
   EVERYTHING_VIEWS,
@@ -231,13 +233,21 @@ function activeChips(): string {
     out.push(
       `<span class="chip fchip">Created: ${esc(CREATED_FILTERS.find(([v]) => v === f.created)?.[1] ?? f.created)}<button class="plain-btn x" data-hub-created="${f.created}" aria-label="Remove the created filter">×</button></span>`,
     );
+  if (hasCreatedRange(f)) {
+    const a = f.createdFrom ? fmtDate(f.createdFrom) : '';
+    const b = f.createdTo ? fmtDate(f.createdTo) : '';
+    const label = a && b ? `${a} – ${b}` : a ? `since ${a}` : `until ${b}`;
+    out.push(
+      `<span class="chip fchip">Created: ${esc(label)}<button class="plain-btn x" data-hub-created-clear aria-label="Remove the created date range">×</button></span>`,
+    );
+  }
   // A date view (Overdue, Today, Upcoming, No date) is shown by the counts and the Show list, so it is not repeated here.
   return out.length ? `<div class="chips hub-active">${out.join('')}<button class="btn small" data-hub-clear>Clear all</button></div>` : '';
 }
 
 /** What the filters panel is holding: the facets, not the date views (those are the four counts and the Show list). */
 function filterCount(f: Filters): number {
-  return f.people.length + f.tags.length + f.statuses.length + f.priorities.length + (f.created ? 1 : 0);
+  return f.people.length + f.tags.length + f.statuses.length + f.priorities.length + (f.created ? 1 : 0) + (hasCreatedRange(f) ? 1 : 0);
 }
 
 const countBy = (xs: string[]): [string, number][] =>
@@ -273,6 +283,14 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
   const createdOpts = CREATED_FILTERS.map(([v, l]) =>
     opt(l, all.filter((t) => createdMatches(t.item.created, v, today())).length, f.created === v, `data-hub-created="${v}"`),
   ).join('');
+  // Or an exact range. Tasks with no created date are left out of a range.
+  const rangeOpts =
+    `<div class="created-range"><label>From <input id="created-from" class="inp date" type="date" aria-label="Created from" value="${esc(f.createdFrom ?? '')}"></label>` +
+    `<label>To <input id="created-to" class="inp date" type="date" aria-label="Created to" value="${esc(f.createdTo ?? '')}"></label>` +
+    (hasCreatedRange(f)
+      ? `<span class="small muted">${all.filter((t) => createdInRange(t.item.created, f.createdFrom, f.createdTo)).length} tasks</span>`
+      : '') +
+    '</div>';
   const projects = listProjects(idx);
   const proj = (p: Project): string => opt(esc(p.title), p.openTasks, p.path === path, `data-open-project="${esc(p.path)}"`);
   const allOpen = tasksOf(idx, ALL_PROJECTS).filter((t) => t.status !== 'done').length;
@@ -310,7 +328,7 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
       priorities.length > 1 || f.priorities.length ? `<div class="opts">${facet('priorities', priorities)}</div>` : '',
       f.priorities.length > 0,
     ) +
-    sec('created', 'Created', `<div class="opts">${createdOpts}</div>`, !!f.created) +
+    sec('created', 'Created', `<div class="opts">${createdOpts}</div>${rangeOpts}`, !!f.created || hasCreatedRange(f)) +
     (tools ? `<h4>Tools</h4>${tools}` : '') +
     '</div>' +
     `<div class="ff f-narrow"><button class="btn primary wide" data-hub-pane>Show ${shown} task${shown === 1 ? '' : 's'}</button></div></aside>`
@@ -1075,6 +1093,13 @@ export async function click(target: HTMLElement): Promise<boolean> {
   if (created) {
     state.log = undefined;
     hubState.filters.created = hubState.filters.created === created ? undefined : created;
+    hubState.filters.createdFrom = hubState.filters.createdTo = undefined; // a quick choice replaces a range
+    render();
+    return true;
+  }
+  if (target.closest('[data-hub-created-clear]')) {
+    state.log = undefined;
+    hubState.filters.createdFrom = hubState.filters.createdTo = undefined;
     render();
     return true;
   }
@@ -1152,6 +1177,18 @@ export function change(e: Event): boolean {
   }
   if (t.id === 'bulk-due') {
     hubState.inputs.due = t.value;
+    return true;
+  }
+  if (t.id === 'created-from' || t.id === 'created-to') {
+    state.log = undefined;
+    const v = /^\d{4}-\d{2}-\d{2}$/.test(t.value) ? t.value : undefined;
+    const f = hubState.filters;
+    if (t.id === 'created-from') f.createdFrom = v;
+    else f.createdTo = v;
+    // An end that falls before the other is swapped away rather than showing nothing.
+    if (f.createdFrom && f.createdTo && f.createdFrom > f.createdTo) [f.createdFrom, f.createdTo] = [f.createdTo, f.createdFrom];
+    if (hasCreatedRange(f)) f.created = undefined; // a range replaces a quick choice
+    render();
     return true;
   }
   if (t.id === 'hub-group') {

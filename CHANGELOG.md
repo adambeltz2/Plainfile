@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.64.0] - 2026-12-04
+
+### Added
+- **Created: From and To dates on Tasks.** Under the Created choices in the filters panel there are two date boxes. Pick both for "created between 1 and 15 November", or one for "since" or "until". Both days are included, and the panel says how many tasks that leaves. Tasks with no created date are left out of a range (the **No created date** choice still finds them). A chip above the list shows the range and removes it; Clear all does too. A quick choice (Last 7 days and so on) and a range replace each other, and two dates the wrong way round are swapped for you.
+
 ## [2.63.0] - 2026-12-04
 
 ### Added
