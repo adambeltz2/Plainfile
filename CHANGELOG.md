@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.62.2] - 2026-12-04
+
+### Changed
+- **Progress is an Overview bar, not a column.** The always-open Progress column on the right of Tasks and project pages is now one slim, closed line above the list: "Overview · 1 of 5 done · 1 overdue". Open it to see Progress, Who has what (click a person to filter), Due soonest and Done per week. With no task selected there is no right column any more, so the list takes the full width; selecting a task still opens its editor on the right. On a phone the same bar sits above the list.
+
 ## [2.62.1] - 2026-12-04
 
 ### Changed

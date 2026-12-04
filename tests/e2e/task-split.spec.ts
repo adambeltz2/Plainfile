@@ -96,12 +96,13 @@ test.describe('the Tasks split view', () => {
     await expect(page.locator('#task-editor-slot .cm-content')).toContainText('Typed just now.');
   });
 
-  test('Open in full goes to the Notes page with the file at its line, and the close button puts the status column back', async ({ page }) => {
+  test('Open in full goes to the Notes page with the file at its line, and the close button puts the list back to full width', async ({ page }) => {
     await openTasks(page);
     await row(page, 'Book the room').locator('.t').click();
     await page.getByRole('button', { name: 'Close the editor' }).click();
     await expect(page.getByRole('complementary', { name: 'Task editor' })).toHaveCount(0);
-    await expect(page.locator('.hub-status')).toContainText('Progress');
+    await expect(page.locator('.hub-status')).toHaveCount(0);
+    await expect(page.locator('.ovbar')).toContainText('Progress');
     await row(page, 'Book the room').locator('.t').click();
     await page.getByRole('button', { name: /^Open in full/ }).click();
     await expect(page.locator('.frame.notes')).toBeVisible();

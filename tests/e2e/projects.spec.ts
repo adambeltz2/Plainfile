@@ -240,12 +240,12 @@ test.describe('project dashboard', () => {
     await expect(page.locator('.psummary')).toHaveText('Launch by Dec 8');
     await expect(page.getByRole('tab', { name: /^Tasks 2/ })).toBeVisible(); // open
     await expect(page.locator('.hub-dash .cell').first()).toContainText('1'); // overdue
-    await expect(page.locator('.hub-status')).toContainText('1 of 3 done');
+    await expect(page.locator('.ovbar')).toContainText('1 of 3 done');
     await expect(page.locator('.grp.late')).toContainText('Overdue');
     await expect(page.locator('.hub-content')).toContainText('Pick a host');
     await expect(page.locator('.hub-content')).toContainText('Write copy');
     await expect(page.locator('.hub-content')).not.toContainText('Unrelated');
-    await expect(page.locator('.hub-status')).toContainText('@sam');
+    await expect(page.locator('.ovbar')).toContainText('@sam');
     await page.getByRole('tab', { name: /^Notes/ }).click();
     await expect(page.locator('.hub-content')).toContainText('Kickoff');
     await expect(page.locator('.hub-content')).toContainText('Ask legal about terms');
@@ -418,9 +418,9 @@ test.describe('project hub', () => {
     await expect(page.locator('.hub-content')).toContainText('Inline in phase one');
   });
 
-  test('the status column shows progress, who has what and what is next, and no phases', async ({ page }) => {
+  test('the Overview bar holds progress, who has what and what is next, and no phases', async ({ page }) => {
     await openBig(page);
-    const s = page.locator('.hub-status');
+    const s = page.locator('.ovbar');
     await expect(s).toContainText('0 of 61 done');
     await expect(s).not.toContainText('Phases');
     await expect(s).toContainText('@dana');
@@ -590,7 +590,7 @@ test.describe('project hub', () => {
     const first = await page.locator('.hub-content .task').first().boundingBox();
     expect(first!.y).toBeLessThan(700); // tasks are visible without scrolling past a wall of controls
     await expect(page.locator('.fpane')).toBeHidden();
-    await expect(page.locator('.hub-status-d')).not.toHaveAttribute('open', '');
+    await expect(page.locator('.ovbar')).not.toHaveAttribute('open', '');
     await expect(page.locator('.selbox').first()).toBeHidden();
     await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeHidden(); // behind the More tab
     await openViewMenu(page);
@@ -606,8 +606,9 @@ test.describe('project hub', () => {
     await expect(page.locator('.more-sheet').getByRole('button', { name: 'Check for changes' })).toBeVisible();
     await expect(page.locator('.more-sheet').getByRole('button', { name: 'Dark' })).toBeVisible();
     await page.locator('.more-sheet').getByRole('button', { name: 'Close' }).click();
-    await page.locator('.hub-status-d > summary').click();
-    await expect(page.locator('.hub-status')).toContainText('Progress');
+    await page.locator('.ovbar > summary').click();
+    await expect(page.locator('.ovbar')).toHaveAttribute('open', '');
+    await expect(page.locator('.ovbar')).toContainText('Progress');
   });
 });
 
