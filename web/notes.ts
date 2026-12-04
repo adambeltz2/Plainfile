@@ -26,6 +26,7 @@ import { esc } from './util';
 import { notes, setStatus, type At } from './notes-state';
 import { deleteConfirmHtml, doDelete as deleteOpenNote, refreshTrash, restoreFromTrash as restoreTrashed, trashHtml } from './notes-trash';
 import { paneHide, sideHtml } from './notes-side';
+import { frameStyle, handleHtml } from './pane-resize';
 import { loadVersions, restoreVersion as restoreVersionText, updateHistoryButtons } from './notes-history';
 
 export { notes, refreshTrash, updateHistoryButtons };
@@ -626,7 +627,7 @@ export function html(): string {
       `<div id="note-banner">${bannerHtml()}</div><div id="editor-slot" class="editor-slot"></div>`;
   }
   return (
-    `<div class="frame notes${notes.path ? ' has-note' : ''}${notes.panes.list ? '' : ' no-list'}${notes.panes.details ? '' : ' no-details'}${notes.focus && notes.peek ? ` peek-${notes.peek}` : ''}">` +
+    `<div class="frame notes${notes.path ? ' has-note' : ''}${notes.panes.list ? '' : ' no-list'}${notes.panes.details ? '' : ' no-details'}${notes.focus && notes.peek ? ` peek-${notes.peek}` : ''}"${frameStyle()}>` +
     (notes.panes.list
       ? ''
       : '<button class="edge-tab edge-left only-wide" data-act="pane-list" aria-label="Expand left pane" title="Show the list of notes">»</button>') +
@@ -634,7 +635,7 @@ export function html(): string {
       ? ''
       : '<button class="edge-tab edge-right only-wide" data-act="pane-details" aria-label="Expand right pane" title="Show properties, links and history">«</button>') +
     `<aside class="side">${paneHide('list')}${continueHtml()}<div class="side-head"><input id="note-filter" class="inp" type="text" placeholder="Filter notes" aria-label="Filter notes" value="${esc(notes.filter)}"></div>` +
-    `<div id="note-list" class="note-list">${listHtml()}</div><div id="note-trash">${trashHtml()}</div></aside>` +
+    `<div id="note-list" class="note-list">${listHtml()}</div><div id="note-trash">${trashHtml()}</div>${handleHtml()}</aside>` +
     `<section class="main editor-main">${main}</section>` +
     `<aside class="source" id="note-side">${sideHtml()}</aside></div>`
   );

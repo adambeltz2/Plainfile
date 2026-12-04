@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.67.0] - 2026-12-04
+
+### Added
+- **Drag the Notes list wider or narrower.** On a wide screen there is a thin handle on the right edge of the list of notes. Drag it to see more of long titles and paths (170 to 560 pixels, and the editor always keeps its room), or focus it and use the left and right arrow keys (Shift for bigger steps, Home for the usual width, End for the widest). Double-click it to go back to the usual width. The width is remembered on this device. Phones have no handle; the list is its own page there.
+
 ## [2.66.0] - 2026-12-04
 
 ### Changed
