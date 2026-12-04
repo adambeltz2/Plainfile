@@ -8,6 +8,7 @@ import { kindIcon } from './kind-icon';
 import { pinnedNotes as pinned } from '../src/pins';
 import { dropboxPath, fullPath } from '../src/filepath';
 import { localDateOf } from '../src/dates';
+import { changedToday } from '../src/home';
 import { saveImage, mimeFor } from '../src/attachments';
 import { dirname, joinPath } from '../src/index';
 import { parseNote, type Note } from '../src/parse';
@@ -453,7 +454,7 @@ function homeHtml(): string {
   if (!idx) return '';
   const t = today();
   const byTime = [...idx.notes.values()].sort((a, b) => b.mtime - a.mtime || a.path.localeCompare(b.path));
-  const changed = byTime.filter((n) => localDateOf(n.mtime) === t).slice(0, 8);
+  const changed = changedToday(idx, t).slice(0, 8);
   const pinned = pinnedNotes();
   const tops = new Map<string, number>();
   for (const n of idx.notes.values()) {
