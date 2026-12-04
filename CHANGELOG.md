@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.68.0] - 2026-12-04
+
+### Added
+- **Home lists the notes you changed today.** A new **Changed today** card sits at the top of Home, beside Journal, so getting back to what you were editing takes no scrolling. It lists today's notes newest first, each with the time and the folder it is in (up to eight; click one to open it). **All N →** opens Search on `modified:today` for the rest. On a phone the card sits under Journal. The Notes screen's own Modified today list now uses the same code, so the two always agree.
+
 ## [2.67.1] - 2026-12-04
 
 ### Changed

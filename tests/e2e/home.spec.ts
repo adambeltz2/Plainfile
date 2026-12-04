@@ -89,7 +89,7 @@ test.describe('Home', () => {
   test('is the first screen and shows capture, today, where you left off, filing, waiting, the week and projects', async ({ page }) => {
     await openVault(page, VAULT, true, 'home');
     await expect(page.locator('.home')).toBeVisible();
-    for (const h of ['Today', 'Inbox', 'Waiting on', 'Projects']) await expect(page.locator('.home-card h3', { hasText: h })).toBeVisible();
+    for (const h of ['Today', 'Inbox', 'Waiting on', 'Projects']) await expect(page.locator('.home-card h3', { hasText: new RegExp(`^${h}`) })).toBeVisible();
     await expect(card(page, 'Inbox').locator('.chip.late')).toHaveText('2'); // the quick note and the task with no project and no date (the two dated tasks are planned)
     await expect(card(page, 'Waiting on')).toContainText('Waiting one');
     await expect(card(page, 'Waiting on')).toContainText('@pat');
@@ -116,5 +116,44 @@ test.describe('Home', () => {
     await nav(page, 'Home').click();
     await page.getByRole('button', { name: 'Open the Inbox' }).click();
     await expect(page.locator('.title')).toHaveText('Inbox');
+  });
+});
+
+test.describe('Changed today on Home', () => {
+  test('sits at the top beside Journal, lists notes with time and folder, and opens one on click', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 800 });
+    await openVault(page, { 'meetings/Koffee with Ken.md': '# Koffee with Ken\n\nChat\n', 'notes/Reading.md': '# Reading\n' }, true, 'home');
+    const changed = card(page, 'Changed today');
+    await expect(changed).toBeVisible();
+    const journal = await page.locator('.jr-card').boundingBox();
+    const box = await changed.boundingBox();
+    expect(box!.x).toBeGreaterThan(journal!.x + journal!.width - 1); // beside Journal, not below it
+    expect(Math.abs(box!.y - journal!.y)).toBeLessThan(4);
+    expect(box!.y).toBeLessThan(400); // on the first screen
+    const row = changed.locator('li', { hasText: 'Koffee with Ken' });
+    await expect(row.locator('.changed-where')).toHaveText('meetings');
+    await expect(row.locator('.changed-time')).toHaveText(/\d{1,2}:\d{2}/);
+    await row.getByRole('button').click();
+    await expect(page.locator('.cm-content')).toContainText('Chat');
+  });
+
+  test('shows 8 rows and an "All N" button that opens Search on modified:today', async ({ page }) => {
+    const files: Record<string, string> = {};
+    for (let i = 0; i < 11; i++) files[`notes/N${String(i).padStart(2, '0')}.md`] = `# N${i}\n`;
+    await openVault(page, files, true, 'home');
+    const changed = card(page, 'Changed today');
+    await expect(changed.locator('li')).toHaveCount(8);
+    await changed.getByRole('button', { name: /^All 11/ }).click();
+    await expect(page.locator('.finder')).toBeVisible();
+    await expect(page.locator('#search-q')).toHaveValue('modified:today');
+  });
+
+  test('on a phone the two cards stack and nothing scrolls sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openVault(page, { 'notes/A.md': '# A\n' }, true, 'home');
+    const journal = await page.locator('.jr-card').boundingBox();
+    const box = await card(page, 'Changed today').boundingBox();
+    expect(box!.y).toBeGreaterThan(journal!.y + journal!.height - 1);
+    await expectNoSidewaysScroll(page);
   });
 });

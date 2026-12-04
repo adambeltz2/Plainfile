@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysSince, fileItem, reschedule, slipped, triage, undated, waitingOn, weekAhead } from '../src/home';
+import { changedToday, daysSince, fileItem, reschedule, slipped, triage, undated, waitingOn, weekAhead } from '../src/home';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 
@@ -70,5 +70,31 @@ describe('Home helpers', () => {
     expect(await store.read('projects/site/index.md')).toBe(FILES['projects/site/index.md']!.replace('due:2026-11-01', 'due:2026-11-23'));
     expect(await store.read('tasks/Call Dana.md')).toBe('---\ntitle: Call Dana\nstatus: todo\ncreated: 2026-11-10\n---\n');
     expect(slipped(index, TODAY)).toEqual([]);
+  });
+});
+
+describe('changedToday', () => {
+  it('lists the notes last changed on that local day, newest first, and nothing older or newer', async () => {
+    const { index } = await setup();
+    const at = (h: number, m: number, day = 21) => new Date(2026, 10, day, h, m).getTime();
+    const stamp: Record<string, number> = {
+      'inbox/plain.md': at(9, 5),
+      'tasks/Call Dana.md': at(16, 40),
+      'projects/site/index.md': at(12, 0),
+      'tasks/Waiting thing.md': at(23, 59, 20), // the evening before
+      'tasks/Done thing.md': at(0, 1, 22), // just after midnight
+    };
+    for (const n of index.notes.values()) n.mtime = stamp[n.path] ?? at(8, 0, 1);
+    expect(changedToday(index, TODAY).map((n) => n.path)).toEqual(['tasks/Call Dana.md', 'projects/site/index.md', 'inbox/plain.md']);
+    expect(changedToday(index, '2026-11-22').map((n) => n.path)).toEqual(['tasks/Done thing.md']);
+    expect(changedToday(index, '2026-12-25')).toEqual([]);
+  });
+
+  it('puts notes with the same time in path order, so the list does not shuffle', async () => {
+    const { index } = await setup();
+    for (const n of index.notes.values()) n.mtime = new Date(2026, 10, 21, 10, 0).getTime();
+    const paths = changedToday(index, TODAY).map((n) => n.path);
+    expect(paths).toEqual([...paths].sort((a, b) => a.localeCompare(b)));
+    expect(paths.length).toBe(index.notes.size);
   });
 });

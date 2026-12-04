@@ -1,8 +1,9 @@
 import { fmtDate, fmtDateLong } from '../src/dates';
+import { dirname } from '../src/index';
 import { portfolio } from '../src/hub';
 import { homeJournal, journalFor, listJournals } from '../src/journal';
 import { addDays } from '../src/query';
-import { waitingOn, weekAhead } from '../src/home';
+import { changedToday, waitingOn, weekAhead } from '../src/home';
 import { inboxItems } from '../src/inbox';
 import { listFollowUps, nextActions } from '../src/projects';
 import { todayView } from '../src/query';
@@ -18,6 +19,9 @@ import { pinnedNotes } from '../src/pins';
  * filing, what you are waiting on, the week ahead and how the projects are going. Everything is worked out
  * from the notes each time, so there is nothing to keep up to date.
  */
+/** How many of today's changed notes the Home card lists before "All N". */
+const CHANGED_ROWS = 8;
+
 export function html(): string {
   const idx = state.index;
   if (!idx) return '';
@@ -55,15 +59,33 @@ export function html(): string {
   const jl = listJournals(idx);
   const hj = homeJournal(jl, t);
   const yj = journalFor(jl, addDays(t, -1));
+  const changed = changedToday(idx, t);
+  const changedCard =
+    '<section class="card home-card changed-card" aria-label="Changed today"><h3>Changed today' +
+    (changed.length ? ` <span class="n">${changed.length}</span>` : '') +
+    '</h3>' +
+    (changed.length
+      ? `<ul class="plain home-rows">${changed
+          .slice(0, CHANGED_ROWS)
+          .map(
+            (n) =>
+              `<li><button class="item note-quick" data-open="${esc(n.path)}"><span class="changed-time mono small muted">${esc(new Date(n.mtime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span><span class="changed-title">${esc(n.title)}</span><span class="muted mono small changed-where">${esc(dirname(n.path) || '(top level)')}</span></button></li>`,
+          )
+          .join('')}</ul>` +
+        `<button class="btn small" data-search-q="modified:today">${changed.length > CHANGED_ROWS ? `All ${changed.length}` : 'Search these'} →</button>`
+      : '<p class="muted small" style="margin:0">Nothing changed today yet.</p>') +
+    '</section>';
   h +=
-    '<div class="home-grid"><div class="home-side">' +
+    '<div class="home-grid"><div class="home-side"><div class="home-lead">' +
     '<section class="card home-card jr-card" aria-label="Journal"><h3>Journal</h3><div class="row-gap" style="margin:0">' +
     (hj.open
       ? `<button class="btn primary" data-journal-open="${esc(hj.open.path)}">${hj.latest ? `Open latest journal · ${esc(fmtDate(hj.open.date))}` : "Open today's journal"}</button>`
       : '') +
     (hj.start ? `<button class="btn${hj.open ? '' : ' primary'}" data-journal-start="${t}">Start today's journal</button>` : '') +
     (yj && yj !== hj.open ? `<button class="btn" data-journal-open="${esc(yj.path)}">Yesterday</button>` : '') +
-    '<button class="btn" data-nav="calendar">All journals</button></div></section>';
+    '<button class="btn" data-nav="calendar">All journals</button></div></section>' +
+    changedCard +
+    '</div>';
   const pins = pinnedNotes(idx);
   h += card(
     'Pinned',

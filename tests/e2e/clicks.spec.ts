@@ -27,6 +27,7 @@ const opened = async (page: Page, text: string): Promise<void> => {
 const cases: { name: string; go: (page: Page) => Promise<void>; click: string; expect: string }[] = [
   { name: 'Home, Today card', go: async (p) => nav(p, 'Home').click(), click: '.home-card li.task .t', expect: '' },
   { name: 'Home, Inbox', go: async (p) => nav(p, 'Home').click(), click: '.home-card:has(h3:text-is("Inbox")) .item', expect: '' },
+  { name: 'Home, Changed today', go: async (p) => nav(p, 'Home').click(), click: '.changed-card .item', expect: '' },
   { name: 'Inbox screen', go: async (p) => nav(p, 'Inbox').click(), click: '.rv-card .link', expect: '' },
   { name: 'Calendar day panel', go: async (p) => nav(p, 'Calendar').click(), click: '.cal-day li.task .t', expect: '' },
   {

@@ -1,4 +1,5 @@
 import { applyBulk, planBulk } from './bulk';
+import { localDateOf } from './dates';
 import { addFrontmatterListItem } from './frontmatter';
 import { setProjects } from './frontmatter';
 import { fieldOf, listOf } from './fields';
@@ -147,4 +148,9 @@ export async function setPriority(storage: VaultStorage, index: VaultIndex, task
   const [change] = await applyBulk(storage, index, [edit]);
   if (!change) throw new StaleError(task.path, task.line);
   return change;
+}
+
+/** Every note last changed on the given local day, newest first (the same order as the Notes screen's Modified today). */
+export function changedToday(index: VaultIndex, today: string): Note[] {
+  return [...index.notes.values()].filter((n) => localDateOf(n.mtime) === today).sort((a, b) => b.mtime - a.mtime || a.path.localeCompare(b.path));
 }

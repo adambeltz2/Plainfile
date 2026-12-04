@@ -905,6 +905,15 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
   .hub-status.has-task .hub-sheet-x { display: block; float: right; margin: 0 0 4px 8px; }
 }
 
+.home-lead { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 14px; align-items: start; }
+.home-lead .home-card.jr-card { grid-column: auto; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+@media (max-width: 700px) { .home-lead { grid-template-columns: minmax(0, 1fr); } }
+.changed-card .note-quick { gap: 10px; justify-content: flex-start; background: none; border: 0; border-radius: var(--r-xs); padding: 3px 4px; cursor: pointer; }
+.changed-card .note-quick:hover { background: var(--sel); }
+.changed-card .changed-time { flex: none; min-width: 4.5em; }
+.changed-card .changed-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.changed-card .changed-where { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.changed-card li:first-child .changed-title { font-weight: 600; }
 .home-card.jr-card { grid-column: 1 / -1; border: 2px solid var(--fg); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .home-card.jr-card h3 { margin: 0; }
 
