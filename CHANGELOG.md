@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.62.1] - 2026-12-04
+
+### Changed
+- **The selected note and the selected task are a soft grey row with a marker on the left, not a solid black block.** A big inverted block pulled the eye away from the page you were reading. Buttons, the filter you have switched on and the active tab keep the solid look, so what is a control and what is just where you are stay different at a glance. Hovering a row is now a lighter grey than a selected one.
+
 ## [2.62.0] - 2026-12-04
 
 ### Changed
