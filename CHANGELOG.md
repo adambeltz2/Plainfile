@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.68.1] - 2026-12-04
+
+### Changed
+- **Home fills a wide screen.** Home used to stop at 1500 pixels wide and leave the rest of a large monitor empty. It now uses the whole width: from 1700 pixels up the cards (Pinned, Projects, Inbox, Waiting on, Follow-ups) spread out in one row, with more room between them, and Today stays a column at the right, up to 600 pixels wide so its rows stay easy to read. Narrower screens look as before.
+
 ## [2.68.0] - 2026-12-04
 
 ### Added
