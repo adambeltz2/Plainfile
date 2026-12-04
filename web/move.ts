@@ -4,6 +4,9 @@ import { flush, notes, openNote } from './notes';
 import { errorMessage, render, state } from './store';
 import { esc } from './util';
 
+/** A folder as people say it: `meetings/`, or the top level of the folder you opened. */
+const where = (folder: string): string => (folder ? `${folder}/` : 'the top level');
+
 /** The Move dialog: pick a folder, see exactly what will change, then move. Undo moves it back. */
 export const mv = {
   path: undefined as string | undefined,
@@ -56,8 +59,11 @@ export function html(): string {
   const idx = state.index;
   if (mv.path && idx) {
     const note = idx.notes.get(mv.path);
-    let body = `<h2>Move “${esc(note?.title ?? mv.path)}”</h2><p class="muted small" style="margin:0 0 8px">Now in <span class="mono">${esc(dirname(mv.path) || '(top level)')}</span>. Type a folder, new or existing.</p>`;
+    const title = esc(note?.title ?? mv.path);
+    const here = dirname(mv.path);
+    let body = '';
     if (!mv.plan) {
+      body += `<h2>Move “${title}”</h2><p class="muted small" style="margin:0 0 8px">It is in <span class="mono">${esc(where(here))}</span> now. Pick the folder to move it to, or type a new folder name.</p>`;
       const typed = mv.query.trim();
       let clean = '';
       try {
@@ -67,7 +73,7 @@ export function html(): string {
       }
       const list = folders();
       body +=
-        `<div class="fld"><label for="mv-dest">Folder</label><input id="mv-dest" class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="projects/website-relaunch" value="${esc(mv.query)}"></div>` +
+        `<div class="fld"><label for="mv-dest">Move to folder</label><input id="mv-dest" class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="projects/website-relaunch" value="${esc(mv.query)}"></div>` +
         `<ul class="plain mvlist">${list.map((f) => `<li><button class="menu-item" data-mv-pick="${esc(f.folder)}"><b>${esc(f.folder || '(top level)')}</b><span>${f.notes} note${f.notes === 1 ? '' : 's'}</span></button></li>`).join('')}` +
         (clean && !list.some((f) => f.folder === clean) && clean !== dirname(mv.path)
           ? `<li><button class="menu-item" data-mv-pick="${esc(clean)}"><b>+ New folder “${esc(clean)}”</b><span>Created when you move</span></button></li>`
@@ -76,9 +82,13 @@ export function html(): string {
     } else {
       const p = mv.plan;
       const edits = [...p.outbound, ...p.inbound];
+      const dest = dirname(p.to);
+      const file = p.to.split('/').pop() ?? p.to;
       body +=
-        `<div class="grp" style="margin-top:0">Will become</div><div class="mono small" style="overflow-wrap:anywhere">${esc(p.to)}</div>` +
-        `<div class="grp">${edits.length ? `${p.inbound.length} link line${p.inbound.length === 1 ? '' : 's'} elsewhere and ${p.outbound.length} inside the note are updated` : 'No links need to change'}</div>` +
+        `<h2>Move “${title}” to <span class="mono">${esc(where(dest))}</span></h2>` +
+        `<dl class="mvfromto"><dt>From</dt><dd class="mono">${esc(where(here))}</dd><dt>To</dt><dd class="mono"><b>${esc(where(dest))}</b></dd></dl>` +
+        `<p class="muted small" style="margin:0 0 8px">It is saved as <span class="mono" style="overflow-wrap:anywhere">${esc(p.to)}</span>${file === (mv.path.split('/').pop() ?? '') ? '. The file name does not change.' : '.'}</p>` +
+        `<div class="grp">${edits.length ? `${p.inbound.length + p.outbound.length} link${p.inbound.length + p.outbound.length === 1 ? '' : 's'} will be updated so they still work` : 'Nothing else changes'}</div>` +
         (edits.length
           ? `<ul class="plain small mvedits">${edits
               .slice(0, 8)
@@ -87,9 +97,9 @@ export function html(): string {
                   `<li><div class="mono muted">${esc(e.path === p.from ? p.to : e.path)}:${e.line}</div><div class="diff"><div class="del"><span class="sg">−</span><span>${esc(e.before)}</span></div><div class="add"><span class="sg">+</span><span>${esc(e.after)}</span></div></div></li>`,
               )
               .join('')}${edits.length > 8 ? `<li class="muted">and ${edits.length - 8} more</li>` : ''}</ul>`
-          : '<p class="muted small" style="margin:0">Links by name keep working wherever the note goes. Tasks inside it move with it.</p>') +
+          : '<p class="muted small" style="margin:0">Links to this note keep working, and its tasks move with it.</p>') +
         p.warnings.map((w) => `<div class="notice small">${esc(w)}</div>`).join('') +
-        `<div class="row-gap"><button class="btn primary" data-act="mv-go"${mv.busy ? ' disabled' : ''}>${mv.busy ? 'Moving…' : 'Move'}</button><button class="btn" data-act="mv-back">Change folder</button></div>`;
+        `<div class="row-gap"><button class="btn primary" data-act="mv-go"${mv.busy ? ' disabled' : ''}>${mv.busy ? 'Moving…' : `Move to ${esc(where(dest))}`}</button><button class="btn" data-act="mv-back">Pick a different folder</button></div>`;
     }
     if (mv.error) body += `<div class="notice err small">${esc(mv.error)}</div>`;
     h += `<div class="modal-back" data-mv-backdrop><div class="modal" role="dialog" aria-modal="true" aria-label="Move note">${body}<button class="modal-x btn small" data-act="mv-close" aria-label="Close">Close</button></div></div>`;

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.64.1] - 2026-12-04
+
+### Changed
+- **The Move dialog says what it does in plain words.** After you pick a folder it now asks "Move “Kickoff” to meetings/", shows **From** and **To** folders, says the new full path and that the file name does not change, and has one button, **Move to meetings/**, plus **Pick a different folder**. "Will become", "No links need to change" and the first step's "Now in inbox. Type a folder" line are gone. When links must be updated it says how many will be updated so they still work, with the exact before and after lines as before. Nothing about what is written changes.
+
 ## [2.64.0] - 2026-12-04
 
 ### Added
