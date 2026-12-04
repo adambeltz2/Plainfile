@@ -39,6 +39,31 @@ const slug = (v: unknown): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
+/** What a `project:` search value points at: a note belongs by folder or by its own `project:`, a task also by `+name` on its line. */
+export interface ProjectScope {
+  note(path: string): boolean;
+  task(t: { path: string; projects?: string[] }): boolean;
+}
+
+/**
+ * The notes and tasks of the project (or projects) a search value names: the title, folder or file name, case and punctuation
+ * aside. It is the same rule as the project page, so a meeting filed in `meetings/` that says `project: Website relaunch` is found
+ * with the notes in the project's folder. A value that names no project matches only notes that say `project:` with that name.
+ */
+export function projectScope(index: VaultIndex, value: string): ProjectScope {
+  const want = slug(value.replace(/"/g, ''));
+  const paths = new Set<string>();
+  for (const [path, list] of scopes(index)) {
+    const n = index.notes.get(path);
+    if (n && projectNames(n).has(want)) for (const x of list) paths.add(x.path);
+  }
+  for (const x of index.notes.values()) if (namedProjects(x).includes(want)) paths.add(x.path);
+  return {
+    note: (path) => paths.has(path),
+    task: (t) => paths.has(t.path) || (t.projects ?? []).some((v) => slug(v) === want),
+  };
+}
+
 /** The names a note's `project:` value can use to point at a project: its title, folder and file name. */
 function projectNames(n: Note): Set<string> {
   const dir = dirname(n.path);

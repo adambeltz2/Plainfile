@@ -2,6 +2,7 @@ import type { TaskItem, VaultIndex } from './index';
 import { localDateOf, localToday } from './dates';
 import type { Note } from './parse';
 import { byPriority } from './priority';
+import { projectScope, type ProjectScope } from './projects';
 
 /** A task with a start date that has not come yet: it is not due for attention, so Overdue and Today leave it out. */
 export function notStarted(t: { start?: string }, today: string): boolean {
@@ -42,6 +43,8 @@ export interface ParsedQuery {
   words: string[];
   tags: string[];
   folders: string[];
+  /** `project:` names, as typed. */
+  projects: string[];
   types: string[];
   is: string[];
   who: string[];
@@ -76,14 +79,31 @@ function dateOk(day: string | undefined, tests: DateTest[]): boolean {
   return tests.every((t) => !!day && (t.op === '<' ? day < t.date : t.op === '>' ? day > t.date : t.op === 'since' ? day >= t.date : day === t.date));
 }
 
-/** Words plus operators: tag:x  #x  folder:x  type:x  is:task|note|open|done  due:<date  @name  "a phrase" */
+/** The words of a query: a quoted phrase is one word, and so is a value in quotes after an operator (project:"Website relaunch"). */
+function tokens(q: string): string[] {
+  return q.match(/[^\s"]*"[^"]*"|\S+/g) ?? [];
+}
+
+/** Takes the `project:` terms out of a filter box, leaving the rest to match as plain text (the Notes list filter). */
+export function splitProjectTerms(q: string): { rest: string; projects: string[] } {
+  const projects: string[] = [];
+  const rest: string[] = [];
+  for (const tok of tokens(q)) {
+    if (tok.toLowerCase().startsWith('project:') && tok.length > 8) projects.push(tok.slice(8).replace(/"/g, ''));
+    else rest.push(tok);
+  }
+  return { rest: rest.join(' '), projects };
+}
+
+/** Words plus operators: tag:x  #x  folder:x  project:name  type:x  is:task|note|open|done  due:<date  @name  "a phrase" */
 export function parseQuery(q: string, today: string = localToday()): ParsedQuery {
-  const p: ParsedQuery = { words: [], tags: [], folders: [], types: [], is: [], who: [], due: [], modified: [], created: [] };
-  for (const tok of q.match(/"[^"]+"|\S+/g) ?? []) {
+  const p: ParsedQuery = { words: [], tags: [], folders: [], projects: [], types: [], is: [], who: [], due: [], modified: [], created: [] };
+  for (const tok of tokens(q)) {
     const l = tok.toLowerCase();
     if (l.startsWith('tag:')) p.tags.push(l.slice(4));
     else if (l.startsWith('#') && l.length > 1) p.tags.push(l.slice(1));
     else if (l.startsWith('folder:')) p.folders.push(l.slice(7));
+    else if (l.startsWith('project:') && l.length > 8) p.projects.push(l.slice(8).replace(/"/g, ''));
     else if (l.startsWith('type:')) p.types.push(l.slice(5));
     else if (l.startsWith('is:')) p.is.push(l.slice(3));
     else if (l.startsWith('modified:') || l.startsWith('created:')) {
@@ -124,18 +144,19 @@ function noteCreated(n: Note): string | undefined {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : undefined;
 }
 
-function noteMatches(n: Note, p: ParsedQuery): boolean {
+function noteMatches(n: Note, p: ParsedQuery, scopes: ProjectScope[]): boolean {
   if (!dateOk(localDateOf(n.mtime), p.modified) || (p.created.length && !dateOk(noteCreated(n), p.created))) return false;
   if (p.due.length || p.is.some((x) => x === 'task' || x === 'open' || x === 'done')) return false;
   if (p.tags.some((t) => !n.tags.includes(t))) return false;
   if (p.folders.some((f) => !n.path.toLowerCase().startsWith(f))) return false;
+  if (scopes.some((s) => !s.note(n.path))) return false;
   if (p.types.some((t) => t !== n.type?.toLowerCase())) return false;
   const hay = `${n.title}\n${n.text}\n${n.path}\n${n.tags.join(' ')}`.toLowerCase();
   if (p.who.some((w) => !hay.includes(w.slice(1)))) return false;
   return p.words.every((w) => hay.includes(w));
 }
 
-function taskMatches(t: TaskItem, n: Note | undefined, p: ParsedQuery): boolean {
+function taskMatches(t: TaskItem, n: Note | undefined, p: ParsedQuery, scopes: ProjectScope[]): boolean {
   // A task has no modified time of its own, so modified: lists notes only.
   if (p.modified.length) return false;
   if (p.created.length && !dateOk(t.created, p.created)) return false;
@@ -146,6 +167,7 @@ function taskMatches(t: TaskItem, n: Note | undefined, p: ParsedQuery): boolean 
   const tags = new Set([...t.tags, ...(n?.tags ?? [])]);
   if (p.tags.some((x) => !tags.has(x))) return false;
   if (p.folders.some((f) => !t.path.toLowerCase().startsWith(f))) return false;
+  if (scopes.some((s) => !s.task(t))) return false;
   if (p.types.some((x) => x !== 'task' && x !== n?.type?.toLowerCase())) return false;
   if (p.who.some((w) => !t.who.includes(w) && !t.title.toLowerCase().includes(w.slice(1)))) return false;
   const hay = `${t.title} ${t.path} ${[...tags].join(' ')}`.toLowerCase();
@@ -161,10 +183,11 @@ function snippet(text: string, words: string[]): string {
 /** `limit` stops looking after that many notes and that many tasks, for a box that only shows the first few (the Go to palette). */
 export function search(index: VaultIndex, q: string, today: string = localToday(), limit?: number): SearchHit[] {
   const p = parseQuery(q, today);
+  const scopes = p.projects.map((v) => projectScope(index, v));
   const hits: SearchHit[] = [];
   for (const n of index.notes.values()) {
     if (limit && hits.length >= limit) break;
-    if (noteMatches(n, p)) hits.push({ kind: 'note', path: n.path, title: n.title, snippet: snippet(n.text, p.words), tags: n.tags, mtime: n.mtime });
+    if (noteMatches(n, p, scopes)) hits.push({ kind: 'note', path: n.path, title: n.title, snippet: snippet(n.text, p.words), tags: n.tags, mtime: n.mtime });
   }
   // A task that is its own note would be listed twice: as the note and as the task. Keep the task, which has the tick box and the
   // date. A note that matched only by its body has no task hit, so it stays.
@@ -172,7 +195,7 @@ export function search(index: VaultIndex, q: string, today: string = localToday(
   let taskHits = 0;
   for (const t of index.tasks()) {
     if (limit && taskHits >= limit) break;
-    if (taskMatches(t, index.notes.get(t.path), p)) {
+    if (taskMatches(t, index.notes.get(t.path), p, scopes)) {
       taskHits++;
       hits.push({ kind: 'task', path: t.path, title: t.title, line: t.line, tags: t.tags, due: t.due, done: t.done, id: t.id });
       if (t.kind === 'file') taskNotes.add(t.path);

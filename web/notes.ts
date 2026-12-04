@@ -11,7 +11,8 @@ import { localDateOf } from '../src/dates';
 import { saveImage, mimeFor } from '../src/attachments';
 import { dirname, joinPath } from '../src/index';
 import { parseNote, type Note } from '../src/parse';
-import { listProjects, noteProjects } from '../src/projects';
+import { listProjects, noteProjects, projectScope } from '../src/projects';
+import { splitProjectTerms } from '../src/query';
 import { findProject } from '../src/quickline';
 import { linkTargets, suggestionsFor, type LinkTarget } from '../src/vocabulary';
 import { ConflictError } from '../src/storage';
@@ -487,9 +488,12 @@ function homeHtml(): string {
 export function listHtml(): string {
   const idx = state.index;
   if (!idx) return '';
-  const q = notes.filter.trim().toLowerCase();
+  // `project:name` in the filter keeps the notes of that project (its folder, and notes elsewhere that name it); the rest is matched as text.
+  const terms = splitProjectTerms(notes.filter);
+  const q = terms.rest.trim().toLowerCase();
+  const scopes = terms.projects.map((v) => projectScope(idx, v));
   const all = [...idx.notes.values()]
-    .filter((n) => !q || n.path.toLowerCase().includes(q) || n.title.toLowerCase().includes(q))
+    .filter((n) => (!q || n.path.toLowerCase().includes(q) || n.title.toLowerCase().includes(q)) && scopes.every((s) => s.note(n.path)))
     .sort((a, b) => a.path.localeCompare(b.path));
   if (!all.length) return '<p class="muted small">No notes match.</p>';
   const page = notes.sort === 'folders' ? 300 : 100;
