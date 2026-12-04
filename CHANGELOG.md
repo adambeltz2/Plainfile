@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.65.0] - 2026-12-04
+
+### Changed
+- **Priorities A to Z are offered everywhere, not just A, B and C.** The Properties list, the New task form and the suggestions you get when typing `priority:` in a note now list every letter from A to Z, so you can give a note or task any priority without typing it. On Tasks, the bulk bar still has quick A, B and C buttons and gains a **D to Z** list for the rest, with the usual preview and Undo. Nothing about how priorities are read or written changes: `(Q)` on a task line or `priority: Q` in a note already worked and sorts after P.
+
 ## [2.64.1] - 2026-12-04
 
 ### Changed

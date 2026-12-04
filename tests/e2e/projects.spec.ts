@@ -539,6 +539,23 @@ test.describe('project hub', () => {
     await expect.poll(() => readFileOrEmpty(page, dir, 'projects/p/index.md')).toBe(INDEX);
   });
 
+  test('the bulk bar can set any letter from D to Z, with a preview and Undo', async ({ page }) => {
+    const INDEX = '---\ntitle: P\ntype: project\nactive: true\n---\n- [ ] (A) Alpha\n- [ ] Gamma\n';
+    const dir = await openVault(page, { 'projects/p/index.md': INDEX });
+    await nav(page, 'Projects').click();
+    await page.locator('.pcard .pbtn').click();
+    await page.getByRole('button', { name: 'Select tasks' }).click();
+    await page.getByRole('checkbox', { name: 'Select: Gamma' }).check();
+    await expect(page.locator('#bulk-pri-more option')).toHaveCount(24); // the prompt, then D to Z
+    await page.locator('#bulk-pri-more').selectOption('Q');
+    await expect(page.locator('.hub-preview')).toContainText('+- [ ] (Q) Gamma');
+    expect(await readFile(page, dir, 'projects/p/index.md')).toBe(INDEX); // nothing written until Apply
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await expect.poll(() => readFile(page, dir, 'projects/p/index.md')).toBe(INDEX.replace('- [ ] Gamma', '- [ ] (Q) Gamma'));
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => readFileOrEmpty(page, dir, 'projects/p/index.md')).toBe(INDEX);
+  });
+
   test('bulk Done, assign and tag work too, and Select all shown selects what the filters show', async ({ page }) => {
     const dir = await openBig(page);
     await page.locator('#hub-q').fill('Task 00');
