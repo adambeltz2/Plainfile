@@ -534,8 +534,16 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .prog { height: 8px; border: 1px solid var(--fg); border-radius: 5px; overflow: hidden; }
 .prog i { display: block; height: 100%; background: var(--fg); }
 .hub-next { margin: 0; padding-left: 18px; }
-.hub-status .spark { display: flex; gap: 3px; align-items: flex-end; height: 36px; }
-.hub-status .spark i { flex: 1; background: var(--fg); min-height: 3px; }
+.ovbar { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--soft); margin: 0 0 10px; }
+.ovbar > summary { list-style: none; cursor: pointer; padding: 6px 12px; font-size: 13px; display: flex; gap: 6px; align-items: baseline; }
+.ovbar > summary::-webkit-details-marker { display: none; }
+.ovbar > summary::before { content: '▸'; font-size: 11px; }
+.ovbar[open] > summary::before { content: '▾'; }
+.ovbar > summary:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; border-radius: var(--r-lg); }
+.ovgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 24px; padding: 4px 12px 12px; border-top: 1px solid var(--line); }
+.ovgrid h3 { margin: 10px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.ovbar .spark { display: flex; gap: 3px; align-items: flex-end; height: 36px; }
+.ovbar .spark i { flex: 1; background: var(--fg); min-height: 3px; }
 @media (max-width: 1060px) {
   .hubwrap { grid-template-columns: 200px minmax(0, 1fr); }
   .hubwrap.nopane { grid-template-columns: minmax(0, 1fr); }
@@ -564,9 +572,8 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 /* ---------- phones: fewer things to tap ---------- */
 .hdr-wide { display: contents; }
 .hub-more { display: none; position: relative; }
-.hub-more > summary, .hub-status-d > summary { list-style: none; cursor: pointer; }
-.hub-more > summary::-webkit-details-marker, .hub-status-d > summary::-webkit-details-marker { display: none; }
-.hub-status-d > summary { display: none; }
+.hub-more > summary { list-style: none; cursor: pointer; }
+.hub-more > summary::-webkit-details-marker { display: none; }
 .hub-wide-actions { display: contents; }
 .hub-more-box { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: var(--bg); border: 2px solid var(--fg); border-radius: var(--r-xl); padding: 8px; min-width: 12rem; }
 @media (max-width: 760px) {
@@ -579,8 +586,7 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
   .bar .nav::-webkit-scrollbar { display: none; }
   .navbtn { white-space: nowrap; }
   .bar .grow { display: none; }
-  .hub-status-d > summary { display: block; border: 1px solid var(--fg); border-radius: var(--r-lg); padding: 8px 12px; margin: 0 0 8px; font-weight: 600; }
-  .hub-status-d[open] > summary { background: var(--fg); color: var(--bg); }
+  .ovbar > summary { padding: 8px 12px; }
   .psummary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0 0 8px; }
   .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .tab { white-space: nowrap; flex: none; }
@@ -995,6 +1001,9 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 /* With the filters panel folded on a wide screen the list takes the room (the grid kept a 210px first column for a panel that was not there). */
 @media (min-width: 1061px) {
   .hubwrap.nopane { grid-template-columns: minmax(0, 1fr) minmax(230px, 270px); }
+  /* No task selected means no right column: the list takes the room (the Overview bar holds the progress). */
+  .hubwrap.noside { grid-template-columns: 210px minmax(0, 1fr); }
+  .hubwrap.noside.nopane { grid-template-columns: minmax(0, 1fr); }
 }
 /* ---------- Tasks: the table (wide screens), tabs with search on one line, quick add as the first row ---------- */
 .hubwrap.wide .tabsrow { align-items: center; gap: 10px; margin-bottom: 8px; }

@@ -589,11 +589,8 @@ function bulkHtml(): string {
   return h;
 }
 
-function statusColumn(all: HubTask[]): string {
-  const s = summarize(all, today(), Date.now());
-  const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
-  const f = hubState.filters;
-  const spark = Math.max(1, ...s.weekly);
+/** The right column exists only while a task is selected: its detail, or the editor. Nothing selected, no column, and the list gets the full width. */
+function statusColumn(): string {
   const sel = state.selected ? state.index?.getTask(state.selected) : undefined;
   if (wideEditor() && sel && notes.path === sel.path)
     return (
@@ -608,14 +605,21 @@ function statusColumn(all: HubTask[]): string {
     hubState.tab === 'tasks' && state.selected && state.index?.getTask(state.selected)
       ? `<div class="hub-taskpanel" aria-live="polite"><button class="btn small hub-sheet-x" data-hub-sheet-close aria-label="Close task details">✕</button>${taskPanelHtml()}</div>`
       : '';
-  // A selected task fills the column with its detail; with none selected it shows the project's progress.
   if (panel) return `<aside class="hub-status has-task" aria-label="Task details">${panel}</aside>`;
+  return '';
+}
+
+/** One closed line above the list: how far along, who has what, what is next. Open it for the detail. */
+function overviewBar(all: HubTask[]): string {
+  const s = summarize(all, today(), Date.now());
+  const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+  const f = hubState.filters;
+  const spark = Math.max(1, ...s.weekly);
   return (
-    '<aside class="hub-status" aria-label="Project status">' +
-    `<details class="hub-status-d"${isNarrow() && !hubState.statusOpen ? '' : ' open'}><summary class="small">Status: ${s.done} of ${s.total} done${s.overdue ? `, ${s.overdue} overdue` : ''}</summary>` +
-    `<h3>Progress</h3><div class="prog"><i style="width:${pct}%"></i></div><p class="small muted" style="margin:4px 0 8px">${s.done} of ${s.total} done${s.total ? ` (${pct}%)` : ''} · ${s.overdue} overdue</p>` +
+    `<details class="ovbar"${hubState.statusOpen ? ' open' : ''}><summary><b>Overview</b> <span class="muted">· ${s.done} of ${s.total} done${s.overdue ? ` · ${s.overdue} overdue` : ''}</span></summary><div class="ovgrid">` +
+    `<section><h3>Progress</h3><div class="prog"><i style="width:${pct}%"></i></div><p class="small muted" style="margin:4px 0 8px">${s.done} of ${s.total} done${s.total ? ` (${pct}%)` : ''} · ${s.overdue} overdue</p>` +
     (s.people.length
-      ? `<h3>Who has what</h3><div class="chips">${s.people
+      ? `</section><section><h3>Who has what</h3><div class="chips">${s.people
           .slice(0, 10)
           .map(
             (p) =>
@@ -624,10 +628,10 @@ function statusColumn(all: HubTask[]): string {
           .join('')}</div>`
       : '') +
     (s.next.length
-      ? `<h3>Due soonest</h3><ol class="small hub-next">${s.next.map((t) => `<li><button class="link" data-open="${esc(t.item.path)}" data-line="${t.item.line}">${esc(t.item.title)}</button>${t.due ? ` <span class="muted">${esc(fmtDate(t.due))}</span>` : ''}</li>`).join('')}</ol>`
+      ? `</section><section><h3>Due soonest</h3><ol class="small hub-next">${s.next.map((t) => `<li><button class="link" data-open="${esc(t.item.path)}" data-line="${t.item.line}">${esc(t.item.title)}</button>${t.due ? ` <span class="muted">${esc(fmtDate(t.due))}</span>` : ''}</li>`).join('')}</ol>`
       : '') +
-    `<h3>Done per week <span class="muted" title="From the day a task was finished where it says so, otherwise from when its note was last changed">(estimate)</span></h3><div class="spark" aria-label="Tasks finished in each of the last six weeks">${s.weekly.map((n) => `<i style="height:${Math.max(6, Math.round((n / spark) * 100))}%" title="${n} done"></i>`).join('')}</div>` +
-    '</details></aside>'
+    `</section><section><h3>Done per week <span class="muted" title="From the day a task was finished where it says so, otherwise from when its note was last changed">(estimate)</span></h3><div class="spark" aria-label="Tasks finished in each of the last six weeks">${s.weekly.map((n) => `<i style="height:${Math.max(6, Math.round((n / spark) * 100))}%" title="${n} done"></i>`).join('')}</div>` +
+    '</section></div></details>'
   );
 }
 
@@ -675,8 +679,9 @@ export function html(path: string): string {
     body = `<p class="small muted">Taken from when each note was last changed.</p><ul class="plain pnotes">${recent.map((n) => `<li><button class="res-btn" data-open="${esc(n.path)}"><span class="rt">${esc(n.title)}</span><span class="chips"><span class="chip quiet">${esc(ago(n.mtime))}</span><span class="chip src mono">${esc(n.path)}</span></span></button></li>`).join('')}</ul>`;
   }
   const log = logHtml();
+  const side = statusColumn();
   return (
-    `<div class="hubwrap${hubState.selectMode || hubState.selected.size ? ' sel-on' : ''}${showPane ? '' : ' nopane'}${tbl ? ` tbl${everything ? ' allp' : ''}` : ''}${isNarrow() ? '' : ' wide'}${wideEditor() ? ' has-editor' : ''}">${showPane ? filtersPane(all, path, visible.length) : ''}${hubState.flyout && showPane ? '<div class="fly-back" data-hub-pane></div>' : ''}<div class="hub-main">` +
+    `<div class="hubwrap${side ? '' : ' noside'}${hubState.selectMode || hubState.selected.size ? ' sel-on' : ''}${showPane ? '' : ' nopane'}${tbl ? ` tbl${everything ? ' allp' : ''}` : ''}${isNarrow() ? '' : ' wide'}${wideEditor() ? ' has-editor' : ''}">${showPane ? filtersPane(all, path, visible.length) : ''}${hubState.flyout && showPane ? '<div class="fly-back" data-hub-pane></div>' : ''}<div class="hub-main">` +
     `<div class="ed-head${everything ? ' all' : ''}"><div style="min-width:0"><h2 class="title">${esc(d.title)}</h2><div class="meta">${everything ? 'Every project' : d.active ? 'Active' : `Archived${d.completed ? ` · closed ${esc(fmtDate(d.completed))}` : ''}`}${d.created ? ` · started ${esc(fmtDate(d.created))}` : ''}${d.lastChange ? ` · last change ${esc(localDateOf(d.lastChange) === today() ? 'today' : fmtDate(localDateOf(d.lastChange)))}` : ''}</div>${next ? `<div class="small hub-nextaction"><b>Next:</b> <button class="link" data-open="${esc(next.path)}" data-line="${next.line}">${esc(next.title)}</button>${next.due ? ` <span class="muted">· ${esc(fmtDate(next.due))}</span>` : ''}</div>` : ''}</div>` +
     (everything
       ? '</div>'
@@ -690,7 +695,8 @@ export function html(path: string): string {
     `<div class="tabs" role="tablist">${tabs.map(([id, l]) => `<button role="tab" class="tab${hubState.tab === id ? ' on' : ''}" data-hub-tab="${id}" aria-selected="${hubState.tab === id}">${esc(l)}</button>`).join('')}</div>` +
     (listTab && !isNarrow() ? findLine(tabs) : '<button class="tab-link" data-nav="calendar" title="Tasks and dated notes by day">Calendar →</button>') +
     '</div>' +
-    `<div class="hub-content">${hubState.tab === 'tasks' || hubState.tab === 'board' ? `<div id="hub-bulk">${bulkHtml()}</div>` : ''}${body}</div>${log ? `<div class="plog" aria-live="polite">${log}</div>` : ''}</div>${statusColumn(all)}</div>`
+    overviewBar(all) +
+    `<div class="hub-content">${hubState.tab === 'tasks' || hubState.tab === 'board' ? `<div id="hub-bulk">${bulkHtml()}</div>` : ''}${body}</div>${log ? `<div class="plog" aria-live="polite">${log}</div>` : ''}</div>${side}</div>`
   );
 }
 
@@ -918,7 +924,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
     await openNote(cardOpen.dataset.cardOpen, { line: Number(cardOpen.dataset.line) });
     return true;
   }
-  const statusSum = target.closest<HTMLElement>('.hub-status-d > summary');
+  const statusSum = target.closest<HTMLElement>('.ovbar > summary');
   if (statusSum) {
     hubState.statusOpen = !(statusSum.parentElement as HTMLDetailsElement).open;
     return false;
