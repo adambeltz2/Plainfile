@@ -27,7 +27,7 @@ import {
 import { dirname } from '../src/index';
 import { applyFolderMove, planFolderMove } from '../src/folder-move';
 import { deleteNote, planDelete, restoreNote } from '../src/delete';
-import { priorityRank } from '../src/priority';
+import { PRIORITY_LETTERS, priorityRank } from '../src/priority';
 import {
   ALL_PROJECTS,
   listFollowUps,
@@ -599,7 +599,11 @@ function bulkHtml(): string {
       '<button class="btn small" data-hub-bulk="done">Done</button><button class="btn small" data-hub-bulk="reopen">Reopen</button>' +
       `<select id="bulk-status" class="inp" aria-label="Status">${STATUSES.map((s) => `<option${s === i.status ? ' selected' : ''}>${s}</option>`).join('')}</select><button class="btn small" data-hub-bulk="status">Set status</button>` +
       `<input id="bulk-due" class="inp date" type="date" aria-label="Due date" value="${esc(i.due)}"><button class="btn small" data-hub-bulk="due">Set due</button><button class="btn small" data-hub-bulk="nodue">Clear due</button>` +
-      `<span class="small muted">Priority</span>${['A', 'B', 'C'].map((l) => `<button class="btn small" data-hub-bulk="pri-${l}" aria-label="Set priority ${l}">${l}</button>`).join('')}<button class="btn small" data-hub-bulk="pri-none">None</button>` +
+      `<span class="small muted">Priority</span>${['A', 'B', 'C'].map((l) => `<button class="btn small" data-hub-bulk="pri-${l}" aria-label="Set priority ${l}">${l}</button>`).join('')}<select id="bulk-pri-more" class="inp" aria-label="Another priority letter"><option value="">D to Z</option>${PRIORITY_LETTERS.slice(
+        3,
+      )
+        .map((l) => `<option value="${l}">${l}</option>`)
+        .join('')}</select><button class="btn small" data-hub-bulk="pri-none">None</button>` +
       `<input id="bulk-person" class="inp" autocomplete="off" data-suggest="people" placeholder="@person" aria-label="Person" value="${esc(i.person)}"><button class="btn small" data-hub-bulk="person">Assign</button>` +
       `<input id="bulk-tag" class="inp" autocomplete="off" data-suggest="tags" placeholder="#tag" aria-label="Tag" value="${esc(i.tag)}"><button class="btn small" data-hub-bulk="tag">Tag</button>` +
       '<button class="btn small" data-hub-bulk-clear>Clear selection</button></div>';
@@ -1169,6 +1173,12 @@ export function change(e: Event): boolean {
     if (t.id === 'close-move') hubState.closeMove = (t as HTMLInputElement).checked;
     else hubState.reopenMove = (t as HTMLInputElement).checked;
     render();
+    return true;
+  }
+  if (t.id === 'bulk-pri-more') {
+    const letter = (t as HTMLSelectElement).value;
+    (t as HTMLSelectElement).value = '';
+    if (/^[D-Z]$/.test(letter)) void planFor(`pri-${letter}`);
     return true;
   }
   if (t.id === 'bulk-status') {

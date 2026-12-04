@@ -25,6 +25,9 @@ export function normalizePriority(v: unknown): string | undefined {
   return /^[A-Z]$/.test(s) ? s : undefined;
 }
 
+/** Every priority letter, A to Z, for the pickers. A is first. */
+export const PRIORITY_LETTERS: readonly string[] = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
 /** 0 for A, 1 for B and so on; a task with no priority sorts after every lettered one. */
 export function priorityRank(p: string | undefined): number {
   return p ? p.charCodeAt(0) - 65 : 99;

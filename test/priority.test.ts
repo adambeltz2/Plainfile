@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyBulk, editFileText, editInlineLine, planBulk } from '../src/bulk';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
-import { byPriority, extractPriority, normalizePriority, stripPriority } from '../src/priority';
+import { byPriority, extractPriority, normalizePriority, PRIORITY_LETTERS, stripPriority } from '../src/priority';
 import { todayView } from '../src/query';
 
 describe('reading a priority', () => {
@@ -97,5 +97,16 @@ describe('writing a priority', () => {
     await applyBulk(store, index, plan.edits);
     expect(await store.read('p/index.md')).toBe(FILES['p/index.md'].replace('- [ ] One', '- [ ] (A) One'));
     expect(await store.read('p/tasks/a.md')).toBe(FILES['p/tasks/a.md'].replace('# keep this comment\n', '# keep this comment\npriority: A\n'));
+  });
+});
+
+describe('the letters the pickers offer', () => {
+  it('are A to Z in order, and each one reads back as the priority it was offered as', () => {
+    expect(PRIORITY_LETTERS.join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+    for (const l of PRIORITY_LETTERS) {
+      expect(extractPriority(`(${l}) Task`)).toBe(l);
+      expect(normalizePriority(l.toLowerCase())).toBe(l);
+    }
+    expect([...PRIORITY_LETTERS].sort(byPriority)).toEqual([...PRIORITY_LETTERS]);
   });
 });

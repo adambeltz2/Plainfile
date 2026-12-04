@@ -1,7 +1,7 @@
 import { addDays } from '../src/query';
 import { isProjectNote, listProjects, noteProjects, projectContents } from '../src/projects';
 import { isMeetingNote, isTopicNote, meetingDate, meetingTopics, previousMeeting, seriesOf, topicContext, type TopicContext } from '../src/meetings';
-import { normalizePriority } from '../src/priority';
+import { normalizePriority, PRIORITY_LETTERS } from '../src/priority';
 import { outline } from '../src/outline';
 import { listOf } from '../src/fields';
 import { fmtDate } from '../src/dates';
@@ -18,8 +18,8 @@ import { historyHtml } from './notes-history';
  * note, with its Contents) | Links (Linked from, and the topics of a meeting) | History, as tabs. Built from the open note, and from the editor's text.
  */
 const STATUSES = ['todo', 'doing', 'waiting', 'done'];
-/** The priorities offered in Properties. Any A to Z already in a note is kept and shown as well. */
-const PRIORITIES = ['A', 'B', 'C'];
+/** Every letter A to Z is offered in Properties, so a note can have any priority without typing it. */
+const PRIORITIES = PRIORITY_LETTERS;
 
 function diffHtml(): string {
   const d = notes.diff;
@@ -97,8 +97,7 @@ function propsHtml(): string {
   const hasPriority = fm.priority !== undefined;
   if (hasPriority) {
     const cur = normalizePriority(fm.priority);
-    const letters = cur && !PRIORITIES.includes(cur) ? [...PRIORITIES, cur].sort() : PRIORITIES;
-    const opts = ['', ...letters].map((l) => `<option value="${l}"${l === (cur ?? '') ? ' selected' : ''}>${l || 'None'}</option>`).join('');
+    const opts = ['', ...PRIORITIES].map((l) => `<option value="${l}"${l === (cur ?? '') ? ' selected' : ''}>${l || 'None'}</option>`).join('');
     rows.push(`<dt><label for="prop-priority">priority</label></dt><dd><select id="prop-priority" class="inp">${opts}</select></dd>`);
   }
   if (isMeetingNote(n)) rows.push(...meetingRows(n));

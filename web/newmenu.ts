@@ -1,3 +1,4 @@
+import { PRIORITY_LETTERS } from '../src/priority';
 import { createFromTemplate, freePath, promptDefault, renderTemplate, templateExtras, type Template } from '../src/templates';
 import { addDays } from '../src/query';
 import { kindForPrompt } from '../src/vocabulary';
@@ -97,9 +98,7 @@ export function html(): string {
       `<div class="fld"><label for="new-task-text">Task</label><input id="new-task-text" class="inp" type="text" autocomplete="off" data-suggest="line" value="${esc(m.text)}" placeholder="Call Dana about the logo files @dana due:friday"></div>` +
       `<div class="fld"><label for="new-task-priority">Priority (optional)</label><select id="new-task-priority" class="inp">${[
         ['', 'None'],
-        ['A', 'A (first)'],
-        ['B', 'B'],
-        ['C', 'C'],
+        ...PRIORITY_LETTERS.map((l): [string, string] => [l, l === 'A' ? 'A (first)' : l]),
       ]
         .map(([v, l]) => `<option value="${v}"${m.priority === v ? ' selected' : ''}>${l}</option>`)
         .join('')}</select></div>` +

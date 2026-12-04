@@ -1,3 +1,4 @@
+import { PRIORITY_LETTERS } from '../src/priority';
 import { BARE_URL, linkAt, trimUrl, type LinkAt } from '../src/linknote';
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, redoDepth, undo, undoDepth } from '@codemirror/commands';
 import { parseDueWord } from '../src/quickline';
@@ -545,7 +546,7 @@ const STATUS_OPTIONS = [
   { label: 'todo', detail: 'not started', type: 'keyword' },
   { label: 'done', detail: 'finished', type: 'keyword' },
 ];
-const PRIORITY_OPTIONS = ['A', 'B', 'C'].map((l) => ({ label: l, detail: l === 'A' ? 'first' : undefined, type: 'keyword' }));
+const PRIORITY_OPTIONS = PRIORITY_LETTERS.map((l) => ({ label: l, detail: l === 'A' ? 'first' : undefined, type: 'keyword' }));
 const LIST_KEYS: Record<string, SuggestKind> = { tags: 'tags', people: 'people', attendees: 'people' };
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
