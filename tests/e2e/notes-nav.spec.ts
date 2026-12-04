@@ -73,10 +73,16 @@ test.describe('move', () => {
     await page.locator('#mv-dest').fill('projects/site');
     await expect(page.locator('.mvlist')).toContainText('New folder “projects/site”');
     await page.locator('#mv-dest').press('Enter');
-    await expect(page.locator('.modal')).toContainText('projects/site/Kickoff.md');
+    await expect(page.locator('.modal h2')).toContainText('Move “Kickoff” to projects/site/');
+    await expect(page.locator('.mvfromto')).toContainText('From');
+    await expect(page.locator('.mvfromto')).toContainText('inbox/');
+    await expect(page.locator('.modal')).toContainText('It is saved as projects/site/Kickoff.md');
+    await expect(page.locator('.modal')).toContainText('The file name does not change.');
+    await expect(page.locator('.modal')).toContainText('will be updated so they still work');
+    await expect(page.getByRole('button', { name: 'Pick a different folder' })).toBeVisible();
     await expect(page.locator('.mvedits')).toContainText('](../../ref/Other.md)');
     await expect(page.locator('.mvedits')).toContainText('[[projects/site/Kickoff]]');
-    await page.getByRole('button', { name: 'Move', exact: true }).click();
+    await page.getByRole('button', { name: 'Move to projects/site/', exact: true }).click();
     await expect(page.locator('.snack')).toContainText('projects/site/Kickoff.md');
     await expect(page.locator('.ed-head .path')).toHaveText('projects/site/Kickoff.md');
     expect(await readFile(page, dir, 'projects/site/Kickoff.md')).toContain('[r](../../ref/Other.md)');
@@ -85,6 +91,28 @@ test.describe('move', () => {
     await expect(page.locator('.ed-head .path')).toHaveText('inbox/Kickoff.md');
     expect(await readFile(page, dir, 'inbox/Kickoff.md')).toBe(VAULT['inbox/Kickoff.md']);
     expect(await readFile(page, dir, 'ref/Other.md')).toBe(VAULT['ref/Other.md']);
+  });
+
+  test('moving a note nothing links to says where it goes in plain words, and one button does it', async ({ page }) => {
+    const dir = await openVault(page, { 'inbox/2026.11.23 - Ken - Adam 1x1.md': '# 1x1\n', 'meetings/Other.md': '# Other\n' });
+    await nav(page, 'Notes').click();
+    await page.locator('.note-item', { hasText: /1x1/ }).first().click();
+    await expect(page.locator('.cm-content')).toBeVisible();
+    await page.keyboard.press('Control+Shift+M');
+    await expect(page.locator('.modal')).toContainText('It is in inbox/ now. Pick the folder to move it to');
+    await page
+      .locator('.mvlist')
+      .getByRole('button', { name: /^meetings/ })
+      .click();
+    await expect(page.locator('.modal h2')).toContainText('to meetings/');
+    await expect(page.locator('.mvfromto')).toContainText('inbox/');
+    await expect(page.locator('.mvfromto')).toContainText('meetings/');
+    await expect(page.locator('.modal')).toContainText('Nothing else changes');
+    await expect(page.locator('.modal')).toContainText('Links to this note keep working, and its tasks move with it.');
+    await expect(page.locator('.modal')).not.toContainText('Type a folder'); // the first step's words are gone
+    await page.getByRole('button', { name: 'Move to meetings/', exact: true }).click();
+    await expect(page.locator('.snack')).toContainText('meetings/2026.11.23 - Ken - Adam 1x1.md');
+    expect(await readFile(page, dir, 'meetings/2026.11.23 - Ken - Adam 1x1.md')).toBe('# 1x1\n');
   });
 
   test('refuses the folder it is already in and a name that is taken', async ({ page }) => {
