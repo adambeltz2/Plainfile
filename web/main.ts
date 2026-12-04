@@ -1,5 +1,6 @@
 import { fsaSupported, FsaStorage } from '../src/fsa-storage';
 import { loadScreen, screens } from './lazy-screens';
+import * as paneResize from './pane-resize';
 import * as journalScreen from './journal';
 import * as cloudUi from './cloud';
 import * as homeScreen from './home';
@@ -669,7 +670,11 @@ app.addEventListener(
 app.addEventListener('focusin', (e) => suggest.onFocus(e));
 app.addEventListener('focusout', (e) => suggest.onBlur(e));
 
+app.addEventListener('pointerdown', (e) => void paneResize.pointerDown(e));
+app.addEventListener('dblclick', (e) => void paneResize.dblclick(e));
+
 app.addEventListener('keydown', (e) => {
+  if (state.screen === 'notes' && paneResize.keydown(e)) return;
   if (state.screen === 'notes' && notes.titleKey(e)) return;
   if (suggest.onKeydown(e)) return;
   if (e.key === 'Escape' && state.modal) {
