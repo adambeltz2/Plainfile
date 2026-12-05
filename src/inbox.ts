@@ -28,8 +28,8 @@ export async function deferItem(storage: VaultStorage, index: VaultIndex, path: 
   const b = next.split('\n');
   let i = 0;
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
-  await storage.write(path, next, stat.mtime);
-  await index.refreshFile(path);
+  const entry = await storage.write(path, next, stat.mtime);
+  await index.refreshFile(path, { text: next, entry });
   const strip = (l: string | undefined): string => (l ?? '').replace(/\r$/, '');
   return { path, line: i + 1, before: strip(a[i]), after: strip(b[i]), written: true };
 }

@@ -37,8 +37,9 @@ async function editRawLine(
   const next = compute(body);
   if (next === null || next === body) return { path, line: lineNo, before: body, after: body, written: false };
   lines[lineNo - 1] = cr ? `${next}\r` : next;
-  await storage.write(path, lines.join('\n'), stat.mtime);
-  await index.refreshFile(path);
+  const out = lines.join('\n');
+  const entry = await storage.write(path, out, stat.mtime);
+  await index.refreshFile(path, { text: out, entry });
   return { path, line: lineNo, before: body, after: next, written: true };
 }
 

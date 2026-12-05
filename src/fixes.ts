@@ -39,8 +39,9 @@ export async function retargetWikiLink(
   re.lastIndex = 0;
   const next = body.replace(re, () => `[[${newTarget}`);
   lines[line - 1] = hasCR ? `${next}\r` : next;
-  await storage.write(path, lines.join('\n'), stat.mtime);
-  await index.refreshFile(path);
+  const out = lines.join('\n');
+  const entry = await storage.write(path, out, stat.mtime);
+  await index.refreshFile(path, { text: out, entry });
   return { path, line, before: body, after: next, written: true };
 }
 
@@ -65,8 +66,9 @@ export async function retargetMarkdownLink(
   const next = retarget(body, oldTarget, relativePath(dirname(path), newPath));
   if (next === undefined) throw new StaleError(path, line);
   lines[line - 1] = hasCR ? `${next}\r` : next;
-  await storage.write(path, lines.join('\n'), stat.mtime);
-  await index.refreshFile(path);
+  const out = lines.join('\n');
+  const entry = await storage.write(path, out, stat.mtime);
+  await index.refreshFile(path, { text: out, entry });
   return { path, line, before: body, after: next, written: true };
 }
 

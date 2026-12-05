@@ -185,13 +185,14 @@ export async function applyBulk(
     const stat = await storage.stat(e.path);
     const text = await storage.read(e.path);
     if (text !== want) throw new StaleError(e.path, e.line);
+    let entry;
     try {
-      await storage.write(e.path, to, stat.mtime);
+      entry = await storage.write(e.path, to, stat.mtime);
     } catch (err) {
       if (err instanceof ConflictError) throw err;
       throw err;
     }
-    await index.refreshFile(e.path);
+    await index.refreshFile(e.path, { text: to, entry });
     out.push({ path: e.path, line: e.line, before: direction === 'forward' ? e.was : e.now, after: direction === 'forward' ? e.now : e.was, written: true });
   }
   return out;

@@ -77,7 +77,7 @@ export async function save(): Promise<void> {
     notes.diff = lineDiff(notes.saved, text) ?? undefined;
     notes.saved = text;
     notes.mtime = entry.mtime;
-    await index.refreshFile(path);
+    await index.refreshFile(path, { text, entry });
     setStatus('Saved');
     refreshSide();
     refreshList();
