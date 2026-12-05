@@ -36,6 +36,11 @@ describe('reading a priority', () => {
   it('sorts A before B before no priority', () => {
     expect(['B', undefined, 'A', 'C'].sort(byPriority)).toEqual(['A', 'B', 'C', undefined]);
   });
+  it('sorts every letter A to Z in order, with no priority last', () => {
+    const shuffled = [undefined, 'Z', 'D', 'M', 'A', 'C', 'Y', 'E', 'B'];
+    expect(shuffled.sort(byPriority)).toEqual(['A', 'B', 'C', 'D', 'E', 'M', 'Y', 'Z', undefined]);
+    expect([...PRIORITY_LETTERS].reverse().sort(byPriority)).toEqual([...PRIORITY_LETTERS]);
+  });
 });
 
 describe('the index', () => {
@@ -59,6 +64,17 @@ describe('the index', () => {
     const v = todayView(index.tasks(), '2026-11-23');
     expect(v.overdue.map((t) => t.title)).toEqual(['Later A', 'Late one']);
     expect(v.today.map((t) => t.title)).toEqual(['Alpha', 'Beta', 'Zeta']);
+  });
+  it('sorts D to Z with the rest: after C, before no priority, then by date', async () => {
+    const store = new MemoryStorage({
+      'a.md':
+        '- [ ] None due:2026-11-23\n- [ ] (Z) Zed due:2026-11-23\n- [ ] (D) Dee due:2026-11-24\n- [ ] (D) Dee early due:2026-11-23\n- [ ] (C) Cee due:2026-11-25\n- [ ] (M) Em due:2026-11-23\n',
+    });
+    const index = new VaultIndex(store);
+    await index.scan();
+    const v = todayView(index.tasks(), '2026-11-23');
+    expect(v.today.map((t) => t.title)).toEqual(['Dee early', 'Em', 'Zed', 'None']);
+    expect(v.thisWeek.map((t) => t.title)).toEqual(['Cee', 'Dee']);
   });
 });
 
