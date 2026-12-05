@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.71.0] - 2026-12-05
+
+### Added
+- **A badge on every task card, and finished tasks fade.** The badge on the right of a task card is "3d late" for a late task, as before, and for every other open task with a created date it now says how long ago the task was added: "today", "3d", "2w", "4mo". Tasks without a created date show nothing. With **Show done** on, finished tasks stay in their group as faded cards (and faded rows in Compact) with a line through the title and dashed chips, and no badge. There is no × on cards: delete is still in the task's details, with Undo.
+
 ## [2.70.0] - 2026-12-05
 
 ### Added

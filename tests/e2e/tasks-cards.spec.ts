@@ -4,8 +4,8 @@ import { localDate, nav, openViewMenu, openVault, readFile } from './helpers';
 const FILES: Record<string, string> = {
   'projects/site/index.md': '---\ntitle: Website relaunch\ntype: project\nactive: true\n---\nx\n',
   'projects/site/tasks/Write copy.md': `---\ntitle: Write copy\nstatus: doing\ndue: ${localDate(-2)}\nproject: site\npeople: [dana]\ntags: [web]\n---\n`,
-  'projects/site/tasks/Ship.md': `---\ntitle: Ship it\nstatus: todo\ndue: ${localDate(4)}\nproject: site\n---\n`,
-  'a.md': `- [ ] Buy bulbs due:${localDate(0)} #home\n- [ ] Undated thing\n`,
+  'projects/site/tasks/Ship.md': `---\ntitle: Ship it\nstatus: todo\ndue: ${localDate(4)}\ncreated: ${localDate(-15)}\nproject: site\n---\n`,
+  'a.md': `- [ ] Buy bulbs due:${localDate(0)} #home\n- [ ] Undated thing\n- [x] Finished thing due:${localDate(-5)}\n`,
 };
 
 async function tasks(page: Page): Promise<string> {
@@ -51,7 +51,28 @@ test.describe('Tasks as cards (a wide screen) with Compact in the View menu', ()
       .getByRole('button', { name: /Mark done/ })
       .click();
     await expect.poll(async () => (await readFile(page, dir, 'a.md')).split('\n')[0]).toMatch(new RegExp(`^- \\[x\\] Buy bulbs due:${localDate(0)} #home`));
-    expect((await readFile(page, dir, 'a.md')).split('\n').slice(1).join('\n')).toBe('- [ ] Undated thing\n'); // nothing else changed
+    expect((await readFile(page, dir, 'a.md')).split('\n').slice(1).join('\n')).toBe(`- [ ] Undated thing\n- [x] Finished thing due:${localDate(-5)}\n`); // nothing else changed
+  });
+
+  test('the badge on the right is "3d late" for a late task and how long ago it was added ("2w") for the rest', async ({ page }) => {
+    await tasks(page);
+    await expect(page.locator('li.task.card', { hasText: 'Write copy' }).locator('.age')).toHaveText('2d late');
+    const ship = page.locator('li.task.card', { hasText: 'Ship it' }).locator('.age');
+    await expect(ship).toHaveText('2w');
+    await expect(ship).not.toHaveClass(/late/);
+    await expect(page.locator('li.task.card', { hasText: 'Buy bulbs' }).locator('.age')).toHaveCount(0); // no created date, nothing to say
+  });
+
+  test('finished tasks are faded cards, with no badge, once Show done is on', async ({ page }) => {
+    await tasks(page);
+    await expect(page.locator('li.task.card', { hasText: 'Finished thing' })).toHaveCount(0);
+    await page.locator('#hub-showdone').check();
+    await page.locator('.hub-group .grp', { hasText: 'Done' }).click(); // the Done group opens folded
+    const done = page.locator('li.task.card.done', { hasText: 'Finished thing' });
+    await expect(done).toHaveCount(1);
+    expect(parseFloat(await done.evaluate((e) => getComputedStyle(e).opacity))).toBeLessThan(1);
+    await expect(done.locator('.age')).toHaveCount(0);
+    await expect(done.locator('.t')).toHaveCSS('text-decoration-line', 'line-through');
   });
 
   test('the View menu has Rows: Cards | Compact; Compact is the table, and the choice is remembered', async ({ page }) => {

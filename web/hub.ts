@@ -4,6 +4,7 @@ import { describeRecurrence } from '../src/recur';
 import { applyBulk, planBulk, type BulkAction, type BulkPlan } from '../src/bulk';
 import { STATUSES, type Status } from '../src/fields';
 import {
+  ageSince,
   applyFilters,
   CREATED_FILTERS,
   createdInRange,
@@ -415,6 +416,8 @@ function cardRow(t: HubTask): string {
   const i = t.item;
   const on = hubState.selected.has(i.id);
   const age = ageOf(t);
+  // Late says "3d late"; any other open task says how long ago it was added ("2w"), when it has a created date.
+  const added = !age && !i.done ? ageSince(i.created, today()) : undefined;
   const dueToday = !age && !i.done && i.due === today();
   const chip = (text: string, cls = ''): string => `<span class="cchip${cls}">${esc(text)}</span>`;
   const bits: string[] = [];
@@ -431,7 +434,7 @@ function cardRow(t: HubTask): string {
     `<input type="checkbox" class="selbox" data-hub-select="${esc(i.id)}"${on ? ' checked' : ''} aria-label="Select: ${esc(i.title)}">` +
     `<button class="cb" data-toggle="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${i.done ? 'Mark not done' : 'Mark done'}: ${esc(i.title)}">${i.done ? '✓' : ''}</button>` +
     `<div class="body"><div class="t tt" title="${esc(i.title)}">${priorityBadge(i.priority)}${esc(i.title)}</div>${bits.length ? `<div class="cmeta tmeta">${bits.join('')}</div>` : ''}</div>` +
-    (age ? `<span class="age late">${esc(age.text)}</span>` : '') +
+    (age ? `<span class="age late">${esc(age.text)}</span>` : added ? `<span class="age" title="Added ${esc(added)} ago">${esc(added)}</span>` : '') +
     '</li>'
   );
 }
