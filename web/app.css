@@ -1036,7 +1036,19 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 }
 /* ---------- Tasks: the table (wide screens), tabs with search on one line, quick add as the first row ---------- */
 .hubwrap.wide .tabsrow { align-items: center; gap: 10px; margin-bottom: 8px; }
-.hubwrap.wide .tabsrow .hub-find { margin: 0; flex: 0 1 380px; }
+.hubwrap.wide .tabsrow .hub-find { margin: 0; flex: 0 0 auto; }
+.hub-topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; }
+.hub-topbar .hub-q { flex: 0 1 230px; min-width: 150px; }
+.hub-topbar .hub-quick { flex: 1 1 300px; min-width: 0; margin: 0; }
+.hub-count { margin-left: auto; color: var(--mute); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pane-dash { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.pane-dash .tile { border: 1px solid var(--line); border-radius: var(--r-xl); padding: 6px 8px; text-align: left; display: flex; flex-direction: column; line-height: 1.15; background: none; color: inherit; font: inherit; cursor: pointer; }
+.pane-dash .tile b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.pane-dash .tile i { font-style: normal; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+.pane-dash .tile:hover { border-color: var(--fg); }
+.pane-dash .tile.hot { border-width: 2px; border-color: var(--fg); padding: 5px 7px; }
+.pane-dash .tile.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.pane-dash .tile.on i { color: var(--bg); opacity: 0.8; }
 .hubwrap.wide .hub-dash { display: none; }
 .hubwrap.wide.nopane .hub-dash { display: flex; gap: 6px; margin: 0 0 8px; }
 .hubwrap.wide.nopane .hub-dash .cell { flex-direction: row; gap: 5px; width: auto; padding: 2px 10px; border-radius: 14px; align-items: baseline; }
@@ -1054,10 +1066,6 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .trow .tc.due { color: var(--fg); font-variant-numeric: tabular-nums; overflow: visible; white-space: nowrap; }
 .trow .age { margin: 0 0 0 4px; white-space: nowrap; }
 /* The quick add line as the table's first row: a dashed box where the checkbox goes, then the box itself. */
-.quick.addrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 4px 8px; margin: 0 0 4px; border-bottom: 1px dashed var(--line); }
-.quick.addrow::before { content: ""; width: 15px; height: 15px; margin-left: 6px; border: 1.5px dashed var(--fg); border-radius: var(--r-xs); opacity: 0.55; }
-.quick.addrow .inp { border-color: transparent; background: transparent; }
-.quick.addrow .inp:hover, .quick.addrow .inp:focus { border-color: var(--line); background: var(--bg); }
 /* A task open beside the list: the pane shows its project and who, so the table keeps Task and Due, and the editor gets more room. */
 .hubwrap.tbl.has-editor .thead, .hubwrap.tbl.has-editor .trow { grid-template-columns: 44px minmax(0, 1fr) auto; }
 .hubwrap.tbl.has-editor .trow .tc:not(.due), .hubwrap.tbl.has-editor .thead span:not(:nth-child(-n + 2)):not(:last-child) { display: none; }

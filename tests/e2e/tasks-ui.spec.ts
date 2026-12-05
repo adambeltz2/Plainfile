@@ -87,16 +87,16 @@ test.describe('the Tasks screen: filters panel, View menu, short rows', () => {
       'a.md': `- [ ] Late one due:${localDate(-2)}\n- [ ] Today one due:${localDate(0)}\n- [ ] Later one due:${localDate(5)}\n- [ ] Undated one\n`,
     });
     await nav(page, 'Tasks').click();
-    const views = page.getByRole('group', { name: 'Show' });
-    await expect(views.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true'); // opens on All, grouped by date
-    await views.getByRole('button', { name: /^Late/ }).click();
+    const views = page.locator('.fpane');
+    await expect(views.locator('[data-hub-view="all"]')).toHaveAttribute('aria-pressed', 'true'); // opens on All, grouped by date
+    await views.locator('[data-hub-view="late"]').click();
     await expect(page.locator('.hub-content .task')).toHaveCount(1);
     await expect(page.locator('.hub-content')).toContainText('Late one');
-    await views.getByRole('button', { name: /^Today/ }).click();
+    await views.locator('[data-hub-view="today"]').click();
     await expect(page.locator('.hub-content .task')).toHaveCount(1);
     await expect(page.locator('.hub-content')).toContainText('Today one');
     await expect(page.locator('.hub-content')).not.toContainText('Late one');
-    await views.getByRole('button', { name: /^Upcoming/ }).click();
+    await views.locator('[data-hub-view="upcoming"]').click();
     await expect(page.locator('.hub-content')).toContainText('Later one');
     await expect(page.locator('.hub-content')).not.toContainText('Today one');
   });
@@ -104,10 +104,7 @@ test.describe('the Tasks screen: filters panel, View menu, short rows', () => {
   test('searching looks through every date, so a task with no date is found from the Today view', async ({ page }) => {
     await openVault(page, { 'a.md': `- [ ] Today one due:${localDate(0)}\n- [ ] Fix TMD-971 before anyone uses the data\n` });
     await nav(page, 'Tasks').click();
-    await page
-      .getByRole('group', { name: 'Show' })
-      .getByRole('button', { name: /^Today/ })
-      .click();
+    await page.locator('.fpane [data-hub-view="today"]').click();
     await expect(page.locator('li.task', { hasText: 'TMD-971' })).toHaveCount(0);
     await page.locator('#hub-q').fill('TMD-971');
     await expect(page.locator('li.task', { hasText: 'TMD-971' })).toBeVisible();

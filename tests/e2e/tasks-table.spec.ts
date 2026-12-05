@@ -19,23 +19,62 @@ async function tasks(page: Page): Promise<void> {
 }
 
 test.describe('Tasks on a wide screen: the filters panel, a table, and a short top', () => {
-  test('the tabs, search and View share one line, and the count tiles and Calendar link are gone from the top', async ({ page }) => {
+  test('Search and quick add sit side by side across the top, with a count; the tabs and View share the next line', async ({ page }) => {
     await tasks(page);
     await expect(page.locator('.fpane')).toBeVisible();
+    const top = page.locator('.hub-topbar');
+    await expect(top.locator('#hub-q')).toBeVisible();
+    await expect(top.locator('form.quick.topadd input')).toBeVisible();
+    await expect(top.locator('#hub-count')).toHaveText(/^\d+ of \d+$/);
     const row = page.locator('.tabsrow');
     await expect(row.locator('.tabs')).toBeVisible();
-    await expect(row.locator('#hub-q')).toBeVisible();
     await expect(row.locator('.hub-viewmenu')).toBeVisible();
+    await expect(row.locator('#hub-q')).toHaveCount(0);
     await expect(page.locator('.tab-link')).toHaveCount(0);
     await expect(page.locator('.hub-dash')).toBeHidden(); // the panel has the same counts
     await expect(page.locator('.fpane')).toContainText('Upcoming');
-    // Search and the tabs sit on the same line.
-    const a = await row.locator('.tabs').boundingBox();
-    const b = await row.locator('#hub-q').boundingBox();
-    expect(Math.abs((a?.y ?? 0) + (a?.height ?? 0) / 2 - ((b?.y ?? 0) + (b?.height ?? 0) / 2))).toBeLessThan(25);
-    // And the list starts close to the top: the column heads are within 130px of the tabs.
+    // Search and the add line share one line, above the tabs.
+    const s = await top.locator('#hub-q').boundingBox();
+    const f = await top.locator('form.quick.topadd').boundingBox();
+    const t = await row.locator('.tabs').boundingBox();
+    expect(Math.abs((s?.y ?? 0) - (f?.y ?? 0))).toBeLessThan(12);
+    expect((f?.x ?? 0) - ((s?.x ?? 0) + (s?.width ?? 0))).toBeGreaterThan(0);
+    expect((t?.y ?? 0) - ((s?.y ?? 0) + (s?.height ?? 0))).toBeGreaterThan(0);
+    // And the list starts close to the tabs: the column heads are within 130px of them.
     const head = await page.locator('.thead').boundingBox();
-    expect((head?.y ?? 0) - ((a?.y ?? 0) + (a?.height ?? 0))).toBeLessThan(130);
+    expect((head?.y ?? 0) - ((t?.y ?? 0) + (t?.height ?? 0))).toBeLessThan(130);
+  });
+
+  test('the count follows the search, and says how many of all the tasks are showing', async ({ page }) => {
+    await tasks(page);
+    const count = page.locator('#hub-count');
+    const [shown0, total] = ((await count.textContent()) ?? '').split(' of ').map(Number);
+    expect(total).toBeGreaterThan(1);
+    await page.locator('#hub-q').fill('Write copy');
+    await expect(count).toHaveText(`1 of ${total}`);
+    await page.locator('#hub-q').fill('');
+    await expect(count).toHaveText(`${shown0} of ${total}`);
+  });
+
+  test('the date dashboard is four tiles at the top of the panel: counts, one click to filter, the chosen one inverted', async ({ page }) => {
+    await tasks(page);
+    const tiles = page.locator('.fpane .pane-dash .tile');
+    await expect(tiles).toHaveCount(4);
+    await expect(tiles.nth(0)).toContainText('Overdue');
+    await expect(tiles.nth(1)).toContainText('Today');
+    await expect(tiles.nth(2)).toContainText('Upcoming');
+    await expect(tiles.nth(3)).toContainText('No date');
+    // Overdue has a heavier border while something is late.
+    await expect(tiles.nth(0)).toHaveClass(/hot/);
+    // The four date views are no longer also lines in the Show list; All, Inbox and Follow-ups are.
+    const show = page.getByRole('group', { name: 'Show' });
+    await expect(show.getByRole('button', { name: /^Late\b/ })).toHaveCount(0);
+    await expect(show.getByRole('button', { name: /^Inbox\b/ })).toHaveCount(1);
+    const late = Number(((await tiles.nth(0).locator('b').textContent()) ?? '0').trim());
+    await tiles.nth(0).click();
+    await expect(page.locator('.fpane .pane-dash .tile').nth(0)).toHaveClass(/\bon\b/);
+    await expect(page.locator('li.trow')).toHaveCount(late);
+    await expect(page.locator('li.trow', { hasText: 'Write copy' })).toHaveCount(1); // 2d late
   });
 
   test('rows are a table with one line each: task, project, who, due', async ({ page }) => {
@@ -59,15 +98,13 @@ test.describe('Tasks on a wide screen: the filters panel, a table, and a short t
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual((cell?.x ?? 0) + (cell?.width ?? 0) + 1);
   });
 
-  test('quick add is the first row of the table, above the groups, and adds a task', async ({ page }) => {
+  test('quick add is in the top bar, above the table, and adds a task', async ({ page }) => {
     await tasks(page);
-    const add = page.locator('form.quick.addrow');
+    const add = page.locator('form.quick.topadd');
     await expect(add).toBeVisible();
     const head = await page.locator('.thead').boundingBox();
     const form = await add.boundingBox();
-    const first = await page.locator('.hub-group').first().boundingBox();
-    expect(form?.y ?? 0).toBeGreaterThan(head?.y ?? 0);
-    expect(form?.y ?? 0).toBeLessThan(first?.y ?? 0);
+    expect((form?.y ?? 0) + (form?.height ?? 0)).toBeLessThanOrEqual(head?.y ?? 0);
     await add.locator('input').fill(`Call Dana @dana due:${localDate(2)}`);
     await add.locator('input').press('Enter');
     await expect(page.locator('li.trow', { hasText: 'Call Dana' })).toHaveCount(1);
@@ -76,13 +113,13 @@ test.describe('Tasks on a wide screen: the filters panel, a table, and a short t
 
   test('what is typed in the add row is kept when a group is folded or unfolded', async ({ page }) => {
     await tasks(page);
-    const box = page.locator('form.quick.addrow input');
+    const box = page.locator('form.quick.topadd input');
     await box.fill('Half a thought');
     await page.locator('.hub-group .grp').first().click();
     await expect(box).toHaveValue('Half a thought');
   });
 
-  test('inside one project there is no Project column and no add row (the + Task button is there)', async ({ page }) => {
+  test('inside one project there is no Project column and no add line, but Search and the count stay (the + Task button is there)', async ({ page }) => {
     await tasks(page);
     await page
       .getByRole('group', { name: 'Show' })
@@ -94,7 +131,9 @@ test.describe('Tasks on a wide screen: the filters panel, a table, and a short t
       .getByRole('button', { name: /Website relaunch/ })
       .click();
     await expect(page.locator('.thead')).not.toContainText('Project');
-    await expect(page.locator('form.quick.addrow')).toHaveCount(0);
+    await expect(page.locator('form.quick.topadd')).toHaveCount(0);
+    await expect(page.locator('.hub-topbar #hub-q')).toBeVisible();
+    await expect(page.locator('#hub-count')).toHaveText(/^\d+ of \d+$/);
     await expect(page.locator('li.trow')).toHaveCount(2);
   });
 
@@ -136,5 +175,7 @@ test.describe('Tasks on a wide screen: the filters panel, a table, and a short t
     await expect(page.locator('li.trow')).toHaveCount(0);
     await expect(page.locator('.hub-dash')).toBeVisible();
     await expect(page.locator('.hub-filterbtn')).toBeVisible();
+    await expect(page.locator('.hub-topbar')).toHaveCount(0);
+    await expect(page.locator('.pane-dash')).toHaveCount(0);
   });
 });

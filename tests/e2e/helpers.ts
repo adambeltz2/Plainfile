@@ -186,10 +186,24 @@ export async function showView(page: Page, view: string): Promise<void> {
   // The Show list is in the filters panel: docked on a wide screen, a flyout on a phone.
   const narrow = (page.viewportSize()?.width ?? 1280) <= 760;
   if (narrow) await page.locator('.hub-filterbtn').click();
-  await page
-    .getByRole('group', { name: 'Show' })
-    .getByRole('button', { name: new RegExp(`^${view}\\b`) })
-    .click();
+  // On a wide screen the four date views are tiles above the Show list; both carry data-hub-view.
+  const key: Record<string, string> = {
+    All: 'all',
+    Late: 'late',
+    Overdue: 'late',
+    Today: 'today',
+    Upcoming: 'upcoming',
+    Waiting: 'waiting',
+    Inbox: 'inbox',
+    'No date': 'none',
+    'Follow-ups': 'followups',
+  };
+  if (!narrow && key[view]) await page.locator(`.fpane [data-hub-view="${key[view]}"]`).click();
+  else
+    await page
+      .getByRole('group', { name: 'Show' })
+      .getByRole('button', { name: new RegExp(`^${view}\\b`) })
+      .click();
   if (narrow) await page.locator('.fpane .ff').getByRole('button').click();
 }
 
