@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.68.3] - 2026-12-05
+
+### Fixed
+- **Inbox cards look like cards again.** Each card in the Inbox lost its styling when the Weekly review screen was removed, so its project box, tags box and buttons ran together and stretched across the screen. Each card is now a bordered box: the title and age on top, the project, tags and **File** on one row, **Not now** with its dates on the next, then **Keep as a note** and **Discard**. Nothing about what the buttons do has changed.
+
 ## [2.68.2] - 2026-12-05
 
 ### Fixed
