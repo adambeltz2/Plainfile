@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.71.4] - 2026-12-05
+
+### Fixed
+- **Dropbox: one request fewer before every write.** A save, tick or delete first asked Dropbox for the file's details, even though the app had just read them. The app now remembers the revision each file was last seen at and sends it with the write, and Dropbox refuses the write if the file has changed since, which is the same protection as before: another device's edit is still never overwritten, and a file the app has not seen itself is still looked up first. With the 2.71.2 and 2.71.3 changes, a tick on Dropbox is 3 requests (it was 6) and a first autosave of a note about 3 (it was 7).
+
 ## [2.71.3] - 2026-12-05
 
 ### Fixed

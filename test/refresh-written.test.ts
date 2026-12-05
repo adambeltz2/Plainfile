@@ -8,7 +8,7 @@ import { FakeDropbox } from './helpers/fake-dropbox';
 const FILES = { 'a.md': '# A\n- [ ] Call Dana due:2026-11-21 @dana #x\n- [ ] Other\n', 'tasks/T.md': '---\ntitle: T\nstatus: todo\n---\n' };
 
 describe('after a write, the index takes in what was written without asking the storage again', () => {
-  it('on Dropbox a tick is stat, read, check, upload: nothing after the upload', async () => {
+  it('on Dropbox a tick is stat, read, upload: no second lookup before the write and nothing after it', async () => {
     const fake = new FakeDropbox();
     fake.seed(FILES);
     const s = new DropboxStorage({ getToken: async () => 'good', fetch: fake.fetch });
@@ -17,7 +17,7 @@ describe('after a write, the index takes in what was written without asking the 
     const from = fake.calls.length;
     const t = index.tasks().find((x) => x.title === 'Call Dana')!;
     await setTaskDone(s, index, t.id, true, { completedOn: '2026-11-21' });
-    expect(fake.calls.slice(from)).toEqual(['/files/get_metadata', '/files/download', '/files/get_metadata', '/files/upload']);
+    expect(fake.calls.slice(from)).toEqual(['/files/get_metadata', '/files/download', '/files/upload']);
   });
 
   it('and the index is exactly what a fresh scan of the files would build', async () => {

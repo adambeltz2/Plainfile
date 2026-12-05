@@ -115,8 +115,26 @@ export class DropboxStorage implements VaultStorage {
     return (m.path_display ?? lower).slice(base.length + 1);
   }
 
+  /**
+   * The revision each file was last seen at (from a listing, a stat or an upload), with the `mtime` made from it. A write or delete
+   * that carries the same `mtime` can send this revision straight to Dropbox, which refuses it if the file has changed since, so
+   * the metadata lookup before every write is not needed: the guard is the same, and it is one request fewer.
+   */
+  private revs = new Map<string, { mtime: number; rev: string }>();
+
   private entry(path: string, m: Meta): FileEntry {
-    return { path, mtime: mtimeOf(m), size: m.size ?? 0 };
+    const mtime = mtimeOf(m);
+    if (m.rev) this.revs.set(path, { mtime, rev: m.rev });
+    return { path, mtime, size: m.size ?? 0 };
+  }
+
+  /** The revision to guard a change with: the one remembered for this exact `mtime`, or else what Dropbox says now. */
+  private async guardRev(path: string, expectedMtime: number): Promise<string> {
+    const known = this.revs.get(path);
+    if (known && known.mtime === expectedMtime) return known.rev;
+    const m = await this.meta(path);
+    if (mtimeOf(m) !== expectedMtime || !m.rev) throw new ConflictError(path);
+    return m.rev;
   }
 
   /** What the last listing saw and where it stopped, so the next one can ask only for what changed. */
@@ -257,10 +275,9 @@ export class DropboxStorage implements VaultStorage {
   }
 
   async write(path: string, content: string, expectedMtime: number): Promise<FileEntry> {
-    const m = await this.meta(path);
-    if (mtimeOf(m) !== expectedMtime) throw new ConflictError(path);
+    const rev = await this.guardRev(path, expectedMtime);
     try {
-      return await this.upload(path, content, { '.tag': 'update', update: m.rev });
+      return await this.upload(path, content, { '.tag': 'update', update: rev });
     } catch (e) {
       if (e instanceof DropboxError && e.summary.startsWith('path/conflict')) throw new ConflictError(path);
       throw e;
@@ -268,10 +285,10 @@ export class DropboxStorage implements VaultStorage {
   }
 
   async remove(path: string, expectedMtime: number): Promise<void> {
-    const m = await this.meta(path);
-    if (mtimeOf(m) !== expectedMtime) throw new ConflictError(path);
+    const rev = await this.guardRev(path, expectedMtime);
     try {
-      await this.rpc('/files/delete_v2', { path: this.full(path), parent_rev: m.rev });
+      await this.rpc('/files/delete_v2', { path: this.full(path), parent_rev: rev });
+      this.revs.delete(path);
     } catch (e) {
       if (e instanceof DropboxError && (e.summary.includes('conflict') || e.summary.includes('rev'))) throw new ConflictError(path);
       throw e;
