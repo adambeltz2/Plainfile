@@ -170,14 +170,14 @@ test('the readout of the last change goes when you change view, filter or screen
   await openVault(page, { 'tasks/Thing.md': `---\ntitle: Thing\nstatus: todo\ndue: ${localDate(1)}\n---\n` });
   await nav(page, 'Tasks').click();
   await showView(page, 'All');
-  await page.getByRole('button', { name: 'Mark done: Thing' }).click();
+  await page.locator('#quick-text').fill('Another thing');
+  await page.locator('#quick-text').press('Enter');
   await expect(page.locator('.plog .diff')).toBeVisible(); // what changed on disk
   await showView(page, 'Upcoming');
   await expect(page.locator('.plog')).toHaveCount(0);
   await showView(page, 'All');
-  await page.locator('#hub-showdone').check();
-  await page.locator('.grp', { hasText: 'Done' }).first().click(); // finished tasks wait in the Done group, which starts folded
-  await page.getByRole('button', { name: 'Mark not done: Thing' }).click();
+  await page.locator('#quick-text').fill('Yet another thing');
+  await page.locator('#quick-text').press('Enter');
   await expect(page.locator('.plog .diff')).toBeVisible();
   await nav(page, 'Home').click();
   await nav(page, 'Tasks').click();

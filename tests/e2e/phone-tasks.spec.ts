@@ -88,7 +88,7 @@ test.describe('Tasks on a phone: less above the list, and no footer under it', (
     const row = page.locator('li.task', { hasText: 'First task' });
     await row.locator('.cb').click();
     await expect(row.locator('.cb')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.diff', { hasText: 'What changed on disk' })).toBeVisible();
+    await expect(page.locator('.diff')).toHaveCount(0); // the row's saving state is the feedback, not a readout
     await expect(page.locator('.hub-taskpanel')).toHaveCount(0); // no sheet over the list
     await expect(page.locator('li.task.sel, li.task[aria-selected="true"]')).toHaveCount(0);
   });
@@ -101,5 +101,30 @@ test.describe('Tasks on a phone: less above the list, and no footer under it', (
     await page.locator('#hub-q').fill('task');
     await expect(page.locator('li.task', { hasText: 'First task' })).toHaveCount(0); // Show done is off
     await expect(page.locator('li.task', { hasText: 'Second task' })).toBeVisible();
+  });
+
+  test('while a tick is being written the row dims with a spinner, and both go when the write returns', async ({ page }) => {
+    await phone(page);
+    await page.evaluate(() => {
+      // Slow the write down, as a phone on Dropbox would be.
+      const proto = FileSystemFileHandle.prototype as unknown as { createWritable: (o?: unknown) => Promise<{ close: () => Promise<void> }> };
+      const orig = proto.createWritable;
+      proto.createWritable = async function (this: unknown, o?: unknown) {
+        const w = await orig.call(this, o);
+        const close = w.close.bind(w);
+        w.close = async () => {
+          await new Promise((r) => setTimeout(r, 1200));
+          return close();
+        };
+        return w;
+      };
+    });
+    const row = page.locator('li.task', { hasText: 'First task' });
+    await row.locator('.cb').click();
+    await expect(row.locator('.cb')).toHaveAttribute('aria-pressed', 'true'); // ticked at once
+    await expect(row).toHaveClass(/saving/);
+    await expect(row.locator('.spin')).toBeVisible();
+    await expect(page.locator('li.task.saving')).toHaveCount(0); // settled
+    await expect(page.locator('.spin')).toHaveCount(0);
   });
 });

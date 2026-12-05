@@ -251,8 +251,7 @@ test.describe('project dashboard', () => {
     await expect(page.locator('.hub-content')).toContainText('Ask legal about terms');
     await page.getByRole('tab', { name: /^Tasks/ }).click();
     await page.getByRole('button', { name: /Mark done: Pick a host/ }).click();
-    await expect(page.locator('.plog .diff .add')).toContainText('- [x] Pick a host');
-    expect(await readFile(page, dir, 'projects/site/index.md')).toContain('- [x] Pick a host @sam due:2026-01-05');
+    await expect.poll(() => readFile(page, dir, 'projects/site/index.md')).toContain('- [x] Pick a host @sam due:2026-01-05');
     await expect(page.locator('.task.done', { hasText: 'Pick a host' })).toBeVisible();
     await page.getByRole('button', { name: 'All projects' }).first().click();
     await expect(page.locator('.pcard')).toBeVisible();

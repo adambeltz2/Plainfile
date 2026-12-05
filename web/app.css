@@ -1120,6 +1120,11 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 
 /* ---------- Tasks: cards (a wide screen's default); Compact is the table above ---------- */
 .tasks.tcards { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
+/* A tick is being written: the row dims and a small spinner sits in its corner until the write returns. */
+.task.saving { position: relative; opacity: 0.55; }
+.task .spin { position: absolute; top: 8px; right: 8px; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--fg); border-radius: 50%; animation: tf-spin 0.7s linear infinite; }
+@keyframes tf-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .task .spin { animation: none; border-top-color: var(--line); } }
 .task.card { position: relative; overflow: hidden; align-items: center; padding: 9px 12px 9px 18px; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--bg); }
 .task.card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--line); }
 .task.card.late::before { background: var(--fg); width: 5px; }
