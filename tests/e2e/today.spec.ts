@@ -37,15 +37,14 @@ test('sample vault shows the tasks grouped by overdue, today and this week', asy
   await expect(page.locator('.task.done')).toHaveCount(0);
 });
 
-test('ticking a task shows exactly what changed on disk and keeps it on screen', async ({ page }) => {
+test('ticking a task ticks it at once, with no readout or panel, and unticking puts it back', async ({ page }) => {
   await page.getByRole('button', { name: 'Try the sample vault' }).click();
   await nav(page, 'Today').click();
   await page.getByRole('button', { name: 'Mark done: Send logo files' }).click();
-  const diff = page.locator('.diff');
-  await expect(diff.locator('.del')).toHaveText('−- [ ] Send logo files @dana due:2026-11-23');
-  await expect(diff.locator('.add')).toHaveText(`+- [x] Send logo files @dana due:2026-11-23 done:2026-11-21`); // ticking also records the day (the sample vault pins "today" to 2026-11-21)
   await expect(page.locator('.task.done')).toHaveCount(1);
+  await expect(page.locator('.diff')).toHaveCount(0); // the row's saving state is the feedback
   await expect(page.locator('.ln.hi')).toHaveCount(0); // ticking does not open the task's panel
+  await expect(page.locator('.task.saving')).toHaveCount(0); // and it settles once written
   // Undo it again.
   await page.getByRole('button', { name: 'Mark not done: Send logo files' }).click();
   await expect(page.locator('.task.done')).toHaveCount(0);
@@ -348,13 +347,11 @@ test('on Tasks, a click selects the task: its lines and Reschedule are under Det
   await expect(page.getByRole('button', { name: /^Open in full/ })).toBeVisible();
 });
 
-test('ticking a task note records when it was finished, shows both changed lines, and unticking removes it', async ({ page }) => {
+test('ticking a task note records when it was finished, and unticking removes it', async ({ page }) => {
   const NOTE = `---\ntitle: Send invoice\nstatus: todo\ndue: ${localDate(0)}\n---\nBody\n`;
   const dir = await openVault(page, { 'tasks/Send invoice.md': NOTE });
   await nav(page, 'Today').click();
   await page.getByRole('button', { name: 'Mark done: Send invoice' }).click();
-  await expect(page.locator('.diff .add').first()).toHaveText('+status: done');
-  await expect(page.locator('.diff .add').nth(1)).toHaveText(`+completed: ${localDate(0)}`);
   await expect
     .poll(() => readFile(page, dir, 'tasks/Send invoice.md'))
     .toBe(NOTE.replace('status: todo', 'status: done').replace('---\nBody', `completed: ${localDate(0)}\n---\nBody`));
@@ -363,7 +360,7 @@ test('ticking a task note records when it was finished, shows both changed lines
 });
 
 test.describe('repeating tasks', () => {
-  test('ticking one adds the next copy right below it, shows both changed lines, and unticking takes the copy away', async ({ page }) => {
+  test('ticking one adds the next copy right below it, and unticking takes the copy away', async ({ page }) => {
     const T = localDate(0);
     const NEXT = localDate(7);
     const NOTE = `- [ ] Team sync due:${T} rec:1w\n- [ ] Other due:${T}\n`;
@@ -374,7 +371,6 @@ test.describe('repeating tasks', () => {
     await expect
       .poll(() => readFile(page, dir, 'a.md'))
       .toBe(`- [x] Team sync due:${T} rec:1w done:${T}\n- [ ] Team sync due:${NEXT} rec:1w\n- [ ] Other due:${T}\n`);
-    await expect(page.locator('.diff .add').nth(1)).toHaveText(`+- [ ] Team sync due:${NEXT} rec:1w`);
     await page.getByRole('button', { name: 'Mark not done: Team sync' }).click();
     await expect.poll(() => readFile(page, dir, 'a.md')).toBe(NOTE);
   });

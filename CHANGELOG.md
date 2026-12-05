@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.74.0] - 2026-12-05
+
+### Changed
+- **Ticking shows a saving state on the row, not a readout.** The box ticks at once, and until the file is written the row dims and a small spinner shows in its corner (a moment on Dropbox). When the write returns both go. The "What changed on disk" box no longer appears after a tick; it still does for every other change. A tick that also makes something else, such as the next copy of a repeating task, shows it. If the save fails, the box goes back and the message says why.
+
 ## [2.73.2] - 2026-12-05
 
 ### Fixed

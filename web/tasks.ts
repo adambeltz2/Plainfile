@@ -65,6 +65,12 @@ export async function toggleTask(id: string): Promise<void> {
   for (const b of document.querySelectorAll<HTMLElement>(`[data-toggle="${CSS.escape(id)}"]`)) {
     b.setAttribute('aria-pressed', String(!t.done));
     if (b.classList.contains('cb')) b.textContent = t.done ? '' : '✓';
+    // The row dims and shows a small spinner until the write returns (the redraw after it removes both).
+    const rowEl = b.closest<HTMLElement>('li.task, .task');
+    if (rowEl && !rowEl.classList.contains('saving')) {
+      rowEl.classList.add('saving');
+      rowEl.insertAdjacentHTML('beforeend', '<span class="spin" role="status" aria-label="Saving"></span>');
+    }
   }
   // A task ticked now stays struck in place until you change what is listed. It is marked before the write, so changing the list while the write is still running (slow on Dropbox) is not undone when the write returns.
   const wasDone = t.done;
@@ -72,8 +78,9 @@ export async function toggleTask(id: string): Promise<void> {
   else justDone.delete(id);
   try {
     const r = await around(() => setTaskDone(storage, index, id, !wasDone, { completedOn: today() }));
-    // Ticking does not select the task: no panel opens over the list. The readout of what was written stays.
-    state.log = r;
+    // Ticking does not select the task and shows no readout: the row's saving state is the feedback. When a tick also
+    // made something else (the next copy of a repeating task), that is still shown.
+    state.log = r.more?.length ? r : undefined;
   } catch (e) {
     justDone.delete(id); // the tick did not happen, so there is nothing to keep in place
     const friendly = writeFailure(e);
