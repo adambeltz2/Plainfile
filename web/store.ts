@@ -395,9 +395,8 @@ export async function quickAddTask(input: {
       people: input.people,
       project: input.project ? projectRef(input.project) : undefined,
     });
+    // The new task is not selected: adding should keep things moving, not open its panel. The readout of what was written is kept.
     state.log = r;
-    state.selected = r.taskId;
-    state.context = undefined;
     return null;
   } catch (e) {
     return writeFailure(e) ?? errorMessage(e);
