@@ -73,8 +73,8 @@ async function editLine(
   lines[idx] = hasCR ? `${next}\r` : next;
   const edited = lines.join('\n');
   const text = fix ? fix(edited) : edited;
-  await storage.write(task.path, text, stat.mtime);
-  await index.refreshFile(task.path);
+  const entry = await storage.write(task.path, text, stat.mtime);
+  await index.refreshFile(task.path, { text, entry });
   const result: ChangeResult = { path: task.path, line: task.line, before: body, after: next, written: true };
   if (text !== edited) {
     const a = edited.split('\n');
@@ -148,8 +148,8 @@ async function finishRepeatingNote(storage: VaultStorage, index: VaultIndex, tas
   out = setFrontmatterField(out, 'status', 'todo');
   out = setFrontmatterField(out, 'completed', null);
   if (out === text) return { path: task.path, line: task.line, before: '', after: '', written: false };
-  await storage.write(task.path, out, stat.mtime);
-  await index.refreshFile(task.path);
+  const entry = await storage.write(task.path, out, stat.mtime);
+  await index.refreshFile(task.path, { text: out, entry });
   const b = out.split('\n');
   const plain = (l: string | undefined): string => (l ?? '').replace(/\r$/, '');
   const diffs: { line: number; before: string; after: string }[] = [];

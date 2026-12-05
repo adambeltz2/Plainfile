@@ -121,8 +121,8 @@ export async function fileItem(storage: VaultStorage, index: VaultIndex, path: s
     const tag = t.replace(/^#/, '').trim().replace(/\s+/g, '-');
     if (tag) next = addFrontmatterListItem(next, 'tags', tag);
   }
-  if (next !== text) await storage.write(path, next, stat.mtime);
-  await index.refreshFile(path);
+  if (next !== text) await index.refreshFile(path, { text: next, entry: await storage.write(path, next, stat.mtime) });
+  else await index.refreshFile(path);
   const a = text.split('\n');
   const b = next.split('\n');
   let s = 0;

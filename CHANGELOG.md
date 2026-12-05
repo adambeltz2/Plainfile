@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.71.3] - 2026-12-05
+
+### Fixed
+- **Fewer round trips after every save, tick and edit (helps most on Dropbox).** After writing a file, the app used to ask the storage for the file's details and then download it again, only to learn what it had just written. It now uses the reply the write already gave and the text it wrote. On Dropbox a tick drops from 6 requests to 4, and every autosave loses 2, with the same files written. Local folders skip the re-read too. The index after a write is checked in a test to be exactly what a fresh scan of the files builds.
+
 ## [2.71.2] - 2026-12-05
 
 ### Fixed

@@ -274,16 +274,20 @@ export class VaultIndex {
     };
   }
 
-  /** Re-read one file after we wrote to it. */
-  async refreshFile(path: string): Promise<void> {
+  /**
+   * Take in one file after we wrote to it. When the write just made is passed (the text written and the entry the write gave back),
+   * that is used as it stands, so nothing is asked of the storage again: on Dropbox the stat and read it replaces are two round
+   * trips. Without it, the file is stat-ed and read again.
+   */
+  async refreshFile(path: string, written?: { text: string; entry: FileEntry }): Promise<void> {
     if (!isMarkdown(path)) {
       // An attachment (an image, say): it is a file, not a note.
       this.files.add(path);
       this.rebuild();
       return;
     }
-    const e = await this.storage.stat(path);
-    const text = await this.storage.read(path);
+    const e = written?.entry ?? (await this.storage.stat(path));
+    const text = written?.text ?? (await this.storage.read(path));
     this.notes.set(path, parseNote(path, text, e));
     this.files.add(path);
     this.rebuild();

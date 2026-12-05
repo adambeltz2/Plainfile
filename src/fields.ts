@@ -191,7 +191,7 @@ export async function applyFieldFix(storage: VaultStorage, index: VaultIndex, is
   const stat = await storage.stat(issue.path);
   const text = await storage.read(issue.path);
   const next = applyFix(text, issue.fix);
-  if (next !== text) await storage.write(issue.path, next, stat.mtime);
-  await index.refreshFile(issue.path);
+  if (next !== text) await index.refreshFile(issue.path, { text: next, entry: await storage.write(issue.path, next, stat.mtime) });
+  else await index.refreshFile(issue.path);
   return { path: issue.path, line: 1, before: issue.fix.before, after: issue.fix.after, written: next !== text };
 }
