@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.72.0] - 2026-12-05
+
+### Changed
+- **Phone: a shorter top on Tasks, and no footer.** The Overview bar is gone on a phone (on Tasks and on a project's page); it came between you and the list. **Filters** and **View** now share one line, with **Search** full width under them. The footer, which sat under every screen, is hidden on a phone while a folder is open; its notes-scanned line, **What is new**, **Install** (where your browser offers it) and **GitHub** are now at the end of the **More** sheet. Wide screens and the first screen (before a folder is open) are unchanged.
+
 ## [2.71.4] - 2026-12-05
 
 ### Fixed

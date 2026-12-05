@@ -806,7 +806,7 @@ export function html(path: string): string {
     `<div class="tabs" role="tablist">${tabs.map(([id, l]) => `<button role="tab" class="tab${hubState.tab === id ? ' on' : ''}" data-hub-tab="${id}" aria-selected="${hubState.tab === id}">${esc(l)}</button>`).join('')}</div>` +
     (listTab && !isNarrow() ? findLine(tabs, false) : '<button class="tab-link" data-nav="calendar" title="Tasks and dated notes by day">Calendar →</button>') +
     '</div>' +
-    overviewBar(all) +
+    (isNarrow() ? '' : overviewBar(all)) + // a phone has no Overview bar: it is the first thing between you and the list
     `<div class="hub-content">${hubState.tab === 'tasks' || hubState.tab === 'board' ? `<div id="hub-bulk">${bulkHtml()}</div>` : ''}${body}</div>${log ? `<div class="plog" aria-live="polite">${log}</div>` : ''}</div>${side}</div>`
   );
 }
