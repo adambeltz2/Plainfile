@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.72.1] - 2026-12-05
+
+### Changed
+- **Adding a task no longer opens it.** After the quick add (Tasks, Home, Calendar) or **+ New ▸ Task**, the new task appears in the list but is not selected, so no panel slides over the list and the quick add box stays focused for the next one. The line written to the file is still shown. Click the task to open it as before.
+
 ## [2.72.0] - 2026-12-05
 
 ### Changed

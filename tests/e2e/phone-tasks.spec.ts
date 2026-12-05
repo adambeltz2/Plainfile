@@ -72,4 +72,14 @@ test.describe('Tasks on a phone: less above the list, and no footer under it', (
     await expect(page.locator('.foot')).toBeVisible();
     await expect(page.locator('.foot').getByRole('link', { name: 'What is new' })).toBeVisible();
   });
+
+  test('adding a task with the quick add keeps the list as it is: the new task is not opened, and the box is ready for the next', async ({ page }) => {
+    await phone(page);
+    await page.locator('#quick-text').fill('Water the plants due:today');
+    await page.locator('#quick-text').press('Enter');
+    await expect(page.locator('.task', { hasText: 'Water the plants' })).toBeVisible();
+    await expect(page.locator('.hub-taskpanel')).toHaveCount(0); // no sheet over the list
+    await expect(page.locator('#quick-text')).toBeFocused();
+    await expect(page.locator('.task.sel, .task[aria-selected="true"]')).toHaveCount(0);
+  });
 });
