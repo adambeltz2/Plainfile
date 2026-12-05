@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyFix, fieldIssues, normalizeDate, normalizeStatus, applyFieldFix } from '../src/fields';
-import { applyFilters, currentView, filtersForView, groupTasks, hubTasks, newFilters, NO_FILTERS, summarize, viewCounts } from '../src/hub';
+import { ageSince, applyFilters, currentView, filtersForView, groupTasks, hubTasks, newFilters, NO_FILTERS, summarize, viewCounts } from '../src/hub';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 
@@ -322,5 +322,24 @@ describe('the created-date filter and searching', () => {
     const all = hubTasks(index, '*');
     expect(titles(applyFilters(all, { ...newFilters(), text: 'made', created: 'today' }, undefined, T))).toEqual(['Made today']);
     expect(applyFilters(all, { ...newFilters(), text: 'nothing like this' }, undefined, T)).toEqual([]);
+  });
+});
+
+describe('ageSince', () => {
+  it('says how long ago a task was added, in the shortest useful unit', () => {
+    expect(ageSince('2026-11-21', TODAY)).toBe('today');
+    expect(ageSince('2026-11-20', TODAY)).toBe('1d');
+    expect(ageSince('2026-11-15', TODAY)).toBe('6d');
+    expect(ageSince('2026-11-14', TODAY)).toBe('1w');
+    expect(ageSince('2026-11-06', TODAY)).toBe('2w');
+    expect(ageSince('2026-09-23', TODAY)).toBe('8w'); // 59 days
+    expect(ageSince('2026-09-22', TODAY)).toBe('2mo'); // 60 days
+    expect(ageSince('2026-01-01', TODAY)).toBe('10mo');
+    expect(ageSince('2025-11-21', TODAY)).toBe('1y');
+  });
+  it('says nothing without a real created date, or for one in the future', () => {
+    expect(ageSince(undefined, TODAY)).toBeUndefined();
+    expect(ageSince('soon', TODAY)).toBeUndefined();
+    expect(ageSince('2026-11-22', TODAY)).toBeUndefined();
   });
 });

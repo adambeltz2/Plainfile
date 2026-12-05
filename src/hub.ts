@@ -41,6 +41,21 @@ export function createdMatches(created: string | undefined, f: CreatedFilter, to
   return f === 'today' ? days <= 0 : f === 'week' ? days <= 7 : f === 'month' ? days <= 30 : days > 30;
 }
 
+/**
+ * How long ago a task was added, as a short label for its card: "today", "3d", "2w", "4mo", "2y". Nothing for a task with no created date,
+ * or one dated in the future.
+ */
+export function ageSince(created: string | undefined, today: string): string | undefined {
+  if (!created || !/^\d{4}-\d{2}-\d{2}$/.test(created)) return undefined;
+  const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${created}T00:00:00Z`)) / 86400000);
+  if (Number.isNaN(days) || days < 0) return undefined;
+  if (days === 0) return 'today';
+  if (days < 7) return `${days}d`;
+  if (days < 60) return `${Math.floor(days / 7)}w`;
+  if (days < 365) return `${Math.floor(days / 30)}mo`;
+  return `${Math.floor(days / 365)}y`;
+}
+
 /** Whether a task created on `created` falls in the range, both ends included. A task with no created date is never in a range; either end can be left empty. */
 export function createdInRange(created: string | undefined, from: string | undefined, to: string | undefined): boolean {
   if (!created || !/^\d{4}-\d{2}-\d{2}$/.test(created)) return false;
