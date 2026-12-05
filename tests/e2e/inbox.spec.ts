@@ -23,6 +23,26 @@ async function openInbox(page: import('@playwright/test').Page): Promise<string>
 }
 
 test.describe('the Inbox', () => {
+  test('each card is a bordered box whose controls sit in rows, not run together', async ({ page }) => {
+    await openInbox(page);
+    const c = card(page, 'Idea about logos');
+    expect(await c.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('1px');
+    const select = (await c.locator('select').boundingBox())!;
+    const tags = (await c.locator('input[data-inbox-tags]').boundingBox())!;
+    const file = (await c.getByRole('button', { name: 'File', exact: true }).boundingBox())!;
+    expect(Math.abs(select.y - tags.y)).toBeLessThan(4); // the project box, the tags box and File share a row
+    expect(Math.abs(file.y - tags.y)).toBeLessThan(8);
+    expect(select.width).toBeLessThan(200); // not stretched across the whole card
+    const notNow = (await c.locator('.rv-move', { hasText: 'Not now' }).boundingBox())!;
+    const tomorrow = (await c.locator('.rv-move', { hasText: 'Not now' }).getByRole('button', { name: 'Tomorrow' }).boundingBox())!;
+    expect(notNow.height).toBeLessThan(60); // one line of label and buttons
+    expect(tomorrow.y).toBeGreaterThanOrEqual(notNow.y);
+    expect(tomorrow.y + tomorrow.height).toBeLessThanOrEqual(notNow.y + notNow.height + 1);
+    const next = (await card(page, 'plain').boundingBox())!;
+    const first = (await c.boundingBox())!;
+    expect(next.y).toBeGreaterThan(first.y + first.height); // the cards are apart, one below the other
+  });
+
   test('is a tab with a count, lists what is undecided, and a title opens the note', async ({ page }) => {
     await openVault(page, VAULT, true, 'home');
     await expect(
