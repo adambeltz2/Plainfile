@@ -53,15 +53,15 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 |---|---|
 | **Home**: a one-line capture bar, week bars, Journal beside the notes changed today, then projects, today, filing, waiting and follow-ups | ![Home](docs/screenshots/home.png) |
 | **Inbox**: what you captured and have not decided about, with File, Do it, Not now, Keep as a note and Discard on each card | ![Inbox](docs/screenshots/inbox.png) |
-| **Tasks**: opens on All, grouped by date. Search and a View menu, four date counts that filter when tapped, short rows with "3d late" badges, and one filters panel on the left | ![Today](docs/screenshots/today.png) |
+| **Tasks**: opens on All, grouped by date. Search, a View menu and a collapsed Overview bar, short rows with "3d late" badges, and one Filters panel on the left (Show, status, project, people, tags, created) | ![Today](docs/screenshots/today.png) |
 | **Filters**: pick a tag, person, status or project from the panel; counts say what each choice leaves, and Show done brings finished tasks back | ![Tasks](docs/screenshots/tasks.png) |
 | **Task editor**: click a task and its whole file opens in the editor beside the list; Open in full goes to the Notes page | ![Task editor](docs/screenshots/tasks-split.png) |
-| **Group by project**: the same list, side by side by project, from the View menu | ![Tasks by project](docs/screenshots/tasks-by-project.png) |
+| **Group by project**: the same list grouped under each project, from the View menu | ![Tasks by project](docs/screenshots/tasks-by-project.png) |
 | **Quick add**: `Send logos +website-relaunch @dana #launch due:friday`, with a live preview | ![Quick add](docs/screenshots/quick-add.png) |
 | **Project hub**: tasks grouped and filtered, progress, next action, tabs and bulk changes | ![Project hub](docs/screenshots/project.png) |
 | **Project board**: the same tasks by status columns | ![Project board](docs/screenshots/project-board.png) |
-| **Calendar**: journals, notes and tasks on one agenda, with a switch for each kind | ![Calendar agenda](docs/screenshots/calendar-agenda.png) |
-| **Calendar, month**: the same, by day; tasks run from start to due, and a task can be dragged to reschedule | ![Calendar](docs/screenshots/calendar.png) |
+| **Calendar, agenda**: journals, notes and tasks in one list, with a switch for each kind | ![Calendar agenda](docs/screenshots/calendar-agenda.png) |
+| **Calendar, month** (where it opens): the same, by day; tasks run from start to due, and a task can be dragged to reschedule | ![Calendar](docs/screenshots/calendar.png) |
 | **Notes**: a live editor with X-ray, a properties panel, history and focus mode | ![Notes](docs/screenshots/notes.png) |
 | **Notes home**: pinned, modified today, recent and folders | ![Notes home](docs/screenshots/notes-home.png) |
 | **⋯ More menu**: move, rename, duplicate, pin, delete | ![More menu](docs/screenshots/notes-menu.png) |

@@ -171,3 +171,17 @@ test('Home uses a wide screen: the cards spread out and Today stays a readable c
   expect(Math.abs(waiting!.y - pinned!.y)).toBeLessThan(4); // the smaller cards share one row
   await expectNoSidewaysScroll(page);
 });
+
+test.describe('the sample vault', () => {
+  test('is dated on its own day, so Changed today and modified:today have notes to show', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 800 });
+    await page.getByRole('button', { name: 'Try the sample vault' }).click();
+    const changed = card(page, 'Changed today');
+    await expect(changed.locator('li').first()).toBeVisible();
+    await expect(changed).not.toContainText('Nothing changed today yet');
+    await changed.getByRole('button', { name: /^All \d+/ }).click();
+    await expect(page.locator('#search-q')).toHaveValue('modified:today');
+    await expect(page.locator('.finder')).toBeVisible();
+    await expect(page.getByText(/^[1-9]\d* results? in \d+ notes/)).toBeVisible();
+  });
+});
