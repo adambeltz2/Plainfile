@@ -1,7 +1,7 @@
 import { noteKind } from '../src/note-kind';
 import { newNoteForLink, type LinkAt } from '../src/linknote';
 import { lineDiff } from '../src/diff';
-import { shouldSnapshot, snapshot } from '../src/history';
+import { shouldSnapshot, writeWithHistory } from '../src/history';
 import { bestLinkTarget } from '../src/fixes';
 import { addFrontmatterListItem, setFrontmatterField, setProjects, titleFrontmatter } from '../src/frontmatter';
 import { kindIcon } from './kind-icon';
@@ -64,18 +64,16 @@ export async function save(): Promise<void> {
   notes.saving = true;
   setStatus('Saving…');
   try {
-    // Keep what is on disk now as a version before it is overwritten: always for the first save in
-    // a session, then at most every few minutes. This is best effort and never blocks the save.
-    if (shouldSnapshot(notes.lastSnapshotAt, Date.now())) {
-      try {
-        await snapshot(storage, path, notes.saved);
-        notes.lastSnapshotAt = Date.now();
-        void refreshVersions();
-      } catch {
-        /* history is a safety net, not a requirement */
-      }
-    }
-    const entry = await storage.write(path, text, notes.mtime);
+    // Keep what is on disk now as a version: always for the first save in a session, then at most every few minutes. The version is
+    // started before the write and runs beside it, so the save never waits for it (several requests on Dropbox). Best effort.
+    const wantSnapshot = shouldSnapshot(notes.lastSnapshotAt, Date.now());
+    if (wantSnapshot) notes.lastSnapshotAt = Date.now(); // so a quick second save does not start another
+    const { entry, snapshot: snap } = await writeWithHistory(storage, path, text, notes.mtime, notes.saved, wantSnapshot);
+    void snap.then((r) => {
+      if (!r.done || notes.path !== path) return;
+      if (r.ok) void refreshVersions();
+      else notes.lastSnapshotAt = undefined; // it did not work: try again on the next save
+    });
     notes.diff = lineDiff(notes.saved, text) ?? undefined;
     notes.saved = text;
     notes.mtime = entry.mtime;
