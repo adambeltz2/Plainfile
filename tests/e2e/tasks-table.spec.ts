@@ -10,6 +10,8 @@ const FILES: Record<string, string> = {
 };
 
 test.beforeEach(async ({ page }) => {
+  // Cards are the default on a wide screen; this file is about the Compact table.
+  await page.addInitScript(() => localStorage.setItem('plainfile-task-density', 'compact'));
   await page.goto('/');
 });
 

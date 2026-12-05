@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.70.0] - 2026-12-05
+
+### Added
+- **Tasks as cards, with Compact in the View menu.** On a wide screen each task is now a card: the title, then its date and outlined chips for the project (on All tasks), people, tags and a status that says something, with "3d late" on the right. A late task has a heavier edge on the left, and a task due today a lighter one. The one-line table is still there as **View ▸ Rows ▸ Compact**, and the choice is remembered on this device. **Detailed rows** still wins over both, and a phone keeps its short rows. Ticking, opening and selecting work as before, and only the checkbox in the file changes.
+
 ## [2.69.0] - 2026-12-05
 
 ### Changed
