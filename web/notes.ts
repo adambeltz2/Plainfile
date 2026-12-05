@@ -357,6 +357,7 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
 
 export async function openNote(path: string, at: At = {}): Promise<void> {
   if ((await loadNote(path, at)) === 'reloading') return;
+  if (state.screen !== 'notes') notes.cameFrom = { screen: state.screen, y: window.scrollY };
   state.screen = 'notes';
   render();
 }
@@ -616,7 +617,7 @@ export function html(): string {
     const n = idx.notes.get(notes.path);
     main =
       `<div class="ed-head"><div style="min-width:0"><input id="note-title" class="title title-input" type="text" value="${esc(n?.title ?? notes.path)}" aria-label="Note title (click to change)" title="Click to change the title" spellcheck="false" autocomplete="off"><div class="pathrow"><div class="mono muted small path">${esc(notes.path)}</div><button class="plain-btn small" data-act="copy-path" title="Copy where this file is, to paste somewhere else">Copy path</button></div><div id="note-stats" class="muted small">${statsText()}</div></div>` +
-      `<div class="ed-actions">${n && isMeetingNote(n) ? `<span id="meeting-nav" style="display:contents">${meetingButtons(n.path)}</span>` : ''}${n && noteKind(n) === 'journal' ? '<button class="btn hide-in-focus" data-nav="calendar" title="Back to the calendar">‹ Calendar</button>' : ''}<button class="btn only-narrow hide-in-focus" data-act="note-close">All notes</button>` +
+      `<div class="ed-actions">${n && isMeetingNote(n) ? `<span id="meeting-nav" style="display:contents">${meetingButtons(n.path)}</span>` : ''}${notes.cameFrom && !(n && noteKind(n) === 'journal' && notes.cameFrom.screen === 'calendar') ? '<button class="btn hide-in-focus" data-note-back title="Back to the screen you opened this from, as you left it">‹ Back</button>' : n && noteKind(n) === 'journal' ? '<button class="btn hide-in-focus" data-nav="calendar" title="Back to the calendar">‹ Calendar</button>' : ''}<button class="btn only-narrow hide-in-focus" data-act="note-close">All notes</button>` +
       `<span class="ed-cluster" role="group" aria-label="Editor tools">` +
       `<button class="btn ic" id="note-undo" data-act="note-undo" aria-label="Undo" title="Undo (${MOD}Z)" disabled>↶</button><button class="btn ic" id="note-redo" data-act="note-redo" aria-label="Redo" title="Redo (${MOD}Y)" disabled>↷</button>` +
       `<button class="btn ic only-wide" data-act="pane-list" aria-label="Notes list" aria-pressed="${notes.focus ? notes.peek === 'list' : notes.panes.list}" title="Show or hide the list of notes">◧</button><button class="btn ic only-wide" data-act="pane-details" aria-label="Details" aria-pressed="${notes.focus ? notes.peek === 'details' : notes.panes.details}" title="Show or hide properties, links and history">◨</button>` +

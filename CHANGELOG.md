@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.73.0] - 2026-12-05
+
+### Added
+- **‹ Back from a note.** A note opened from another screen (Open in full on a task, a Search result, a Home card, Go to…) now has a **‹ Back** button in its header that returns to that screen as you left it: the same Tasks view, filters and search text, and the same place in the list. Choosing a screen from the header or the bottom bar starts fresh, as before, and a journal note opened from Calendar keeps its **‹ Calendar** button.
+
 ## [2.72.1] - 2026-12-05
 
 ### Changed

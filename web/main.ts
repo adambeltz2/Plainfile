@@ -123,7 +123,25 @@ const NAV_MORE: { id: ScreenId; label: string }[] = [
 /** The header's ⋯ menu (more screens, the cheat sheet, folder actions, the color theme) is open. */
 let hdrMenuOpen = false;
 
+/** Back from a note opened from another screen: that screen again, as it was left (its view, filters, search and scroll). */
+async function backFromNote(): Promise<void> {
+  const from = notes.notes.cameFrom;
+  if (!from) return;
+  const screen = from.screen as ScreenId;
+  notes.notes.cameFrom = undefined;
+  await loadScreen(screen);
+  await notes.flush();
+  state.log = undefined;
+  state.error = '';
+  state.modal = undefined;
+  if (screen !== 'notes') await taskEditor.closeEditor();
+  state.screen = screen;
+  requestRender();
+  window.setTimeout(() => window.scrollTo(0, from.y), 0);
+}
+
 async function go(screen: ScreenId, view?: QuickView): Promise<void> {
+  notes.notes.cameFrom = undefined; // choosing a screen from the header starts fresh
   await loadScreen(screen);
   await notes.flush();
   state.log = undefined; // the readout of the last change belongs to the screen it was made on
@@ -569,6 +587,7 @@ app.addEventListener('click', (e) => {
       }
     }
 
+    if (target.closest('[data-note-back]')) return void backFromNote();
     const open = target.closest<HTMLElement>('[data-open]');
     if (open?.dataset.open) {
       if (state.screen === 'search') search.rememberCurrent();

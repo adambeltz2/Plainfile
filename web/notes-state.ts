@@ -34,6 +34,8 @@ function loadSort(): NoteSort {
 
 export const notes = {
   path: undefined as string | undefined,
+  /** The screen this note was opened from (and how far it was scrolled), so Back returns to it exactly. Cleared when you choose a screen from the header. */
+  cameFrom: undefined as undefined | { screen: string; y: number },
   mtime: 0,
   saved: '',
   handle: undefined as EditorHandle | undefined,
