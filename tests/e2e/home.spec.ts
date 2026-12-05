@@ -112,7 +112,7 @@ test.describe('Home', () => {
   test('the buttons lead to the Today view and to the Inbox', async ({ page }) => {
     await openVault(page, VAULT, true, 'home');
     await page.getByRole('button', { name: 'All of Today' }).click();
-    await expect(page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^Today/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.fpane [data-hub-view="today"]')).toHaveAttribute('aria-pressed', 'true');
     await nav(page, 'Home').click();
     await page.getByRole('button', { name: 'Open the Inbox' }).click();
     await expect(page.locator('.title')).toHaveText('Inbox');

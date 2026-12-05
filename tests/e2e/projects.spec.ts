@@ -413,7 +413,7 @@ test.describe('project hub', () => {
     expect(await page.locator('.hub-content .task').count()).toBeGreaterThan(n);
     await page.getByRole('button', { name: 'Clear all' }).click();
     await expect(page.locator('.hub-active')).toHaveCount(0);
-    await page.getByRole('button', { name: /^Late/ }).click();
+    await page.locator('.fpane [data-hub-view="late"]').click();
     await expect(page.locator('.hub-content .task')).toHaveCount(1);
     await expect(page.locator('.hub-content')).toContainText('Inline in phase one');
   });
@@ -832,20 +832,20 @@ test('the Tasks screen has quick views (All, Late, Today, Upcoming, Inbox, No da
     'home',
   );
   await nav(page, 'Tasks').click(); // opens on All, grouped by date: overdue, due today, this week, later, no date
-  const views = page.getByRole('group', { name: 'Show' });
-  await expect(views.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true');
+  const views = page.locator('.fpane');
+  await expect(views.locator('[data-hub-view="all"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.hub-content .task')).toHaveCount(7);
-  await views.getByRole('button', { name: /^Today/ }).click(); // Today is what is due today, and nothing else
+  await views.locator('[data-hub-view="today"]').click(); // Today is what is due today, and nothing else
   await expect(page.locator('.hub-content .task')).toHaveCount(1);
   await expect(page.locator('.hub-content')).toContainText('Today one');
   await expect(page.locator('.hub-content')).not.toContainText('Late one');
-  await views.getByRole('button', { name: /^Late/ }).click();
+  await views.locator('[data-hub-view="late"]').click();
   await expect(page.locator('.hub-content .task')).toHaveCount(1);
-  await views.getByRole('button', { name: /^Upcoming/ }).click();
+  await views.locator('[data-hub-view="upcoming"]').click();
   await expect(page.locator('.hub-content')).toContainText('Soon one');
   await expect(page.locator('.hub-content')).toContainText('Far one');
   await expect(page.locator('.hub-content')).not.toContainText('Today one');
-  await views.getByRole('button', { name: /^All/ }).click();
+  await views.locator('[data-hub-view="all"]').click();
   await openFilterSection(page, 'Status');
   await page
     .locator('.fpane')
@@ -853,12 +853,12 @@ test('the Tasks screen has quick views (All, Late, Today, Upcoming, Inbox, No da
     .click();
   await expect(page.locator('.hub-content .task')).toHaveCount(1);
   await expect(page.locator('.hub-content')).toContainText('Waiting one');
-  await views.getByRole('button', { name: /^Inbox/ }).click();
+  await views.locator('[data-hub-view="inbox"]').click();
   await expect(page.locator('.hub-content')).toContainText('Undated one');
   await expect(page.locator('.hub-content')).not.toContainText('Filed one'); // it is in a project
-  await views.getByRole('button', { name: /^No date/ }).click();
+  await views.locator('[data-hub-view="none"]').click();
   await expect(page.locator('.hub-content')).toContainText('Undated one');
-  await views.getByRole('button', { name: /^All/ }).click();
+  await views.locator('[data-hub-view="all"]').click();
   await expect(page.locator('.hub-content .task')).toHaveCount(7);
 });
 

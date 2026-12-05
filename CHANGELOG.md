@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.69.0] - 2026-12-05
+
+### Changed
+- **Tasks: Search and Add across the top, and a date dashboard.** On a wide screen **Search** and the **quick add** line (on All tasks) now sit side by side at the top of the list, with a count beside them ("7 of 8": the tasks showing, of all the tasks here) that follows what you type. The quick add used to be the first row of the table. Inside a project the top bar has Search and the count, and the **+ Task** button still adds. The tabs and View menu share the next line. At the top of the filters panel, **Overdue, Today, Upcoming and No date** are now four tiles with big counts: one click filters the list and the chosen tile is inverted; Overdue has a heavier border while anything is late. The Show list keeps All, Inbox and Follow-ups. A phone is unchanged. This is the first step toward the card layout from your other task app; the files are not touched.
+
 ## [2.68.5] - 2026-12-05
 
 ### Fixed
