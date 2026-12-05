@@ -1,4 +1,4 @@
-import { ExistsError, type VaultStorage } from './storage';
+import { ExistsError, type FileEntry, type VaultStorage } from './storage';
 
 /**
  * A local safety net. Before the app overwrites a note, the previous content is kept in
@@ -104,4 +104,29 @@ export async function snapshot(
     }
   }
   return true;
+}
+
+/**
+ * Overwrite a note and keep what it said before as a version, without making the save wait for the version. The snapshot is started
+ * first and runs at the same time as the write (it works from `before`, not from the file, so it does not depend on the write), so a
+ * save costs the longer of the two instead of both. That matters on Dropbox, where each request is a round trip and a snapshot is
+ * several requests. `snapshot` settles to true when a version was written, false when none was needed or it could not be (history is
+ * a safety net and never fails a save). It is also false when `takeSnapshot` is off.
+ */
+export async function writeWithHistory(
+  storage: VaultStorage,
+  path: string,
+  text: string,
+  expectedMtime: number,
+  before: string,
+  takeSnapshot: boolean,
+): Promise<{ entry: FileEntry; snapshot: Promise<{ done: boolean; ok: boolean }> }> {
+  const snap = takeSnapshot
+    ? snapshot(storage, path, before).then(
+        () => ({ done: true, ok: true }),
+        () => ({ done: true, ok: false }),
+      )
+    : Promise.resolve({ done: false, ok: true });
+  const entry = await storage.write(path, text, expectedMtime);
+  return { entry, snapshot: snap };
 }

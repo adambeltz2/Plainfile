@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.71.2] - 2026-12-05
+
+### Fixed
+- **Saving a note on Dropbox no longer waits for the version history.** The first save of a note (and then one every five minutes) kept the previous text as a version before it wrote yours, and on Dropbox that took three or more requests in a row, so "Saving…" stayed up for a few seconds on a phone. The version is now started first and runs at the same time as the write, so the save takes as long as the slower of the two. History is as before: best effort, never fails a save, the same files in the same place.
+
 ## [2.71.1] - 2026-12-05
 
 ### Changed
