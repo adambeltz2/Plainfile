@@ -51,11 +51,8 @@ test.describe('the Overview bar replaces the Progress column', () => {
     await expect(page.locator('.hub-status')).toHaveCount(0);
   });
 
-  test('phone: the bar is there, closed, and opens in the page', async ({ page }) => {
+  test('phone: there is no Overview bar (it only came between you and the list)', async ({ page }) => {
     await open(page, 390);
-    const bar = page.locator('.ovbar');
-    await expect(bar).toBeVisible();
-    await bar.locator('summary').click();
-    await expect(bar).toContainText('Who has what');
+    await expect(page.locator('.ovbar')).toHaveCount(0);
   });
 });

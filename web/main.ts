@@ -157,18 +157,29 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
 
 const REPO = 'https://github.com/adambeltz2/tendfile';
 
-function footer(): string {
+/** How many notes were read and how long it took, when a folder is open. */
+function scanStat(): string {
+  return state.index
+    ? `<span class="foot-stat mono muted" title="How many notes were read, and how long it took">${state.index.notes.size} notes · scanned in ${state.scanMs} ms${state.index.fromCache ? ` (${state.index.fromCache} from the saved copy)` : ''}${state.demo ? ' · sample date 21 Nov 2026' : ''}</span>`
+    : '';
+}
+
+/** What is new, Install (where offered) and GitHub. They open in a new tab, so you do not lose your place. */
+function footLinks(): string {
   return (
-    '<footer class="foot">' +
-    (state.index
-      ? `<span class="foot-stat mono muted" title="How many notes were read, and how long it took">${state.index.notes.size} notes · scanned in ${state.scanMs} ms${state.index.fromCache ? ` (${state.index.fromCache} from the saved copy)` : ''}${state.demo ? ' · sample date 21 Nov 2026' : ''}</span>`
-      : '') +
-    // The footer's links open in a new tab, so you do not lose your place.
     `<a href="?go=changelog" target="_blank" rel="noopener noreferrer" title="tendfile v${esc(__APP_VERSION__)}">What is new</a>` +
     installButton() +
-    `<a href="${REPO}" target="_blank" rel="noopener noreferrer">GitHub</a>` +
-    '</footer>'
+    `<a href="${REPO}" target="_blank" rel="noopener noreferrer">GitHub</a>`
   );
+}
+
+/** On a phone, with a folder open, the footer is hidden (it took the bottom of every screen) and the same things sit at the end of the More sheet. */
+function footer(): string {
+  return `<footer class="foot${state.index ? ' foot-vault' : ''}">${scanStat()}${footLinks()}</footer>`;
+}
+
+function moreFoot(): string {
+  return `<div class="more-foot">${scanStat()}<span class="more-links">${footLinks()}</span></div>`;
 }
 
 /** A page opened in its own tab (What is new from the footer, or ?go=guide) in its own tab, before any folder is open. */
@@ -246,7 +257,7 @@ function tabbar(hc: number): string {
         .join('') +
       '<button class="btn" data-act="rescan" data-more-item>Check for changes</button>' +
       '<button class="btn" data-act="switch-vault" data-more-item>Change folder or service…</button>' +
-      `${themeControl()}<button class="btn" data-act="more-close">Close</button></div></div>`
+      `${themeControl()}${moreFoot()}<button class="btn" data-act="more-close">Close</button></div></div>`
     : '';
   return `<nav class="tabbar" aria-label="Main">${tab('home', 'Home')}${tab('inbox', 'Inbox')}${tab('tasks', 'Tasks')}${tab('projects', 'Projects')}${tab('notes', 'Notes')}<button class="tab-b" data-act="more-toggle" aria-expanded="${moreOpen}">More${hc ? ' •' : ''}</button></nav>${sheet}`;
 }

@@ -607,7 +607,7 @@ test.describe('project hub', () => {
     const first = await page.locator('.hub-content .task').first().boundingBox();
     expect(first!.y).toBeLessThan(700); // tasks are visible without scrolling past a wall of controls
     await expect(page.locator('.fpane')).toBeHidden();
-    await expect(page.locator('.ovbar')).not.toHaveAttribute('open', '');
+    await expect(page.locator('.ovbar')).toHaveCount(0); // a phone has no Overview bar
     await expect(page.locator('.selbox').first()).toBeHidden();
     await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeHidden(); // behind the More tab
     await openViewMenu(page);
@@ -623,9 +623,6 @@ test.describe('project hub', () => {
     await expect(page.locator('.more-sheet').getByRole('button', { name: 'Check for changes' })).toBeVisible();
     await expect(page.locator('.more-sheet').getByRole('button', { name: 'Dark' })).toBeVisible();
     await page.locator('.more-sheet').getByRole('button', { name: 'Close' }).click();
-    await page.locator('.ovbar > summary').click();
-    await expect(page.locator('.ovbar')).toHaveAttribute('open', '');
-    await expect(page.locator('.ovbar')).toContainText('Progress');
   });
 });
 
@@ -912,9 +909,9 @@ test('on a phone the Tasks screen puts the list first: one row of search and Vie
   const ys = await page.locator('.hub-dash .cell').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
   expect(ys).toHaveLength(4);
   expect(new Set(ys).size).toBe(1); // one row of counts
-  const q = await page.locator('#hub-q').boundingBox();
+  const f = await page.locator('.hub-find .hub-filterbtn').boundingBox();
   const v = await page.locator('.hub-viewmenu > summary').boundingBox();
-  expect(Math.abs(q!.y - v!.y)).toBeLessThan(40); // search and View share a line
+  expect(Math.abs(f!.y - v!.y)).toBeLessThan(10); // Filters and View share a line
   const first = await page.locator('.hub-content .task').first().boundingBox();
   expect(first!.y).toBeLessThan(520);
   const plain = page.locator('.task', { hasText: 'Plain task' });
