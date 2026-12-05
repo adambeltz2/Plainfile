@@ -3,6 +3,7 @@ import { applyFix, fieldIssues, normalizeDate, normalizeStatus, applyFieldFix } 
 import { ageSince, applyFilters, currentView, filtersForView, groupTasks, hubTasks, newFilters, NO_FILTERS, summarize, viewCounts } from '../src/hub';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
+import { ALL_PROJECTS } from '../src/projects';
 
 const TODAY = '2026-11-21';
 const FILES: Record<string, string> = {
@@ -341,5 +342,18 @@ describe('ageSince', () => {
     expect(ageSince(undefined, TODAY)).toBeUndefined();
     expect(ageSince('soon', TODAY)).toBeUndefined();
     expect(ageSince('2026-11-22', TODAY)).toBeUndefined();
+  });
+});
+
+describe('priority letters D to Z in the Tasks list', () => {
+  it('sort inside a group with A to C: A, C, D, M, Z, then no priority, whatever the date', async () => {
+    const index = await setup({
+      'a.md': `- [ ] None due:2026-11-21\n- [ ] (Z) Zed due:2026-11-21\n- [ ] (D) Dee due:2026-11-22\n- [ ] (M) Em due:2026-11-21\n- [ ] (C) Cee due:2026-11-23\n- [ ] (A) Ay due:2026-11-24\n`,
+    });
+    const all = hubTasks(index, ALL_PROJECTS);
+    const week = groupTasks(all, 'due', TODAY).find((g) => g.key === 'today');
+    expect(week?.items.map((t) => t.item.title)).toEqual(['Em', 'Zed', 'None']);
+    const later = groupTasks(all, 'due', TODAY).find((g) => g.key === 'week');
+    expect(later?.items.map((t) => t.item.title)).toEqual(['Ay', 'Cee', 'Dee']);
   });
 });
