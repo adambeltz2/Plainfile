@@ -141,4 +141,35 @@ describe('incremental listing', () => {
     expect((await mine.list()).map((f) => f.path)).toEqual(['a.md']);
     expect(hidden).toBe(2);
   });
+
+  it('guards a write with the revision it last saw, so no lookup is needed, and an edit made elsewhere is still never overwritten', async () => {
+    const fake = new FakeDropbox();
+    const mine = make(fake);
+    await mine.create('a.md', 'one');
+    const seen = await mine.stat('a.md');
+    const from = fake.calls.length;
+    await mine.write('a.md', 'mine', seen.mtime);
+    expect(fake.calls.slice(from)).toEqual(['/files/upload']); // no get_metadata first
+    // Another device edits; this one still holds the older revision.
+    const after = await mine.stat('a.md');
+    await make(fake).write('a.md', 'theirs', after.mtime);
+    await expect(mine.write('a.md', 'mine again', after.mtime)).rejects.toBeInstanceOf(ConflictError);
+    expect(await make(fake).read('a.md')).toBe('theirs');
+  });
+
+  it('asks Dropbox when it has not seen that version itself, and a delete is guarded the same way', async () => {
+    const fake = new FakeDropbox();
+    fake.seed({ 'a.md': 'one' });
+    const fresh = make(fake); // never listed or stat-ed this file
+    await expect(fresh.write('a.md', 'x', 12345)).rejects.toBeInstanceOf(ConflictError);
+    expect(fake.calls.at(-1)).toBe('/files/get_metadata');
+    const mine = make(fake);
+    const seen = await mine.stat('a.md');
+    await make(fake).write('a.md', 'theirs', (await make(fake).stat('a.md')).mtime);
+    await expect(mine.remove('a.md', seen.mtime)).rejects.toBeInstanceOf(ConflictError);
+    expect(await make(fake).read('a.md')).toBe('theirs');
+    const again = await mine.stat('a.md');
+    await mine.remove('a.md', again.mtime);
+    expect(await mine.list()).toEqual([]);
+  });
 });
