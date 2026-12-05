@@ -1163,6 +1163,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
   }
   const tab = q<Tab>('data-hub-tab');
   if (tab) {
+    justDone.clear(); // a task just ticked stays struck in place only until you change what is listed
     state.log = undefined;
     hubState.tab = tab;
     hubState.viewOpen = false;
@@ -1171,6 +1172,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
   }
   const filter = q('data-hub-filter');
   if (filter) {
+    justDone.clear(); // a task just ticked stays struck in place only until you change what is listed
     state.log = undefined; // the readout of the last change goes when you look at something else
     const i = filter.indexOf(':');
     toggleFilter(filter.slice(0, i), filter.slice(i + 1));
@@ -1190,6 +1192,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
   }
   const view = q<QuickView>('data-hub-view');
   if (view) {
+    justDone.clear();
     state.log = undefined;
     hubState.filters = filtersForView(hubState.filters, currentView(hubState.filters) === view && view !== 'all' ? 'all' : view);
     hubState.limits.clear();
@@ -1262,6 +1265,7 @@ export function input(e: Event): boolean {
     return true;
   }
   if (t.id === 'hub-q') {
+    justDone.clear(); // a task just ticked stays struck in place only until you change what is listed
     hubState.filters.text = t.value;
     hubState.limits.clear();
     refreshBody();
@@ -1293,6 +1297,7 @@ export function change(e: Event): boolean {
     return true;
   }
   if (t.id === 'created-from' || t.id === 'created-to') {
+    justDone.clear(); // a task just ticked stays struck in place only until you change what is listed
     state.log = undefined;
     const v = /^\d{4}-\d{2}-\d{2}$/.test(t.value) ? t.value : undefined;
     const f = hubState.filters;
@@ -1305,6 +1310,7 @@ export function change(e: Event): boolean {
     return true;
   }
   if (t.id === 'hub-group') {
+    justDone.clear(); // a task just ticked stays struck in place only until you change what is listed
     state.log = undefined;
     hubState.viewOpen = false;
     document.querySelector('.hub-viewmenu')?.removeAttribute('open');
@@ -1315,6 +1321,7 @@ export function change(e: Event): boolean {
     return true;
   }
   if (t.id === 'hub-showdone') {
+    justDone.clear(); // a task just ticked stays struck in place only until you change what is listed
     state.log = undefined;
     hubState.filters.hideDone = !(t as HTMLInputElement).checked;
     render();

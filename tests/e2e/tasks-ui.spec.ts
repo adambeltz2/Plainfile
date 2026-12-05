@@ -176,6 +176,7 @@ test('the readout of the last change goes when you change view, filter or screen
   await expect(page.locator('.plog')).toHaveCount(0);
   await showView(page, 'All');
   await page.locator('#hub-showdone').check();
+  await page.locator('.grp', { hasText: 'Done' }).first().click(); // finished tasks wait in the Done group, which starts folded
   await page.getByRole('button', { name: 'Mark not done: Thing' }).click();
   await expect(page.locator('.plog .diff')).toBeVisible();
   await nav(page, 'Home').click();
