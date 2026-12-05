@@ -20,6 +20,19 @@ async function openTasks(page: import('@playwright/test').Page) {
 const row = (page: import('@playwright/test').Page, t: string) => page.locator('li.task', { hasText: t });
 
 test.describe('the Tasks split view', () => {
+  test('the tabs stay on one line while the editor is open, however narrow the list gets', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openTasks(page);
+    await row(page, 'Plan the launch').locator('.t').click();
+    await expect(page.locator('.hubwrap')).toHaveClass(/has-editor/);
+    const tabs = page.locator('.tabsrow .tab');
+    expect(await tabs.count()).toBeGreaterThanOrEqual(4);
+    const ys = await tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(ys).size, 'every tab shares one row').toBe(1);
+    const heights = await tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+    expect(Math.max(...heights), 'no tab label is broken over two lines').toBeLessThan(40);
+  });
+
   test('clicking a task opens its whole file in the editor beside the list, which stays', async ({ page }) => {
     await openTasks(page);
     await row(page, 'Plan the launch').locator('.t').click();

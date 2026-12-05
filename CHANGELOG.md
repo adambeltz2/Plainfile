@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.68.5] - 2026-12-05
+
+### Fixed
+- **The tabs stay on one line when the task editor is open.** With a task open beside the list on Tasks, the middle column is narrow, and the tabs (Tasks, Board, Notes, Activity) broke over several lines, with "Tasks 7" split in two. The tabs now stay on one line (and scroll sideways if the column is very narrow), and the search box and View menu move under them when there is no room beside them.
+
 ## [2.68.4] - 2026-12-05
 
 ### Fixed
