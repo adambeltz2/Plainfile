@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.68.4] - 2026-12-05
+
+### Fixed
+- **The open note is a soft grey row everywhere, not solid black.** In the Notes list the **Pinned** and **Recent** rows, and the list on the Explore screen, still showed the open note as a solid black row with white text, after the other note lists went soft grey with a marker on the left edge. They now match. The filter buttons on Tasks and Projects stay solid, as before.
+
 ## [2.68.3] - 2026-12-05
 
 ### Fixed

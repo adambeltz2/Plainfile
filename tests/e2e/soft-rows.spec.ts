@@ -44,3 +44,36 @@ test('the selected task row is grey with a marker, and the active filter button 
     expect(await filter.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(0, 0, 0)');
   }
 });
+
+test('the open note is a grey row with a marker in Pinned and Recent too, and in the Explore list', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await openVault(page, { 'a.md': '# Alpha\n\nSee [[Beta]]', 'b.md': '# Beta\n\nTwo' });
+  await nav(page, 'Notes').click();
+  await (await noteItem(page, /^Alpha$/)).first().click();
+  const solid = async (loc: import('@playwright/test').Locator) =>
+    loc.evaluate((e) => {
+      const c = getComputedStyle(e);
+      return { bg: c.backgroundColor, fg: c.color, shadow: c.boxShadow, text: getComputedStyle(document.body).color };
+    });
+  const recent = page.locator('.side button.note-quick[aria-current="true"]').first();
+  await expect(recent).toBeVisible();
+  const r = await solid(recent);
+  expect(r.bg, 'Recent row is not the solid text colour').not.toBe(r.text);
+  expect(r.fg).toBe(r.text);
+  expect(r.shadow).toContain('inset');
+
+  await page.locator('header.bar').getByRole('button', { name: 'Search', exact: true }).click();
+  await page
+    .locator('.finder')
+    .getByRole('button', { name: /^Explore/ })
+    .click();
+  await page.locator('#explore-list button').first().click();
+  const picked = page.locator('#explore-list button[aria-current="true"]').first();
+  await expect(picked).toBeVisible();
+  const e = await solid(picked);
+  expect(e.bg, 'Explore row is not the solid text colour').not.toBe(e.text);
+  expect(e.fg).toBe(e.text);
+  expect(e.shadow).toContain('inset');
+});
