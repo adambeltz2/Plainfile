@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.73.1] - 2026-12-05
+
+### Changed
+- **Ticking a task no longer opens it.** The box ticks the moment you tap it (the file is written behind it, which takes a moment on Dropbox), and no panel slides up over the list. The "What changed on disk" readout still shows the exact before and after lines. A box that could not be saved goes back to how it was. Tap a task's title to open it.
+
 ## [2.73.0] - 2026-12-05
 
 ### Added

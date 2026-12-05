@@ -61,13 +61,17 @@ export async function toggleTask(id: string): Promise<void> {
   const { index, storage } = state;
   const t = index?.getTask(id);
   if (!index || !storage || !t) return;
+  // Show the tick at once; the file is written behind it (on Dropbox that takes a moment). The redraw after the write shows the real state, so a failed save puts the box back.
+  for (const b of document.querySelectorAll<HTMLElement>(`[data-toggle="${CSS.escape(id)}"]`)) {
+    b.setAttribute('aria-pressed', String(!t.done));
+    if (b.classList.contains('cb')) b.textContent = t.done ? '' : '✓';
+  }
   try {
     const r = await around(() => setTaskDone(storage, index, id, !t.done, { completedOn: today() }));
     if (!t.done) justDone.add(id);
     else justDone.delete(id);
+    // Ticking does not select the task: no panel opens over the list. The readout of what was written stays.
     state.log = r;
-    state.selected = id;
-    await loadContext(id);
   } catch (e) {
     const friendly = writeFailure(e);
     if (friendly) {

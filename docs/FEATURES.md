@@ -32,7 +32,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
 - **Repeating tasks:** `rec:1w` (or `rec:+3d` from the day finished) on a checkbox line, or `repeat: weekly` in a task note. Finishing one makes the next, shown in the readout and undone by unticking. Quick add reads `every monday`, `every 2 weeks`, `daily`. Obsidian's 🔁 is read.
 - **Changed today on Home:** a card at the top, beside Journal, lists the notes changed today, newest first, with the time and the folder of each (up to eight; click one to open it). **All N →** opens Search on `modified:today`. On a phone it sits under Journal.
 - **Pinned on Home:** pinned notes (⋯ More, Pin to top) are on a Pinned card on Home.
-- **Ticking** a box changes one character (and adds the date it was done) in the file and shows the exact before and after lines.
+- **Ticking** a box changes one character (and adds the date it was done) in the file and shows the exact before and after lines. The box ticks at once and the task is not opened, so nothing covers the list.
 - **New task form:** + New > Task, and + Task on a project page (project fixed, you stay on the page), take a task line with `(A)`, `@people`, `#tags` and `due:` as well as a priority list, due-date picks, people and tags fields.
 - **Every task is its own note** (`tasks/<title>.md`, or inside its project), so it has room for details,
   and it shows in Tasks and your Inbox.

@@ -82,4 +82,14 @@ test.describe('Tasks on a phone: less above the list, and no footer under it', (
     await expect(page.locator('#quick-text')).toBeFocused();
     await expect(page.locator('.task.sel, .task[aria-selected="true"]')).toHaveCount(0);
   });
+
+  test('ticking a task ticks it and writes the file, without opening the task or its panel', async ({ page }) => {
+    await phone(page);
+    const row = page.locator('li.task', { hasText: 'First task' });
+    await row.locator('.cb').click();
+    await expect(row.locator('.cb')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.diff', { hasText: 'What changed on disk' })).toBeVisible();
+    await expect(page.locator('.hub-taskpanel')).toHaveCount(0); // no sheet over the list
+    await expect(page.locator('li.task.sel, li.task[aria-selected="true"]')).toHaveCount(0);
+  });
 });
