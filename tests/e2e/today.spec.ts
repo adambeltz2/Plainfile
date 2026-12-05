@@ -45,7 +45,7 @@ test('ticking a task shows exactly what changed on disk and keeps it on screen',
   await expect(diff.locator('.del')).toHaveText('−- [ ] Send logo files @dana due:2026-11-23');
   await expect(diff.locator('.add')).toHaveText(`+- [x] Send logo files @dana due:2026-11-23 done:2026-11-21`); // ticking also records the day (the sample vault pins "today" to 2026-11-21)
   await expect(page.locator('.task.done')).toHaveCount(1);
-  await expect(page.locator('.ln.hi')).toContainText('- [x] Send logo files');
+  await expect(page.locator('.ln.hi')).toHaveCount(0); // ticking does not open the task's panel
   // Undo it again.
   await page.getByRole('button', { name: 'Mark not done: Send logo files' }).click();
   await expect(page.locator('.task.done')).toHaveCount(0);
