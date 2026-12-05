@@ -13,6 +13,7 @@ test('the footer opens What is new, by version without dates, and links to GitHu
   await popup.waitForLoadState();
   await expect(popup.locator('.title')).toHaveText('What is new');
   await expect(popup.getByRole('link', { name: 'Open tendfile' })).toBeVisible();
+  await expect(popup.locator('.meta').first()).toContainText(/^tendfile v\d+\.\d+\.\d+/); // the version is at the top of this page
   await popup.close();
   await page.goto('/?go=changelog');
   await expect(page.locator('.title')).toHaveText('What is new'); // the same page, opened directly

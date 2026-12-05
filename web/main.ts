@@ -160,12 +160,11 @@ const REPO = 'https://github.com/adambeltz2/tendfile';
 function footer(): string {
   return (
     '<footer class="foot">' +
-    `<span class="mono">tendfile v${esc(__APP_VERSION__)}</span>` +
     (state.index
       ? `<span class="foot-stat mono muted" title="How many notes were read, and how long it took">${state.index.notes.size} notes · scanned in ${state.scanMs} ms${state.index.fromCache ? ` (${state.index.fromCache} from the saved copy)` : ''}${state.demo ? ' · sample date 21 Nov 2026' : ''}</span>`
       : '') +
     // The footer's links open in a new tab, so you do not lose your place.
-    '<a href="?go=changelog" target="_blank" rel="noopener noreferrer">What is new</a>' +
+    `<a href="?go=changelog" target="_blank" rel="noopener noreferrer" title="tendfile v${esc(__APP_VERSION__)}">What is new</a>` +
     installButton() +
     `<a href="${REPO}" target="_blank" rel="noopener noreferrer">GitHub</a>` +
     '</footer>'

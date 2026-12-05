@@ -9,10 +9,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('footer', () => {
-  test('shows the app version on the first screen and in the app, with links that open in a new tab', async ({ page }) => {
-    await expect(page.locator('.foot')).toContainText(`tendfile v${version}`);
+  test('has no version label (the version is on the What is new link and at the top of its page), with links that open in a new tab', async ({ page }) => {
+    await expect(page.locator('.foot')).not.toContainText('tendfile v');
+    await expect(page.locator('.foot').getByRole('link', { name: 'What is new' })).toHaveAttribute('title', `tendfile v${version}`);
     await page.getByRole('button', { name: 'Try the sample vault' }).click();
-    await expect(page.locator('.foot')).toContainText(`tendfile v${version}`);
+    await expect(page.locator('.foot')).not.toContainText('tendfile v');
+    await expect(page.locator('.foot').getByRole('link', { name: 'What is new' })).toHaveAttribute('title', `tendfile v${version}`);
     for (const a of await page.locator('.foot a').all()) {
       await expect(a).toHaveAttribute('target', '_blank');
       await expect(a).toHaveAttribute('rel', /noopener/);

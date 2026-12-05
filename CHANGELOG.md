@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.71.1] - 2026-12-05
+
+### Changed
+- **The footer no longer shows the app version.** The `tendfile v2.71.1` line is gone from the bottom of every screen, which leaves the notes-scanned line and the What is new and GitHub links (less to read on a phone). The version is still one hover away on the **What is new** link, at the top of the What is new page, and in the diagnostics.
+
 ## [2.71.0] - 2026-12-05
 
 ### Added
