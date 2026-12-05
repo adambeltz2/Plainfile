@@ -25,6 +25,7 @@ import {
   healthCount,
   cancelLoad,
   lastScanAt,
+  justDone,
   loadContext,
   loading,
   paintProgress,
@@ -142,6 +143,7 @@ async function backFromNote(): Promise<void> {
 
 async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   notes.notes.cameFrom = undefined; // choosing a screen from the header starts fresh
+  justDone.clear(); // a task just ticked stays struck in place only while you stay on that list
   await loadScreen(screen);
   await notes.flush();
   state.log = undefined; // the readout of the last change belongs to the screen it was made on

@@ -92,4 +92,14 @@ test.describe('Tasks on a phone: less above the list, and no footer under it', (
     await expect(page.locator('.hub-taskpanel')).toHaveCount(0); // no sheet over the list
     await expect(page.locator('li.task.sel, li.task[aria-selected="true"]')).toHaveCount(0);
   });
+
+  test('a task just ticked stays struck in place only until you change what is listed; with Show done off it then goes', async ({ page }) => {
+    await phone(page);
+    const row = page.locator('li.task', { hasText: 'First task' });
+    await row.locator('.cb').click();
+    await expect(row.locator('.cb')).toHaveAttribute('aria-pressed', 'true'); // stays, so it can be unticked
+    await page.locator('#hub-q').fill('task');
+    await expect(page.locator('li.task', { hasText: 'First task' })).toHaveCount(0); // Show done is off
+    await expect(page.locator('li.task', { hasText: 'Second task' })).toBeVisible();
+  });
 });

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.73.2] - 2026-12-05
+
+### Fixed
+- **A ticked task no longer lingers when Show done is off.** A task you tick stays on the list, struck through, so you can untick a slip. It used to stay for the whole session; now it goes as soon as you change what is listed (a search, a filter, a date tile, a tab, Group by) or leave the screen. If you change the list while the save is still running, the finished save no longer puts the task back.
+
 ## [2.73.1] - 2026-12-05
 
 ### Changed
