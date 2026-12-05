@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.68.2] - 2026-12-05
+
+### Fixed
+- **The sample vault's files are dated on the sample day.** The sample vault pretends it is 21 November 2026, but its files were dated by the real clock, so "Changed today" on Home, "Modified today" on Notes and the `modified:today` search all came up empty and a project showed a last change after "today". The sample files are now dated that morning, so those places show notes.
+
+### Changed
+- The README screenshots were checked against the app and regenerated. The Calendar agenda picture now shows the agenda (it was showing the month), the Explore picture shows a note's connections and graph (it showed the empty start screen), and the Home, Search and Notes pictures show notes changed today. The README and `docs/FEATURES.md` now say the Calendar opens on the month, describe the Tasks and Group by project pictures as they look, and the demo animation was re-recorded.
+
 ## [2.68.1] - 2026-12-04
 
 ### Changed

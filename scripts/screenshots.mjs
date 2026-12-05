@@ -21,7 +21,11 @@ const nav = async (page, name) => {
   await page.locator('.hdr-menu-wrap > button').click();
   return page.locator('.hdr-menu').getByRole('menuitem', { name }).click();
 };
-const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
+// The pointer rests in a corner, so no row is shown hovered by wherever the last click happened to be.
+const shot = async (page, name) => {
+  await page.mouse.move(0, 0);
+  return page.screenshot({ path: `${OUT}/${name}.png` });
+};
 
 let page = await session({ width: 1280, height: 800 }, 'light');
 await shot(page, 'home');
@@ -34,6 +38,7 @@ await page.locator('#quick-text').blur();
 await page.screenshot({ path: `${OUT}/quick-add.png`, clip: { x: 0, y: 60, width: 1280, height: 200 } });
 await page.locator('#quick-text').fill(''); // the later Tasks shots show an empty box
 await nav(page, 'Calendar');
+await page.getByRole('button', { name: 'Agenda', exact: true }).click(); // the Calendar opens on the month
 await shot(page, 'calendar-agenda');
 await page.getByRole('button', { name: 'Month', exact: true }).click();
 await shot(page, 'calendar');
@@ -87,6 +92,8 @@ await page
   .locator('.finder')
   .getByRole('button', { name: /^Explore/ })
   .click();
+await page.locator('#explore-list button').first().click(); // a well connected note, so the related notes and the graph show
+await page.locator('.graph').waitFor();
 await shot(page, 'explore');
 // The theme switch is in the header's ⋯ menu; it stays open while a choice is made.
 await page.locator('.hdr-menu-wrap > button').click();
