@@ -1121,7 +1121,7 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .task.card.late::before { background: var(--fg); width: 5px; }
 .task.card.today::before { background: var(--mute); }
 .task.card:hover { background: var(--soft); border-color: var(--mute); }
-.task.card.sel { background: var(--sel); border-color: var(--line); box-shadow: none; }
+.task.card.sel { background: var(--sel); border-color: var(--line); }
 .task.card.sel::before { background: var(--fg); width: 6px; }
 .task.card.done { opacity: 0.6; }
 .task.card .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }

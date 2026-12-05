@@ -430,7 +430,7 @@ function cardRow(t: HubTask): string {
     `<li class="task card${age ? ' late' : dueToday ? ' today' : ''}${i.done ? ' done' : ''}${i.id === state.selected ? ' sel' : ''}${on ? ' picked' : ''}" data-id="${esc(i.id)}" tabindex="0">` +
     `<input type="checkbox" class="selbox" data-hub-select="${esc(i.id)}"${on ? ' checked' : ''} aria-label="Select: ${esc(i.title)}">` +
     `<button class="cb" data-toggle="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${i.done ? 'Mark not done' : 'Mark done'}: ${esc(i.title)}">${i.done ? '✓' : ''}</button>` +
-    `<div class="body"><div class="t" title="${esc(i.title)}">${priorityBadge(i.priority)}${esc(i.title)}</div>${bits.length ? `<div class="cmeta">${bits.join('')}</div>` : ''}</div>` +
+    `<div class="body"><div class="t tt" title="${esc(i.title)}">${priorityBadge(i.priority)}${esc(i.title)}</div>${bits.length ? `<div class="cmeta tmeta">${bits.join('')}</div>` : ''}</div>` +
     (age ? `<span class="age late">${esc(age.text)}</span>` : '') +
     '</li>'
   );
