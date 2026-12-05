@@ -80,6 +80,8 @@ export const hubState = {
   statusOpen: false,
   /** Rows with every chip (status, added date, file) instead of the short row. Kept per device. */
   detailed: readDetailed(),
+  /** Rows on a wide screen: a card for each task, or the compact table. Kept per device. */
+  density: readDensity(),
   /** The filters panel is folded away on a wide screen. */
   paneHidden: false,
   /** The filters flyout is open on a phone. */
@@ -110,11 +112,21 @@ function readDetailed(): boolean {
   }
 }
 
+function readDensity(): 'cards' | 'compact' {
+  try {
+    return localStorage.getItem('plainfile-task-density') === 'compact' ? 'compact' : 'cards';
+  } catch {
+    return 'cards';
+  }
+}
+
 const PAGE = 25;
 const isNarrow = (): boolean => window.matchMedia('(max-width: 760px)').matches;
 
-/** The table rows are showing: on a wide screen, unless Detailed rows is on. A phone keeps its short rows. */
-const tableOn = (): boolean => !hubState.detailed && !isNarrow();
+/** The compact table is showing: on a wide screen, when Compact is chosen, unless Detailed rows is on. A phone keeps its short rows. */
+const tableOn = (): boolean => hubState.density === 'compact' && !hubState.detailed && !isNarrow();
+/** The cards are showing: the other choice on a wide screen, unless Detailed rows is on. */
+const cardsOn = (): boolean => hubState.density === 'cards' && !hubState.detailed && !isNarrow();
 
 /**
  * The split view: on a wide screen a selected task's whole file opens in the live editor on the right, with the list
@@ -392,6 +404,38 @@ function tableRow(t: HubTask): string {
   );
 }
 
+const CAL_ICON =
+  '<svg class="cico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5 1.5v3M11 1.5v3"/></svg>';
+
+/**
+ * One task as a card (a wide screen's default): the title, then a line of its date and outlined chips for project, people, tags and a status
+ * that says something, "3d late" on the right, and a heavier edge on the left for a late task (a lighter one for today).
+ */
+function cardRow(t: HubTask): string {
+  const i = t.item;
+  const on = hubState.selected.has(i.id);
+  const age = ageOf(t);
+  const dueToday = !age && !i.done && i.due === today();
+  const chip = (text: string, cls = ''): string => `<span class="cchip${cls}">${esc(text)}</span>`;
+  const bits: string[] = [];
+  if (i.due) bits.push(`<span class="cdate">${CAL_ICON}${esc(fmtDate(i.due))}</span>`);
+  if (notStarted(i, today())) bits.push(chip(`starts ${fmtDate(i.start as string)}`));
+  if (hubState.project === ALL_PROJECTS && t.projects?.length) bits.push(chip(`+${t.projects[0]}`, ' pj'));
+  for (const w of t.people) bits.push(chip(`@${w}`));
+  for (const g of t.tags) bits.push(chip(`#${g}`));
+  if (t.status !== 'todo' && t.status !== 'done') bits.push(chip(t.status));
+  if (i.sub?.total) bits.push(chip(`${i.sub.done} of ${i.sub.total}`));
+  if (i.recur) bits.push(chip(`↻ ${describeRecurrence(i.recur)}`));
+  return (
+    `<li class="task card${age ? ' late' : dueToday ? ' today' : ''}${i.done ? ' done' : ''}${i.id === state.selected ? ' sel' : ''}${on ? ' picked' : ''}" data-id="${esc(i.id)}" tabindex="0">` +
+    `<input type="checkbox" class="selbox" data-hub-select="${esc(i.id)}"${on ? ' checked' : ''} aria-label="Select: ${esc(i.title)}">` +
+    `<button class="cb" data-toggle="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${i.done ? 'Mark not done' : 'Mark done'}: ${esc(i.title)}">${i.done ? '✓' : ''}</button>` +
+    `<div class="body"><div class="t" title="${esc(i.title)}">${priorityBadge(i.priority)}${esc(i.title)}</div>${bits.length ? `<div class="cmeta">${bits.join('')}</div>` : ''}</div>` +
+    (age ? `<span class="age late">${esc(age.text)}</span>` : '') +
+    '</li>'
+  );
+}
+
 /** The View menu: which view, how to group, and whether rows are short or detailed. */
 function viewMenu(tabs: [Tab, string][]): string {
   const tasksTab = hubState.tab === 'tasks';
@@ -405,6 +449,14 @@ function viewMenu(tabs: [Tab, string][]): string {
       )
       .join('') +
     '<button class="vm-item" data-nav="calendar">Calendar →</button></div>' +
+    (tasksTab && !isNarrow()
+      ? `<div class="vm-row"><span>Rows</span><span class="seg" role="group" aria-label="Rows">${(['cards', 'compact'] as const)
+          .map(
+            (d) =>
+              `<button class="seg-b${hubState.density === d ? ' on' : ''}" data-hub-density="${d}" aria-pressed="${hubState.density === d}">${d === 'cards' ? 'Cards' : 'Compact'}</button>`,
+          )
+          .join('')}</span></div>`
+      : '') +
     (tasksTab
       ? `<label class="vm-row"><span>Group by</span><select id="hub-group" class="inp" aria-label="Group by">${GROUPS.map(([v, l]) => `<option value="${v}"${v === hubState.groupBy ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` +
         `<label class="vm-row check"><input type="checkbox" id="hub-detailed"${hubState.detailed ? ' checked' : ''}> Detailed rows</label>`
@@ -583,14 +635,16 @@ function groupsHtml(visible: HubTask[]): string {
       const pct = g.total ? Math.round((g.done / g.total) * 100) : 0;
       let h = `<section class="hub-group"><button class="grp${g.late ? ' late' : ''}" data-hub-collapse="${esc(key)}" aria-expanded="${!collapsed}"><span>${collapsed ? '▸' : '▾'} ${esc(g.title)} <span class="n">${g.items.length}</span></span><span class="gprog" title="${g.done} of ${g.total} done"><i style="width:${pct}%"></i></span></button>`;
       if (!collapsed) {
-        h += `<ul class="tasks${tableOn() ? ' ttable' : ''}">${g.items
+        h += `<ul class="tasks${tableOn() ? ' ttable' : cardsOn() ? ' tcards' : ''}">${g.items
           .slice(0, limit)
           .map((t) =>
             tableOn()
               ? tableRow(t)
-              : hubState.detailed
-                ? row(t.item, { on: hubState.selected.has(t.item.id) })
-                : simpleRow(t.item, metaOf(t), ageOf(t), { on: hubState.selected.has(t.item.id) }),
+              : cardsOn()
+                ? cardRow(t)
+                : hubState.detailed
+                  ? row(t.item, { on: hubState.selected.has(t.item.id) })
+                  : simpleRow(t.item, metaOf(t), ageOf(t), { on: hubState.selected.has(t.item.id) }),
           )
           .join('')}</ul>`;
         if (g.items.length > limit)
@@ -1118,6 +1172,17 @@ export async function click(target: HTMLElement): Promise<boolean> {
     const i = filter.indexOf(':');
     toggleFilter(filter.slice(0, i), filter.slice(i + 1));
     render();
+    return true;
+  }
+  const density = q<'cards' | 'compact'>('data-hub-density');
+  if (density) {
+    hubState.density = density;
+    try {
+      localStorage.setItem('plainfile-task-density', density);
+    } catch {
+      /* a remembered choice is a convenience */
+    }
+    render(); // the View menu stays open while you change things in it
     return true;
   }
   const view = q<QuickView>('data-hub-view');

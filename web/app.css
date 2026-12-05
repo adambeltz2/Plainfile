@@ -1113,3 +1113,28 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .rv-move { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 8px; }
 .rv-move b { font-size: 12px; font-weight: 600; color: var(--mute); margin-right: 2px; }
 .rv-pick .inp { padding: 5px 8px; }
+
+/* ---------- Tasks: cards (a wide screen's default); Compact is the table above ---------- */
+.tasks.tcards { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
+.task.card { position: relative; overflow: hidden; align-items: center; padding: 9px 12px 9px 18px; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--bg); }
+.task.card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--line); }
+.task.card.late::before { background: var(--fg); width: 5px; }
+.task.card.today::before { background: var(--mute); }
+.task.card:hover { background: var(--soft); border-color: var(--mute); }
+.task.card.sel { background: var(--sel); border-color: var(--line); box-shadow: none; }
+.task.card.sel::before { background: var(--fg); width: 6px; }
+.task.card.done { opacity: 0.6; }
+.task.card .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.task.card .cmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; color: var(--mute); font-size: 12px; }
+.task.card .cdate { display: inline-flex; align-items: center; gap: 4px; margin-right: 2px; font-variant-numeric: tabular-nums; }
+.task.card .cico { width: 12px; height: 12px; }
+.task.card .cchip { border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; line-height: 1.5; }
+.task.card .cchip.pj { color: var(--fg); font-weight: 600; }
+.task.card .age { align-self: center; margin-top: 0; }
+.task.card .cb { margin-top: 0; }
+.task.card .selbox { margin-top: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.seg-b { background: none; border: 0; padding: 3px 9px; font: inherit; font-size: 12.5px; color: inherit; cursor: pointer; }
+.seg-b + .seg-b { border-left: 1px solid var(--line); }
+.seg-b.on { background: var(--fg); color: var(--bg); font-weight: 600; }
+.seg-b:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
